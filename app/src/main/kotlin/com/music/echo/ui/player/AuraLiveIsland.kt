@@ -1,29 +1,50 @@
 package echo.music.iad1tya.ui.player
 
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.animateContentSize
-import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -31,108 +52,405 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
+import coil3.compose.SubcomposeAsyncImage
+import androidx.compose.ui.layout.ContentScale
 import echo.music.iad1tya.LocalPlayerConnection
 import echo.music.iad1tya.R
 import echo.music.iad1tya.constants.AuraLiveIslandEnabledKey
 import echo.music.iad1tya.extensions.togglePlayPause
 import echo.music.iad1tya.utils.rememberPreference
+import kotlinx.coroutines.delay
 
-/** Lightweight in-app Dynamic Island; it avoids backdrop blur and system-overlay permissions. */
+/**
+ * iPhone-inspired in-app Live Island.
+ *
+ * The island is drawn over the app content, not in the app bar, so it can sit just
+ * below the status-bar/camera area without pushing the screen down. It deliberately
+ * uses layered gradients and a static edge highlight instead of real-time blur.
+ */
 @Composable
 fun AuraLiveIsland(modifier: Modifier = Modifier) {
   val playerConnection = LocalPlayerConnection.current ?: return
   val enabled by rememberPreference(AuraLiveIslandEnabledKey, defaultValue = true)
   val mediaMetadata by playerConnection.mediaMetadata.collectAsStateWithLifecycle()
   val isPlaying by playerConnection.isPlaying.collectAsStateWithLifecycle()
-  var expanded by remember { mutableStateOf(false) }
 
-  AnimatedVisibility(
-    visible = enabled && isPlaying && mediaMetadata != null,
-    enter = fadeIn(tween(180)) + expandVertically(expandFrom = Alignment.Top, animationSpec = tween(180)),
-    exit = fadeOut(tween(130)) + shrinkVertically(shrinkTowards = Alignment.Top, animationSpec = tween(130)),
-    modifier = modifier,
-  ) {
-    val shape = RoundedCornerShape(26.dp)
-    val scheme = MaterialTheme.colorScheme
-    Box(
-      modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
-      contentAlignment = Alignment.Center,
-    ) {
-      Row(
+  var expanded by remember { mutableStateOf(false) }
+  var compact by remember { mutableStateOf(true) }
+
+  val visible = enabled && mediaMetadata != null
+
+  LaunchedEffect(enabled, mediaMetadata?.id, isPlaying) {
+    if (!enabled || mediaMetadata == null) {
+      expanded = false
+      compact = true
+    } else if (isPlaying) {
+      // Give the new track a short, prominent arrival before it settles into the pill.
+      compact = false
+      delay(2_400)
+      compact = true
+    }
+  }
+
+  BackHandler(enabled = expanded) { expanded = false }
+
+  val targetWidth =
+    when {
+      expanded -> 320.dp
+      compact -> 126.dp
+      else -> 232.dp
+    }
+  val targetHeight =
+    when {
+      expanded -> 166.dp
+      compact -> 44.dp
+      else -> 56.dp
+    }
+  val islandWidth by
+    animateDpAsState(
+      targetValue = targetWidth,
+      animationSpec = spring(dampingRatio = 0.80f, stiffness = 520f),
+      label = "auraIslandWidth",
+    )
+  val islandHeight by
+    animateDpAsState(
+      targetValue = targetHeight,
+      animationSpec = spring(dampingRatio = 0.80f, stiffness = 520f),
+      label = "auraIslandHeight",
+    )
+
+  val scheme = MaterialTheme.colorScheme
+  val glassBrush =
+    Brush.linearGradient(
+      listOf(
+        Color(0xF51B1D24),
+        Color(0xF0262932),
+        Color(0xF20D0F14),
+      ),
+    )
+  val glassBorder =
+    Brush.linearGradient(
+      listOf(
+        Color.White.copy(alpha = 0.62f),
+        scheme.primary.copy(alpha = 0.56f),
+        Color.White.copy(alpha = 0.16f),
+      ),
+    )
+
+  Box(modifier = modifier) {
+    // This transparent hit target makes a tap anywhere outside the expanded card collapse it.
+    if (expanded && visible) {
+      Box(
         modifier =
-          Modifier.widthIn(max = 380.dp)
-            .clip(shape)
-            .background(
-              Brush.linearGradient(
-                listOf(
-                  scheme.surfaceContainerHigh.copy(alpha = 0.96f),
-                  scheme.surface.copy(alpha = 0.90f),
-                  scheme.surfaceContainer.copy(alpha = 0.96f),
-                ),
-              ),
-            )
-            .border(
-              1.dp,
-              Brush.linearGradient(
-                listOf(Color.White.copy(alpha = 0.34f), scheme.primary.copy(alpha = 0.22f), Color.White.copy(alpha = 0.12f)),
-              ),
-              shape,
-            )
-            .clickable { expanded = !expanded }
-            .animateContentSize(tween(190))
-            .padding(horizontal = 11.dp, vertical = 7.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(9.dp),
+          Modifier.fillMaxSize()
+            .background(Color.Transparent)
+            .clickable(
+              interactionSource = remember { MutableInteractionSource() },
+              indication = null,
+            ) {
+              expanded = false
+            },
+      )
+    }
+
+    AnimatedVisibility(
+      visible = visible,
+      modifier = Modifier.align(Alignment.TopCenter),
+      enter =
+        fadeIn(tween(180)) +
+          slideInVertically(
+            animationSpec = spring(dampingRatio = 0.72f, stiffness = 500f),
+          ) { -it / 2 } +
+          scaleIn(initialScale = 0.90f, animationSpec = spring(dampingRatio = 0.72f, stiffness = 500f)),
+      exit =
+        fadeOut(tween(150)) +
+          slideOutVertically(animationSpec = tween(170)) { -it / 3 } +
+          scaleOut(targetScale = 0.94f, animationSpec = tween(150)),
+    ) {
+      Box(
+        modifier =
+          Modifier.windowInsetsPadding(WindowInsets.systemBars.only(WindowInsetsSides.Top))
+            .padding(top = 6.dp),
+        contentAlignment = Alignment.TopCenter,
       ) {
+        val shape =
+          if (expanded) RoundedCornerShape(30.dp)
+          else RoundedCornerShape(50)
+
         Box(
-          modifier = Modifier.size(32.dp).clip(RoundedCornerShape(10.dp)).background(scheme.surfaceVariant),
-          contentAlignment = Alignment.Center,
+          modifier =
+            Modifier.width(islandWidth)
+              .height(islandHeight)
+              .shadow(18.dp, shape, clip = false)
+              .clip(shape)
+              .background(glassBrush)
+              .border(1.dp, glassBorder, shape)
+              .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+              ) {
+                expanded = !expanded
+              }
+              .padding(
+                horizontal = if (expanded) 15.dp else 11.dp,
+                vertical = if (expanded) 13.dp else 5.dp,
+              ),
         ) {
-          if (!mediaMetadata?.thumbnailUrl.isNullOrBlank()) {
-            AsyncImage(
-              model = mediaMetadata?.thumbnailUrl,
-              contentDescription = null,
-              modifier = Modifier.size(32.dp).clip(RoundedCornerShape(10.dp)),
-            )
-          } else {
-            Icon(painter = painterResource(R.drawable.music_note), contentDescription = null, tint = scheme.primary)
+          val contentMode = when {
+            expanded -> 2
+            compact -> 0
+            else -> 1
           }
-        }
-        Column(modifier = Modifier.weight(1f)) {
-          Text(
-            text = mediaMetadata?.title.orEmpty().ifBlank { stringResource(R.string.app_name) },
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
-            color = scheme.onSurface,
-          )
-          Text(
-            text = if (expanded) mediaMetadata?.artists?.joinToString { it.name }.orEmpty() else stringResource(R.string.aura_live_island_now_playing),
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp, letterSpacing = 0.6.sp),
-            color = scheme.onSurfaceVariant,
-          )
-        }
-        IconButton(onClick = { playerConnection.togglePlayPause() }, modifier = Modifier.size(38.dp)) {
-          Icon(
-            painter = painterResource(if (isPlaying) R.drawable.pause else R.drawable.play),
-            contentDescription = stringResource(if (isPlaying) R.string.aura_live_island_pause else R.string.aura_live_island_play),
-            tint = scheme.onSurface,
-            modifier = Modifier.size(19.dp),
+
+          AnimatedContent(
+            targetState = contentMode,
+            transitionSpec = {
+              (fadeIn(tween(180)) + scaleIn(initialScale = 0.94f, animationSpec = tween(190))) togetherWith
+                (fadeOut(tween(120)) + scaleOut(targetScale = 0.98f, animationSpec = tween(130)))
+            },
+            label = "auraIslandContent",
+          ) { mode ->
+            when (mode) {
+              2 -> {
+                Column(
+                  modifier = Modifier.fillMaxSize(),
+                  horizontalAlignment = Alignment.CenterHorizontally,
+                  verticalArrangement = Arrangement.SpaceBetween,
+                ) {
+                  Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(13.dp),
+                  ) {
+                    IslandArtwork(
+                      url = mediaMetadata?.thumbnailUrl,
+                      size = 62.dp,
+                      cornerRadius = 18.dp,
+                    )
+                    Column(modifier = Modifier.weight(1f)) {
+                      Text(
+                        text = mediaMetadata?.title.orEmpty().ifBlank { stringResource(R.string.app_name) },
+                        color = Color.White,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        style = MaterialTheme.typography.titleSmall.copy(
+                          fontWeight = FontWeight.Bold,
+                          fontSize = 14.sp,
+                        ),
+                      )
+                      Spacer(Modifier.height(4.dp))
+                      Text(
+                        text = mediaMetadata?.artists?.joinToString { it.name }.orEmpty()
+                          .ifBlank { stringResource(R.string.aura_live_island_now_playing) },
+                        color = Color.White.copy(alpha = 0.68f),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
+                      )
+                    }
+                  }
+
+                  Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.Center,
+                  ) {
+                    IconButton(
+                      onClick = { playerConnection.seekToPrevious() },
+                      modifier = Modifier.size(42.dp),
+                    ) {
+                      Icon(
+                        painter = painterResource(R.drawable.skip_previous),
+                        contentDescription = "Previous track",
+                        tint = Color.White.copy(alpha = 0.88f),
+                        modifier = Modifier.size(22.dp),
+                      )
+                    }
+                    Spacer(Modifier.width(20.dp))
+                    IconButton(
+                      onClick = { playerConnection.togglePlayPause() },
+                      modifier =
+                        Modifier.size(48.dp)
+                          .clip(CircleShape)
+                          .background(
+                            Brush.linearGradient(
+                              listOf(scheme.primary, scheme.tertiary, scheme.primary.copy(alpha = 0.86f)),
+                            ),
+                          ),
+                    ) {
+                      Icon(
+                        painter = painterResource(if (isPlaying) R.drawable.pause else R.drawable.play),
+                        contentDescription =
+                          stringResource(if (isPlaying) R.string.aura_live_island_pause else R.string.aura_live_island_play),
+                        tint = Color.White,
+                        modifier = Modifier.size(23.dp),
+                      )
+                    }
+                    Spacer(Modifier.width(20.dp))
+                    IconButton(
+                      onClick = { playerConnection.seekToNext() },
+                      modifier = Modifier.size(42.dp),
+                    ) {
+                      Icon(
+                        painter = painterResource(R.drawable.skip_next),
+                        contentDescription = "Next track",
+                        tint = Color.White.copy(alpha = 0.88f),
+                        modifier = Modifier.size(22.dp),
+                      )
+                    }
+                  }
+                }
+              }
+
+              1 -> {
+                Row(
+                  modifier = Modifier.fillMaxSize(),
+                  verticalAlignment = Alignment.CenterVertically,
+                  horizontalArrangement = Arrangement.spacedBy(9.dp),
+                ) {
+                  IslandArtwork(
+                    url = mediaMetadata?.thumbnailUrl,
+                    size = 36.dp,
+                    cornerRadius = 11.dp,
+                  )
+                  Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                      text = mediaMetadata?.title.orEmpty().ifBlank { stringResource(R.string.app_name) },
+                      color = Color.White,
+                      maxLines = 1,
+                      overflow = TextOverflow.Ellipsis,
+                      style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
+                    )
+                    Text(
+                      text = stringResource(R.string.aura_live_island_now_playing),
+                      color = Color.White.copy(alpha = 0.62f),
+                      maxLines = 1,
+                      style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp, letterSpacing = 1.sp),
+                    )
+                  }
+                  AuraIslandWaveform(isPlaying = isPlaying, tint = scheme.primary)
+                }
+              }
+
+              else -> {
+                Row(
+                  modifier = Modifier.fillMaxSize(),
+                  verticalAlignment = Alignment.CenterVertically,
+                  horizontalArrangement = Arrangement.Center,
+                ) {
+                  IslandArtwork(
+                    url = mediaMetadata?.thumbnailUrl,
+                    size = 26.dp,
+                    cornerRadius = 9.dp,
+                  )
+                  Spacer(Modifier.width(12.dp))
+                  AuraIslandWaveform(isPlaying = isPlaying, tint = scheme.primary)
+                }
+              }
+            }
+          }
+
+          // A fine reflective edge gives the pill a glass lens finish without a live blur pass.
+          Box(
+            modifier =
+              Modifier.align(Alignment.TopCenter)
+                .fillMaxWidth(0.72f)
+                .height(1.dp)
+                .background(
+                  Brush.horizontalGradient(
+                    listOf(Color.Transparent, Color.White.copy(alpha = 0.56f), Color.Transparent),
+                  ),
+                ),
           )
         }
       }
+    }
+  }
+}
+
+@Composable
+private fun IslandArtwork(
+  url: String?,
+  size: Dp,
+  cornerRadius: Dp,
+) {
+  Box(
+    modifier =
+      Modifier.size(size)
+        .clip(RoundedCornerShape(cornerRadius))
+        .background(Color.White.copy(alpha = 0.10f)),
+    contentAlignment = Alignment.Center,
+  ) {
+    if (!url.isNullOrBlank()) {
+      AsyncImage(
+        model = url,
+        contentDescription = "Song artwork",
+        contentScale = ContentScale.Crop,
+        modifier = Modifier.fillMaxSize(),
+      )
+    } else {
+      Icon(
+        painter = painterResource(R.drawable.music_note),
+        contentDescription = null,
+        tint = Color.White.copy(alpha = 0.80f),
+        modifier = Modifier.size(size * 0.48f),
+      )
+    }
+  }
+}
+
+@Composable
+private fun AuraIslandWaveform(
+  isPlaying: Boolean,
+  tint: Color,
+) {
+  val transition = rememberInfiniteTransition(label = "auraIslandWave")
+  val first by
+    transition.animateFloat(
+      initialValue = 4f,
+      targetValue = 12f,
+      animationSpec = infiniteRepeatable(tween(430), repeatMode = RepeatMode.Reverse),
+      label = "waveOne",
+    )
+  val second by
+    transition.animateFloat(
+      initialValue = 11f,
+      targetValue = 5f,
+      animationSpec = infiniteRepeatable(tween(510), repeatMode = RepeatMode.Reverse),
+      label = "waveTwo",
+    )
+  val third by
+    transition.animateFloat(
+      initialValue = 6f,
+      targetValue = 14f,
+      animationSpec = infiniteRepeatable(tween(470), repeatMode = RepeatMode.Reverse),
+      label = "waveThree",
+    )
+
+  Row(
+    verticalAlignment = Alignment.CenterVertically,
+    horizontalArrangement = Arrangement.spacedBy(3.dp),
+  ) {
+    listOf(first, second, third).forEach { animatedHeight ->
+      Box(
+        modifier =
+          Modifier.width(3.dp)
+            .height(if (isPlaying) animatedHeight.dp else 4.dp)
+            .clip(CircleShape)
+            .background(tint.copy(alpha = if (isPlaying) 0.96f else 0.55f)),
+      )
     }
   }
 }
