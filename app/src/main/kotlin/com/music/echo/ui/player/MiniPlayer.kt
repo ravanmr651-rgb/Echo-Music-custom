@@ -522,11 +522,12 @@ private fun NewMiniPlayer(
             val dragProgress =
               (offsetXAnimatable.value / size.width.coerceAtLeast(1f)).coerceIn(-0.65f, 0.65f)
             val foldAmount = if (foldSwipeEnabled) dragProgress else 0f
-            rotationY = -foldAmount * 30f
-            rotationZ = -foldAmount * 2.2f
-            scaleX = 1f - kotlin.math.abs(foldAmount) * 0.04f
-            scaleY = 1f - kotlin.math.abs(foldAmount) * 0.015f
-            cameraDistance = 24f * density
+            rotationY = -foldAmount * 42f
+            rotationX = -kotlin.math.abs(foldAmount) * 2.2f
+            rotationZ = -foldAmount * 2.6f
+            scaleX = 1f - kotlin.math.abs(foldAmount) * 0.055f
+            scaleY = 1f - kotlin.math.abs(foldAmount) * 0.02f
+            cameraDistance = 19f * density
             transformOrigin = TransformOrigin(if (foldAmount >= 0f) 0f else 1f, 0.5f)
             shadowElevation = kotlin.math.abs(foldAmount) * 14f
           }
@@ -775,6 +776,10 @@ private fun LegacyMiniPlayer(progressState: ProgressState, modifier: Modifier = 
 
   val swipeSensitivity by rememberPreference(SwipeSensitivityKey, 0.73f)
   val swipeThumbnailPref by rememberPreference(SwipeThumbnailKey, true)
+  val foldSwipeMotion by rememberPreference(AuraFoldSwipeAnimationKey, true)
+  val reduceMotion by rememberPreference(ReduceMotionKey, false)
+  val dataSaverEnabled by rememberPreference(echo.music.iad1tya.constants.DataSaverEnabledKey, false)
+  val foldSwipeEnabled = foldSwipeMotion && !reduceMotion && !dataSaverEnabled
 
   val listenTogetherManager = LocalListenTogetherManager.current
   val isListenTogetherGuest = listenTogetherManager?.let { it.isGuestPlaybackRestricted } ?: false
@@ -891,6 +896,19 @@ private fun LegacyMiniPlayer(progressState: ProgressState, modifier: Modifier = 
       modifier =
         Modifier.fillMaxSize()
           .offset { IntOffset(offsetXAnimatable.value.roundToInt(), 0) }
+          .graphicsLayer {
+            val dragProgress =
+              (offsetXAnimatable.value / size.width.coerceAtLeast(1f)).coerceIn(-0.65f, 0.65f)
+            val foldAmount = if (foldSwipeEnabled) dragProgress else 0f
+            rotationY = -foldAmount * 42f
+            rotationX = -kotlin.math.abs(foldAmount) * 2.2f
+            rotationZ = -foldAmount * 2.6f
+            scaleX = 1f - kotlin.math.abs(foldAmount) * 0.055f
+            scaleY = 1f - kotlin.math.abs(foldAmount) * 0.02f
+            cameraDistance = 19f * density
+            transformOrigin = TransformOrigin(if (foldAmount >= 0f) 0f else 1f, 0.5f)
+            shadowElevation = kotlin.math.abs(foldAmount) * 18f
+          }
           .padding(end = 12.dp),
     ) {
       Box(Modifier.weight(1f)) {
