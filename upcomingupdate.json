@@ -8,7 +8,8 @@
     "Library UI: separate the Library overview into swipeable In App Library and Spotify underlined source tabs with separate sort controls, circular horizontal playlist preview, adaptive grid and inline track search for Spotify playlists, and animated refresh sync status messages (#808)",
     "Home: simpler layout ordered like YouTube Music: filters first with Surprise me, shortcuts, YouTube Music's top sections, then personal ones; lighter section titles and song rows; community playlists off by default and the featured carousel switchable in Content settings",
     "AURA Player Experience controls: independent Settings switches for 3D artwork motion and the live audio visualizer, plus a Reduce Motion option; motion effects only run while playback is active and are suppressed by Data Saver",
-    "AURA AI DJ mood shortcuts: one-tap Chill, Focus, Workout, Road Trip, Late Night and Feel Good prompts with a Settings toggle to show or hide them; prompts remain editable and use the existing configured AI provider."
+    "AURA AI DJ mood shortcuts: one-tap Chill, Focus, Workout, Road Trip, Late Night and Feel Good prompts with a Settings toggle to show or hide them; prompts remain editable and use the existing configured AI provider.",
+    "AURA Wrapped playback preference: Settings toggle to enable or disable auto-playing the top track; exiting Wrapped only pauses playback that Wrapped started and only if that same track is still active."
   ],
   "bug_fixes": [
     "Queue: fix snackbar saying a song was removed from the playlist when swiping it out of the playback queue (#866)",
