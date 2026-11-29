@@ -112,3 +112,10 @@ Ambient Mode may layer muted Canvas video artwork inside the existing album-art 
 - Reduce Motion must suppress non-essential continuous player motion. Data Saver must also suppress the Canvas and live visualizer layers.
 - Start infinite motion only while playback is active and the relevant player surface is composed. Remove conditional visual layers entirely when disabled so their effects and resources are disposed.
 - Keep descriptive labels and concise descriptions for every new control; do not hide customization in undocumented gestures.
+
+
+## AURA AI DJ Mood Shortcuts
+
+- The AI playlist creation surface is branded **AURA AI DJ** and presents one horizontal, scrollable row of mood `AssistChip` presets above the existing prompt field.
+- Keep mood presets optional through the persisted `AiDjMoodShortcutsKey` toggle in AI Settings. Tapping a preset appends a descriptive starting prompt; the prompt remains editable.
+- Keep the chips horizontally scrollable rather than wrapping into a tall layout. The existing AI provider settings and Create from Taste offline path remain unchanged.
