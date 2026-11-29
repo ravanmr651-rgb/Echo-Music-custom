@@ -39,6 +39,9 @@ import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.PageSize
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
@@ -51,8 +54,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
-import androidx.compose.material3.carousel.HorizontalCenteredHeroCarousel
-import androidx.compose.material3.carousel.rememberCarouselState
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
@@ -72,8 +73,13 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.blur
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
@@ -106,6 +112,9 @@ import echo.music.iad1tya.LocalPlayerAwareWindowInsets
 import echo.music.iad1tya.LocalPlayerConnection
 import echo.music.iad1tya.R
 import echo.music.iad1tya.constants.GridItemSize
+import echo.music.iad1tya.constants.AuraFoldSwipeAnimationKey
+import echo.music.iad1tya.constants.DataSaverEnabledKey
+import echo.music.iad1tya.constants.ReduceMotionKey
 import echo.music.iad1tya.constants.GridItemsSizeKey
 import echo.music.iad1tya.constants.GridThumbnailHeight
 import echo.music.iad1tya.constants.InnerTubeCookieKey
@@ -1000,31 +1009,82 @@ fun HomeScreen(
                     val heroWidth = configuration.screenWidthDp.dp - 32.dp
 
                     val currentSongs by rememberUpdatedState(songs)
-                    val carouselState = rememberCarouselState { currentSongs.size }
+                    val carouselState =
+                      rememberPagerState(initialPage = 0, pageCount = { currentSongs.size })
                     val songIds = remember(songs) { songs.map { it.id } }
+                    val foldSwipeMotion by rememberPreference(AuraFoldSwipeAnimationKey, true)
+                    val reduceMotion by rememberPreference(ReduceMotionKey, false)
+                    val dataSaverEnabled by rememberPreference(DataSaverEnabledKey, false)
+                    val foldSwipeEnabled = foldSwipeMotion && !reduceMotion && !dataSaverEnabled
+
                     LaunchedEffect(carouselState, songIds) {
-                      if (carouselState.currentItem >= currentSongs.size) {
-                        carouselState.scrollToItem(0)
+                      if (carouselState.currentPage >= currentSongs.size) {
+                        carouselState.scrollToPage(0)
                       }
                       while (true) {
                         delay(5000)
                         val size = currentSongs.size
                         if (size > 1 && !carouselState.isScrollInProgress) {
-                          val nextIndex = (carouselState.currentItem + 1) % size
-                          carouselState.animateScrollToItem(nextIndex)
+                          val nextIndex = (carouselState.currentPage + 1) % size
+                          carouselState.animateScrollToPage(nextIndex)
                         }
                       }
                     }
 
-                    HorizontalCenteredHeroCarousel(
+                    HorizontalPager(
                       state = carouselState,
-                      maxItemWidth = heroWidth,
-                      itemSpacing = 8.dp,
+                      pageSize = PageSize.Fixed(heroWidth),
+                      pageSpacing = 8.dp,
                       contentPadding = PaddingValues(horizontal = 16.dp),
+                      beyondViewportPageCount = 1,
+                      key = { page -> songs.getOrNull(page)?.id ?: page },
                       modifier = Modifier.fillMaxWidth().height(360.dp).animateItem(),
                     ) { index ->
+                      val pageOffset =
+                        ((carouselState.currentPage - index) +
+                          carouselState.currentPageOffsetFraction).coerceIn(-1.5f, 1.5f)
+                      val pageDistance = kotlin.math.abs(pageOffset).coerceIn(0f, 1f)
+                      val foldModifier =
+                        if (foldSwipeEnabled) {
+                          Modifier
+                            .graphicsLayer {
+                              rotationY = -pageOffset * 34f
+                              rotationX = pageDistance * 2.6f
+                              rotationZ = -pageOffset * 1.4f
+                              scaleX = 1f - pageDistance * 0.075f
+                              scaleY = 1f - pageDistance * 0.045f
+                              translationZ = -pageDistance * 18.dp.toPx()
+                              cameraDistance = 24f * density
+                              transformOrigin =
+                                TransformOrigin(if (pageOffset < 0f) 0f else 1f, 0.5f)
+                              shadowElevation = pageDistance * 22.dp.toPx()
+                              alpha = 1f - pageDistance * 0.16f
+                            }
+                            .blur((pageDistance * 9f).dp.coerceAtMost(9.dp))
+                            .drawWithContent {
+                              drawContent()
+                              if (pageDistance > 0.04f) {
+                                val edgeX = if (pageOffset < 0f) 0f else size.width
+                                drawLine(
+                                  brush =
+                                    Brush.verticalGradient(
+                                      listOf(
+                                        Color.White.copy(alpha = pageDistance * 0.48f),
+                                        Color.Transparent,
+                                        Color.White.copy(alpha = pageDistance * 0.22f),
+                                      ),
+                                    ),
+                                  start = Offset(edgeX, 0f),
+                                  end = Offset(edgeX, size.height),
+                                  strokeWidth = 2.dp.toPx(),
+                                )
+                              }
+                            }
+                        } else {
+                          Modifier
+                        }
                       val originalSong =
-                        songs.getOrNull(index) ?: return@HorizontalCenteredHeroCarousel
+                        songs.getOrNull(index) ?: return@HorizontalPager
                       val localSong by database.song(originalSong.id).collectAsState(initial = null)
                       val song = localSong?.toMediaMetadata() ?: originalSong.toMediaMetadata()
                       val isActive = song.id == mediaMetadata?.id
@@ -1032,6 +1092,7 @@ fun HomeScreen(
                       Box(
                         modifier =
                           Modifier.fillMaxSize()
+                            .then(foldModifier)
                             .maskClip(MaterialTheme.shapes.extraLarge)
                             .maskBorder(
                               BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
