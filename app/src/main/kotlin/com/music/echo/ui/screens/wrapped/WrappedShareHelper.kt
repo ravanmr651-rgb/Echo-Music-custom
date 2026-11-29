@@ -542,7 +542,7 @@ object WrappedShareHelper {
           typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
         }
       canvas.drawText(
-        "CRAFTED WITH AURA MUSIC • ${data.yearLabel} REPLAY • echomusic.app/wrapped",
+        "CRAFTED WITH AURA MUSIC • ${data.yearLabel} REPLAY • github.com/ravanmr651-rgb/Echo-Music-custom",
         width / 2f,
         1750f,
         footerPaint,
