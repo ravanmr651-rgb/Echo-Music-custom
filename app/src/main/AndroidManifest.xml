@@ -610,6 +610,19 @@
                 android:resource="@xml/echo_modern_widget_info" />
         </receiver>
 
+        <!-- AURA Aurora Studio Widget (4x2) -->
+        <receiver
+            android:name=".widget.AuraStudioWidgetReceiver"
+            android:exported="true"
+            android:label="@string/widget_aurora_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/aura_studio_widget_info" />
+        </receiver>
+
         <!-- Echo Compact Glow Widget (2x2) -->
         <receiver
             android:name=".widget.EchoSquareWidgetReceiver"
