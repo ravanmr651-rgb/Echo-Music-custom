@@ -1017,8 +1017,10 @@ fun HomeScreen(
                     val dataSaverEnabled by rememberPreference(DataSaverEnabledKey, false)
                     val foldSwipeEnabled = foldSwipeMotion && !reduceMotion && !dataSaverEnabled
 
-                    LaunchedEffect(carouselState, songIds, foldSwipeEnabled) {
-                      if (!foldSwipeEnabled) return@LaunchedEffect
+                    LaunchedEffect(carouselState, songIds, reduceMotion, dataSaverEnabled) {
+                      // Respect accessibility and Data Saver without coupling carousel paging
+                      // to the optional 3D fold treatment.
+                      if (reduceMotion || dataSaverEnabled) return@LaunchedEffect
                       if (carouselState.currentPage >= currentSongs.size) {
                         carouselState.scrollToPage(0)
                       }
