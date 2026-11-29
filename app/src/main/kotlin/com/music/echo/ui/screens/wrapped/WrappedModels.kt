@@ -18,6 +18,7 @@ data class WrappedData(
   val yearLabel: String,
   val totalPlayTimeMs: Long,
   val totalMinutes: Long = totalPlayTimeMs / 60000L,
+  val averageDailyMinutes: Long = 0L,
   val uniqueSongsCount: Int,
   val uniqueArtistsCount: Int,
   val uniqueAlbumsCount: Int,
