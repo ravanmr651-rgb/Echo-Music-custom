@@ -411,3 +411,6 @@ The `feature/aura-v1.5-nebula` branch develops AURA Music v1.5.0 separately from
 
 
 - **AURA AI DJ:** `CreateAiPlaylistDialog` reuses the existing AI playlist generator and adds optional preset mood prompts. `AiDjMoodShortcutsKey` is stored in DataStore and controlled in AI Settings; selecting a mood fills/extends the editable prompt. Do not call a third-party API from the UI; preserve the existing configured-provider path and local taste fallback.
+
+
+- **AURA Wrapped playback:** `WrappedAutoPlayTopSongKey` is a DataStore-backed Settings option. Wrapped only auto-starts its top track when enabled; on exit, pause only playback that Wrapped itself started and only if the same top track is still active, so unrelated/user-switched playback is not stopped.
