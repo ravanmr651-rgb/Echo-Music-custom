@@ -1068,9 +1068,9 @@ fun PlayerSettings(
           )
           add(
             Material3SettingsItem(
-              isHighlighted = (highlightKey == stringResource(R.string.echo_equalizer)),
+              isHighlighted = (highlightKey == stringResource(R.string.aura_pro_equalizer)),
               icon = painterResource(R.drawable.echoequlizer),
-              title = { Text(stringResource(R.string.echo_equalizer)) },
+              title = { Text(stringResource(R.string.aura_pro_equalizer)) },
               description = { Text(stringResource(R.string.echo_equalizer_desc)) },
               onClick = { navController.navigate("settings/equalizer") },
             ),
@@ -1082,7 +1082,7 @@ fun PlayerSettings(
 
     Material3SettingsGroup(
       scrollState = scrollState,
-      title = stringResource(R.string.queue),
+      title = stringResource(R.string.aura_smart_queue),
       items =
         listOf(
           Material3SettingsItem(
