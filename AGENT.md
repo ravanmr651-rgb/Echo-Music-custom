@@ -395,3 +395,16 @@ Spotify authentication is adapted from Vivi Music (`com.music.spotify`):
 - **WebView Login:** Rendered full-screen via `SpotifyLoginScreen.kt` (route `settings/spotify_login`). Uses an Android mobile Chrome User-Agent (`Linux; Android 14; SM-S921U...`) to avoid Google OAuth `disallowed_useragent` blocks and bot challenges. Navigation allows normal redirects (`return false`), extracting `sp_dc` and `sp_key` cookies directly from `CookieManager.getCookie("https://open.spotify.com")` on navigation events.
 - **Token Acquisition & Nuance Fallback:** `SpotifyAuth.kt` generates TOTP tokens using a hardcoded `DEFAULT_NUANCE` (v=61) and in-memory `cachedNuance`, avoiding blocking calls to GitHub during normal authentication. When an anonymous token is received, it executes a single retry with `forceRefreshNuance = true` via the GitHub Gist API. Server time offset is cached (`serverTimeOffsetSec`) with fallback to local epoch time (`System.currentTimeMillis() / 1000`).
 - **Session Management:** `SpotifySessionManager.kt` and `SpotifyImportRepository.kt` manage token caching, 60s expiration grace periods, and distinguish 401 unauthenticated errors (clears session and prompts re-login) from network failures (preserves cached session). All legacy DataStore keys (`SpotifySpDcKey`, `SpotifyAccessTokenKey`, etc.) are preserved.
+
+
+## AURA Music v1.5.0 — Player Experience Controls
+
+The `feature/aura-v1.5-nebula` branch develops AURA Music v1.5.0 separately from `main`.
+
+- Persistent visual preferences live in `core/src/main/kotlin/echo/music/iad1tya/constants/PreferenceKeys.kt`: `Aura3DArtworkEnabledKey`, `AuraAudioVisualizerEnabledKey`, and `ReduceMotionKey`.
+- Controls are exposed in Appearance → Player using the existing grouped settings list and `rememberPreference`.
+- In `ui/player/Player.kt`, 3D artwork tilt is only composed during active playback when enabled and not in Data Saver / Reduce Motion mode.
+- The live audio visualizer is only composed when enabled, playing a non-episode item, and not in Data Saver / Reduce Motion mode. Conditional composition is intentional so its effects/resources can be disposed when disabled.
+- Canvas artwork is disabled for Data Saver and Reduce Motion.
+- New optional player features must have independent persisted user controls when they add continuous animation, consume extra resources, request permissions, or change user-facing behavior.
+- Performance rule: never run infinite visual animations while paused or when their surface is not composed; keep expensive work off the main thread and cancel stale work on track changes.
