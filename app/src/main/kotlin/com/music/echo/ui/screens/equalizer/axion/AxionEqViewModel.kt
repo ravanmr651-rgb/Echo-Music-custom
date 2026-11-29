@@ -121,7 +121,7 @@ constructor(
     }.getOrDefault(emptyList())
 
     val preferredTypes =
-      listOf(
+      setOf(
         AudioDeviceInfo.TYPE_BLUETOOTH_A2DP,
         AudioDeviceInfo.TYPE_BLUETOOTH_SCO,
         AudioDeviceInfo.TYPE_BLE_HEADSET,
@@ -131,9 +131,13 @@ constructor(
         AudioDeviceInfo.TYPE_WIRED_HEADPHONES,
         AudioDeviceInfo.TYPE_WIRED_HEADSET,
       )
-    val device = preferredTypes.firstNotNullOfOrNull { type -> outputs.firstOrNull { it.type == type } }
-      ?: outputs.firstOrNull { it.type == AudioDeviceInfo.TYPE_BUILTIN_SPEAKER }
-      ?: outputs.firstOrNull()
+    val externalOutputs = outputs.filter { it.type in preferredTypes }
+    // Do not guess the active route when Android reports multiple external outputs.
+    if (externalOutputs.size > 1) return "Multiple outputs connected"
+    val device =
+      externalOutputs.singleOrNull()
+        ?: outputs.firstOrNull { it.type == AudioDeviceInfo.TYPE_BUILTIN_SPEAKER }
+        ?: outputs.firstOrNull()
 
     if (device == null) return "Default output"
     val typeName =
