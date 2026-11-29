@@ -38,6 +38,8 @@ import androidx.navigation.NavController
 import echo.music.iad1tya.LocalPlayerAwareWindowInsets
 import echo.music.iad1tya.R
 import echo.music.iad1tya.echomusic.updater.getUpdateAvailableState
+import echo.music.iad1tya.constants.WrappedAutoPlayTopSongKey
+import echo.music.iad1tya.utils.rememberPreference
 import echo.music.iad1tya.ui.component.IconButton
 import echo.music.iad1tya.ui.component.Material3SettingsGroup
 import echo.music.iad1tya.ui.component.Material3SettingsItem
@@ -57,6 +59,10 @@ fun SettingsScreen(
   val isUpdateAvailable =
     getUpdateAvailableState(context) &&
       echo.music.iad1tya.echomusic.updater.getAutoUpdateCheckSetting(context)
+  val (wrappedAutoPlayTopSong, onWrappedAutoPlayTopSongChange) =
+    rememberPreference(WrappedAutoPlayTopSongKey, defaultValue = true)
+  val wrappedAutoPlayText = stringResource(R.string.wrapped_auto_play_top_song)
+  val wrappedAutoPlayDescription = stringResource(R.string.wrapped_auto_play_top_song_desc)
 
   var searchQuery by rememberSaveable { mutableStateOf("") }
   val searchLower = searchQuery.lowercase()
@@ -209,9 +215,29 @@ fun SettingsScreen(
         add(
           Material3SettingsItem(
             icon = painterResource(echo.music.iad1tya.R.drawable.ic_echo_wrapped),
-            title = { Text("Echo Wrapped") },
+            title = { Text("AURA Wrapped") },
             description = { Text("Your year in sound & personal music recap") },
             onClick = { navController.navigate("wrapped") },
+          ),
+        )
+      }
+      if (
+        wrappedAutoPlayText.lowercase().contains(searchLower) ||
+          wrappedAutoPlayDescription.lowercase().contains(searchLower)
+      ) {
+        add(
+          Material3SettingsItem(
+            isHighlighted = (highlightKey == wrappedAutoPlayText),
+            icon = painterResource(R.drawable.ic_echo_wrapped),
+            title = { Text(wrappedAutoPlayText) },
+            description = { Text(wrappedAutoPlayDescription) },
+            trailingContent = {
+              Switch(
+                checked = wrappedAutoPlayTopSong,
+                onCheckedChange = onWrappedAutoPlayTopSongChange,
+              )
+            },
+            onClick = { onWrappedAutoPlayTopSongChange(!wrappedAutoPlayTopSong) },
           ),
         )
       }
