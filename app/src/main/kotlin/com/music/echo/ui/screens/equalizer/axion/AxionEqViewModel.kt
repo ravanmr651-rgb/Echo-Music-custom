@@ -85,8 +85,11 @@ constructor(
     audioManager.registerAudioDeviceCallback(audioDeviceCallback, Handler(Looper.getMainLooper()))
     dspController.setStereoWidth(if (_stereoWidthEnabled.value) _stereoWidth.value else 1f)
     if (_enabled.value) {
-      applyToService()
-      applyMatchingDeviceProfile(_currentOutputDevice.value)
+      if (_autoDeviceProfilesEnabled.value) {
+        applyMatchingDeviceProfile(_currentOutputDevice.value)
+      } else {
+        applyToService()
+      }
     }
   }
 
