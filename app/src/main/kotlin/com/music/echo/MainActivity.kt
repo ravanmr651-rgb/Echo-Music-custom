@@ -1328,7 +1328,8 @@ class MainActivity : ComponentActivity() {
           LocalListenTogetherManager provides listenTogetherManager,
           LocalExpandPlayer provides expandPlayer,
         ) {
-          Scaffold(
+          Box(modifier = Modifier.fillMaxSize()) {
+            Scaffold(
             snackbarHost = { SnackbarHost(snackbarHostState) },
             topBar = {
               AnimatedVisibility(
@@ -1463,7 +1464,6 @@ class MainActivity : ComponentActivity() {
                         },
                       ),
                   )
-                  AuraLiveIsland(modifier = Modifier.fillMaxWidth())
                 }
               }
             },
@@ -1711,7 +1711,9 @@ class MainActivity : ComponentActivity() {
                     Modifier
                   },
                 ),
-          ) {
+          )
+            AuraLiveIsland(modifier = Modifier.fillMaxSize())
+          } {
             Row(Modifier.fillMaxSize()) {
               val onRailItemClick: (Screens, Boolean) -> Unit =
                 remember(
