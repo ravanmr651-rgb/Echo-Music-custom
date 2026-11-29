@@ -15,7 +15,7 @@
     "AURA Pro Equalizer: optional output-device EQ profiles record the connected Bluetooth, USB or wired audio route and can automatically apply a matching saved profile when that route reconnects",
     "AURA Smart Queue: existing persistent queue, auto-load-more, similar-content continuation, shuffle persistence, duplicate prevention and skip-on-error controls are grouped under AURA branding",
     "AURA Wrapped: yearly recap adds average daily listening minutes and generated playlists now respect the selected This Year, Last Year or All Time range",
-    "AURA branding refresh: user-facing Echo Connect, Echo Extractor, Echo Brain and Equalizer labels are renamed; internal package names and resource identifiers remain stable"
+    "AURA branding refresh: user-facing connection, extractor, AI and equalizer labels use AURA naming; internal package names and resource identifiers remain stable"
   ],
   "bug_fixes": [
     "Queue: fix snackbar saying a song was removed from the playlist when swiping it out of the playback queue (#866)",
