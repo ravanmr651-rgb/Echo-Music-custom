@@ -1034,4 +1034,9 @@
     <string name="aura_audio_visualizer_desc">Show the live audio spectrum in the full-screen player.</string>
     <string name="reduce_motion">Reduce Motion</string>
     <string name="reduce_motion_desc">Turn off animated player effects for a calmer, lighter experience.</string>
+    <string name="aura_ai_dj">AURA AI DJ</string>
+    <string name="aura_ai_dj_desc">Build a mix around your mood, activity or the sound you have in mind.</string>
+    <string name="choose_a_vibe">CHOOSE A VIBE</string>
+    <string name="aura_dj_mood_shortcuts">AURA DJ Mood Shortcuts</string>
+    <string name="aura_dj_mood_shortcuts_desc">Show one-tap mood prompts when creating an AI playlist.</string>
 </resources>
