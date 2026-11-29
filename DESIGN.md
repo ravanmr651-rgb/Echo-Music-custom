@@ -119,3 +119,10 @@ Ambient Mode may layer muted Canvas video artwork inside the existing album-art 
 - The AI playlist creation surface is branded **AURA AI DJ** and presents one horizontal, scrollable row of mood `AssistChip` presets above the existing prompt field.
 - Keep mood presets optional through the persisted `AiDjMoodShortcutsKey` toggle in AI Settings. Tapping a preset appends a descriptive starting prompt; the prompt remains editable.
 - Keep the chips horizontally scrollable rather than wrapping into a tall layout. The existing AI provider settings and Create from Taste offline path remain unchanged.
+
+
+## AURA Wrapped Playback Preference
+
+- Expose a discoverable `Auto-play Wrapped Top Song` switch in Settings and persist it via DataStore.
+- When disabled, opening Wrapped must not change playback.
+- When enabled, stop playback on exit only if Wrapped started it and the currently active track is still Wrapped's top track. Do not pause an unrelated track the user switched to.
