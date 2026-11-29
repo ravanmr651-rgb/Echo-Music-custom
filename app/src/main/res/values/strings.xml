@@ -1051,9 +1051,9 @@
     <string name="aura_smart_mix">AURA Smart Mix</string>
     <string name="aura_smart_mix_desc">Personalized picks from your music Home feed, ready to play in the car.</string>
     <string name="aura_live_island">AURA Live Island</string>
-    <string name="aura_live_island_enabled">Show Live Island while playing</string>
-    <string name="aura_live_island_enabled_desc">Show a compact music pill below the app bar while a song is playing. Tap it to expand track details and playback controls.</string>
-    <string name="aura_live_island_now_playing">AURA LIVE</string>
+    <string name="aura_live_island_enabled">Enable iPhone-style Live Island</string>
+    <string name="aura_live_island_enabled_desc">Pop in near the camera when music starts, shrink into a compact pill, and tap to open artwork with previous, play/pause and next controls.</string>
+    <string name="aura_live_island_now_playing">NOW PLAYING</string>
     <string name="aura_live_island_play">Play</string>
     <string name="aura_live_island_pause">Pause</string>
     <string name="aura_pro_equalizer">AURA Pro Equalizer</string>
