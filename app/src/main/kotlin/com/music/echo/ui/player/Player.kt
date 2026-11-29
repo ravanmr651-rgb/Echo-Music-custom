@@ -370,7 +370,9 @@ fun BottomSheetPlayer(
   val reduceMotion by
     rememberPreference(echo.music.iad1tya.constants.ReduceMotionKey, defaultValue = false)
   val enableCanvasPref by rememberPreference(CanvasThumbnailAnimationKey, defaultValue = false)
-  val enableCanvas = if (dataSaverEnabled || isEpisode || reduceMotion) false else enableCanvasPref
+  // Full-screen visual layers should not spend frames while the player sheet is collapsed.
+  val playerVisualsAllowed = state.isExpanded && !dataSaverEnabled && !reduceMotion
+  val enableCanvas = playerVisualsAllowed && !isEpisode && enableCanvasPref
 
   val shouldUseDarkButtonColors =
     remember(playerBackground, useDarkTheme) {
@@ -1438,7 +1440,7 @@ fun BottomSheetPlayer(
             ) { thumbnailUrl ->
               if (thumbnailUrl != null) {
                 val (auraAppleTiltX, auraAppleTiltY) =
-                  if (isPlaying && aura3DArtworkEnabled && !reduceMotion && !dataSaverEnabled) {
+                  if (isPlaying && aura3DArtworkEnabled && playerVisualsAllowed) {
                     val auraAppleTransition =
                       rememberInfiniteTransition(label = "auraAppleMusicImmersive")
                     val tiltX by
@@ -1524,7 +1526,7 @@ fun BottomSheetPlayer(
                       contentScale = ContentScale.Crop,
                       modifier =
                         Modifier.fillMaxSize().graphicsLayer {
-                          val immersiveActive = isPlaying && aura3DArtworkEnabled && !reduceMotion && !dataSaverEnabled && !showInlineLyrics
+                          val immersiveActive = isPlaying && aura3DArtworkEnabled && playerVisualsAllowed && !showInlineLyrics
                           rotationX = if (immersiveActive) auraAppleTiltX else 0f
                           rotationY = if (immersiveActive) auraAppleTiltY else 0f
                           cameraDistance = 18f * density
@@ -1547,8 +1549,7 @@ fun BottomSheetPlayer(
                     if (
                       !isEpisode &&
                         auraAudioVisualizerEnabled &&
-                        !reduceMotion &&
-                        !dataSaverEnabled
+                        playerVisualsAllowed
                     ) {
                       AuraAudioVisualizer(
                         audioSessionId = audioSessionId,
