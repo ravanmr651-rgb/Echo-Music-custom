@@ -126,3 +126,21 @@ Ambient Mode may layer muted Canvas video artwork inside the existing album-art 
 - Expose a discoverable `Auto-play Wrapped Top Song` switch in Settings and persist it via DataStore.
 - When disabled, opening Wrapped must not change playback.
 - When enabled, stop playback on exit only if Wrapped started it and the currently active track is still Wrapped's top track. Do not pause an unrelated track the user switched to.
+
+## AURA NEBULA — signature motion
+
+- Apply the mini-player fold to both the New Mini Player and Legacy Mini Player so the chosen design does not change swipe behavior. Use drag progress only (no free-running animation), hinge from the leading/trailing edge, clamp perspective, and return to a neutral transform when the gesture settles.
+- Home wordmark motion is subtle 3D rotation, lift and glow. Compose its infinite transition only while the preference is enabled and neither Reduce Motion nor Data Saver is active.
+- The default player and Home experience must remain fully usable with all motion toggles off.
+
+## AURA Pro EQ — output profiles
+
+- Show the detected current output route in the advanced equalizer.
+- Custom presets saved while output-profile switching is used are associated with that route label.
+- Auto-switching is a separate opt-in preference. Match only exact route labels, apply the saved profile through the existing DSP controller, and release the audio-device callback with the ViewModel lifecycle.
+
+## AURA Wrapped — deeper listening summary
+
+- For year-scoped recaps, show average daily listening minutes alongside total listening time.
+- Build a generated Wrapped playlist using the selected recap period's exact start and end timestamps; All Time uses the full available history.
+- Do not upload listening history or statistics unless the user explicitly chooses a share action.
