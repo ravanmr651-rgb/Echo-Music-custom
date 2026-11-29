@@ -186,6 +186,8 @@ import echo.music.iad1tya.canvas.CanvasArtwork
 import echo.music.iad1tya.canvas.TidalCanvasProvider
 import echo.music.iad1tya.constants.AudioQuality
 import echo.music.iad1tya.constants.AudioQualityKey
+import echo.music.iad1tya.constants.Aura3DArtworkEnabledKey
+import echo.music.iad1tya.constants.AuraAudioVisualizerEnabledKey
 import echo.music.iad1tya.constants.CanvasThumbnailAnimationKey
 import echo.music.iad1tya.constants.CropAlbumArtKey
 import echo.music.iad1tya.constants.DarkModeKey
@@ -362,8 +364,13 @@ fun BottomSheetPlayer(
 
   val dataSaverEnabled by
     rememberPreference(key = echo.music.iad1tya.constants.DataSaverEnabledKey, defaultValue = false)
+  val aura3DArtworkEnabled by rememberPreference(Aura3DArtworkEnabledKey, defaultValue = true)
+  val auraAudioVisualizerEnabled by
+    rememberPreference(AuraAudioVisualizerEnabledKey, defaultValue = true)
+  val reduceMotion by
+    rememberPreference(echo.music.iad1tya.constants.ReduceMotionKey, defaultValue = false)
   val enableCanvasPref by rememberPreference(CanvasThumbnailAnimationKey, defaultValue = false)
-  val enableCanvas = if (dataSaverEnabled || isEpisode) false else enableCanvasPref
+  val enableCanvas = if (dataSaverEnabled || isEpisode || reduceMotion) false else enableCanvasPref
 
   val shouldUseDarkButtonColors =
     remember(playerBackground, useDarkTheme) {
@@ -1430,30 +1437,36 @@ fun BottomSheetPlayer(
               label = "appleMusicBackground",
             ) { thumbnailUrl ->
               if (thumbnailUrl != null) {
-                val auraAppleTransition =
-                  rememberInfiniteTransition(label = "auraAppleMusicImmersive")
-                val auraAppleTiltX by
-                  auraAppleTransition.animateFloat(
-                    initialValue = -2.4f,
-                    targetValue = 2.4f,
-                    animationSpec =
-                      infiniteRepeatable(
-                        animation = tween(5600, easing = LinearEasing),
-                        repeatMode = RepeatMode.Reverse,
-                      ),
-                    label = "auraAppleTiltX",
-                  )
-                val auraAppleTiltY by
-                  auraAppleTransition.animateFloat(
-                    initialValue = 2f,
-                    targetValue = -2f,
-                    animationSpec =
-                      infiniteRepeatable(
-                        animation = tween(6400, easing = LinearEasing),
-                        repeatMode = RepeatMode.Reverse,
-                      ),
-                    label = "auraAppleTiltY",
-                  )
+                val (auraAppleTiltX, auraAppleTiltY) =
+                  if (isPlaying && aura3DArtworkEnabled && !reduceMotion && !dataSaverEnabled) {
+                    val auraAppleTransition =
+                      rememberInfiniteTransition(label = "auraAppleMusicImmersive")
+                    val tiltX by
+                      auraAppleTransition.animateFloat(
+                        initialValue = -2.4f,
+                        targetValue = 2.4f,
+                        animationSpec =
+                          infiniteRepeatable(
+                            animation = tween(5600, easing = LinearEasing),
+                            repeatMode = RepeatMode.Reverse,
+                          ),
+                        label = "auraAppleTiltX",
+                      )
+                    val tiltY by
+                      auraAppleTransition.animateFloat(
+                        initialValue = 2f,
+                        targetValue = -2f,
+                        animationSpec =
+                          infiniteRepeatable(
+                            animation = tween(6400, easing = LinearEasing),
+                            repeatMode = RepeatMode.Reverse,
+                          ),
+                        label = "auraAppleTiltY",
+                      )
+                    tiltX to tiltY
+                  } else {
+                    0f to 0f
+                  }
                 Box(
                   modifier =
                     Modifier.fillMaxSize().graphicsLayer { alpha = backgroundAlphaProvider() },
@@ -1511,7 +1524,7 @@ fun BottomSheetPlayer(
                       contentScale = ContentScale.Crop,
                       modifier =
                         Modifier.fillMaxSize().graphicsLayer {
-                          val immersiveActive = isPlaying && !showInlineLyrics
+                          val immersiveActive = isPlaying && aura3DArtworkEnabled && !reduceMotion && !dataSaverEnabled && !showInlineLyrics
                           rotationX = if (immersiveActive) auraAppleTiltX else 0f
                           rotationY = if (immersiveActive) auraAppleTiltY else 0f
                           cameraDistance = 18f * density
@@ -1531,7 +1544,12 @@ fun BottomSheetPlayer(
                       )
                     }
 
-                    if (!isEpisode) {
+                    if (
+                      !isEpisode &&
+                        auraAudioVisualizerEnabled &&
+                        !reduceMotion &&
+                        !dataSaverEnabled
+                    ) {
                       AuraAudioVisualizer(
                         audioSessionId = audioSessionId,
                         isPlaying = isPlaying,
