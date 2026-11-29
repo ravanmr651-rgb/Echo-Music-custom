@@ -51,6 +51,13 @@ The current release already has substantial foundations. Upgrade and reuse these
 - Add a persisted AI Settings toggle to show/hide mood shortcuts; prompts remain editable after selection.
 - Reuse the existing configured AI provider and the account-free Create from Taste path. Do not add an embedded API key or a new network client.
 
+
+### Phase 6 — AURA Wrapped playback control
+
+- Added a Settings switch to opt in/out of top-track autoplay.
+- Track whether Wrapped actually started playback; on exit pause only that same Wrapped-started track, never unrelated playback.
+- Keep all listening statistics and story content local unless the user explicitly shares them.
+
 ## Delivery phases
 
 1. **Experience foundation and performance controls**
