@@ -37,10 +37,12 @@ import coil3.compose.AsyncImage
 import com.music.innertube.models.WatchEndpoint
 import echo.music.iad1tya.LocalPlayerConnection
 import echo.music.iad1tya.R
+import echo.music.iad1tya.constants.WrappedAutoPlayTopSongKey
 import echo.music.iad1tya.db.entities.Song
 import echo.music.iad1tya.models.toMediaMetadata
 import echo.music.iad1tya.playback.queues.YouTubeQueue
 import kotlinx.coroutines.delay
+import echo.music.iad1tya.utils.rememberPreference
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 
@@ -72,6 +74,8 @@ fun WrappedScreen(
   val isSavingPlaylist by viewModel.isPlaylistSaving.collectAsState()
   val playlistSaved by viewModel.playlistSaved.collectAsState()
   val playerConnection = LocalPlayerConnection.current
+  val autoPlayWrappedTopSong by
+    rememberPreference(WrappedAutoPlayTopSongKey, defaultValue = true)
 
   when (val state = uiState) {
     is WrappedUiState.Loading -> {
@@ -116,6 +120,12 @@ fun WrappedScreen(
       val coroutineScope = rememberCoroutineScope()
 
       val currentSlideUpdated by rememberUpdatedState(currentSlide)
+      var startedWrappedPlayback by remember(data.topSong?.id) { mutableStateOf(false) }
+      val shouldPausePlaybackOnExit by
+        rememberUpdatedState(
+          startedWrappedPlayback &&
+            playerConnection?.mediaMetadata?.value?.id == data.topSong?.id,
+        )
 
       // Handle system back gesture
       BackHandler {
@@ -128,10 +138,10 @@ fun WrappedScreen(
       val isPlaybackPlaying by
         (playerConnection?.isPlaying ?: MutableStateFlow(false)).collectAsState()
 
-      // Auto-play top song in the background when going through Wrapped
-      LaunchedEffect(data.topSong) {
+      // Auto-play the top song only when the user has enabled it.
+      LaunchedEffect(data.topSong, autoPlayWrappedTopSong) {
         val topSong = data.topSong
-        if (topSong != null && playerConnection != null) {
+        if (autoPlayWrappedTopSong && topSong != null && playerConnection != null) {
           val currentId = playerConnection.mediaMetadata.value?.id
           if (currentId != topSong.id) {
             playerConnection.playQueue(
@@ -140,16 +150,18 @@ fun WrappedScreen(
                 preloadItem = topSong.toMediaMetadata(),
               ),
             )
+            startedWrappedPlayback = true
           } else if (!playerConnection.isPlaying.value) {
             playerConnection.play()
+            startedWrappedPlayback = true
           }
         }
       }
 
-      // Pause playback when leaving Wrapped
-      DisposableEffect(Unit) {
+      // Only stop playback started by Wrapped, and only if the same top track is still active.
+      DisposableEffect(playerConnection) {
         onDispose {
-          playerConnection?.pause()
+          if (shouldPausePlaybackOnExit) playerConnection?.pause()
         }
       }
 
