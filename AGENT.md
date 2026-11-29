@@ -408,3 +408,6 @@ The `feature/aura-v1.5-nebula` branch develops AURA Music v1.5.0 separately from
 - Canvas artwork is disabled for Data Saver and Reduce Motion.
 - New optional player features must have independent persisted user controls when they add continuous animation, consume extra resources, request permissions, or change user-facing behavior.
 - Performance rule: never run infinite visual animations while paused or when their surface is not composed; keep expensive work off the main thread and cancel stale work on track changes.
+
+
+- **AURA AI DJ:** `CreateAiPlaylistDialog` reuses the existing AI playlist generator and adds optional preset mood prompts. `AiDjMoodShortcutsKey` is stored in DataStore and controlled in AI Settings; selecting a mood fills/extends the editable prompt. Do not call a third-party API from the UI; preserve the existing configured-provider path and local taste fallback.
