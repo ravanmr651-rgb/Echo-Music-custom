@@ -62,6 +62,22 @@ jobs:
 
     # Pull requests can produce an unsigned debug APK for device smoke testing.
     # Never expose the persistent release signing key to pull-request code.
+    - name: Prepare Android debug signing key
+      if: ${{ github.event_name == 'pull_request' }}
+      run: |
+        mkdir -p "$HOME/.android"
+        if [ ! -f "$HOME/.android/debug.keystore" ]; then
+          keytool -genkeypair -v \
+            -keystore "$HOME/.android/debug.keystore" \
+            -storepass android \
+            -alias androiddebugkey \
+            -keypass android \
+            -keyalg RSA \
+            -keysize 2048 \
+            -validity 10000 \
+            -dname "CN=Android Debug,O=Android,C=US"
+        fi
+
     - name: Build Universal FOSS debug APK
       if: ${{ github.event_name == 'pull_request' }}
       run: |
