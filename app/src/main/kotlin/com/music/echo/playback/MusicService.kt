@@ -778,7 +778,7 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
       runCatching { audioManager.getDevices(AudioManager.GET_DEVICES_OUTPUTS).toList() }
         .getOrDefault(emptyList())
     val preferredTypes =
-      listOf(
+      setOf(
         AudioDeviceInfo.TYPE_BLUETOOTH_A2DP,
         AudioDeviceInfo.TYPE_BLUETOOTH_SCO,
         AudioDeviceInfo.TYPE_BLE_HEADSET,
@@ -788,11 +788,21 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
         AudioDeviceInfo.TYPE_WIRED_HEADPHONES,
         AudioDeviceInfo.TYPE_WIRED_HEADSET,
       )
-    val output = preferredTypes.firstNotNullOfOrNull { type -> outputs.firstOrNull { it.type == type } }
-      ?: outputs.firstOrNull { it.type == AudioDeviceInfo.TYPE_BUILTIN_SPEAKER }
-      ?: outputs.firstOrNull()
+    val externalOutputs = outputs.filter { it.type in preferredTypes }
+    // An ambiguous device list must never cause a custom profile to be applied to the wrong route.
+    val output =
+      if (externalOutputs.size == 1) {
+        externalOutputs.single()
+      } else if (externalOutputs.isEmpty()) {
+        outputs.firstOrNull { it.type == AudioDeviceInfo.TYPE_BUILTIN_SPEAKER }
+          ?: outputs.firstOrNull()
+      } else {
+        null
+      }
     val label =
-      if (output == null) {
+      if (externalOutputs.size > 1) {
+        "Multiple outputs connected"
+      } else if (output == null) {
         "Default output"
       } else {
         val kind =
