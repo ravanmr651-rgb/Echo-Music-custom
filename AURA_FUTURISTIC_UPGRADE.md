@@ -58,6 +58,17 @@ The current release already has substantial foundations. Upgrade and reuse these
 - Track whether Wrapped actually started playback; on exit pause only that same Wrapped-started track, never unrelated playback.
 - Keep all listening statistics and story content local unless the user explicitly shares them.
 
+## Additional NEBULA implementation added
+
+- **Immersive player:** the left/right mini-player swipe now has a capped 3D hinge-fold transform in both player layouts. Existing swipe thresholds and next/previous behavior are preserved.
+- **AURA Home title:** the Home wordmark has a 3D tilt, lift and glow. Its DataStore preference is independently switchable and the infinite animation is not composed when disabled, under Reduce Motion, or in Data Saver.
+- **AURA Pro EQ:** existing 10-band DSP, advanced mode, AutoEQ headphone profiles and custom presets are retained. New custom presets record the currently detected output route; an opt-in setting watches route changes and applies only a matching saved device profile.
+- **AURA Smart Queue:** the existing queue engine already provides persistent queue, auto-load-more, similar-content continuation, persistent shuffle/repeat controls, duplicate prevention and skip-on-error. These controls are grouped under the AURA Smart Queue label; no second queue implementation is introduced.
+- **AURA widgets:** the current release already includes multiple player, queue, playlist, recognizer and Aurora Studio widget layouts. Their existing receivers and manager remain the source of truth; avoid duplicate widget receivers.
+- **Android Auto:** the existing MediaLibrarySession callback already provides browse hierarchy, suggested/recent content, artwork, voice search, per-item actions and opt-in queue restoration. The setting is now labelled AURA Android Auto Queue Resume; it remains off by default.
+- **AURA Wrapped:** year recaps now show average daily listening time. Generated playlists use the same selected period boundaries, including Last Year and All Time, rather than silently using the current year.
+
+These additions reuse existing audio, queue, widget and Media3 systems. Android Auto still requires a real automotive device/emulator smoke test before claiming device-level validation.
 ## Delivery phases
 
 1. **Experience foundation and performance controls**
