@@ -1041,4 +1041,8 @@
     <string name="aura_dj_mood_shortcuts_desc">Show one-tap mood prompts when creating an AI playlist.</string>
     <string name="wrapped_auto_play_top_song">Auto-play Wrapped Top Song</string>
     <string name="wrapped_auto_play_top_song_desc">Play your top track while viewing AURA Wrapped. Playback started by Wrapped pauses when you leave.</string>
+    <string name="aura_fold_swipe_animation">3D Fold Swipe Animation</string>
+    <string name="aura_fold_swipe_animation_desc">Give the mini-player a perspective hinge-fold as you swipe between tracks. Reduced automatically with Reduce Motion or Data Saver.</string>
+    <string name="aura_home_title_motion">3D Home Brand Animation</string>
+    <string name="aura_home_title_motion_desc">Add a subtle animated 3D tilt to the AURA Music title on Home.</string>
 </resources>
