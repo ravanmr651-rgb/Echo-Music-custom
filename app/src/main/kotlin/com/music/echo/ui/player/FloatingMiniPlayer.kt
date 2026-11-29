@@ -35,7 +35,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.geometry.Offset
@@ -167,14 +166,13 @@ fun FloatingMiniPlayer(
           val foldAmount = if (foldSwipeEnabled) dragProgress else 0f
           val foldDepth = kotlin.math.abs(foldAmount)
           translationX = offsetXAnimatable.value
-          rotationY = -foldAmount * 30f
-          rotationX = -foldDepth * 1.8f
-          rotationZ = -foldAmount * 1.4f
-          scaleX = pressScale * (1f - foldDepth * 0.035f)
-          scaleY = pressScale * (1f - foldDepth * 0.018f)
-          cameraDistance = 22f * density
+          rotationY = -foldAmount * 22f
+          rotationX = -foldDepth * 1.0f
+          rotationZ = -foldAmount * 0.7f
+          scaleX = pressScale * (1f - foldDepth * 0.026f)
+          scaleY = pressScale * (1f - foldDepth * 0.012f)
+          cameraDistance = 34f * density
           transformOrigin = TransformOrigin(if (foldAmount >= 0f) 0f else 1f, 0.5f)
-          shadowElevation = foldDepth * 12.dp.toPx()
         }
         .then(modifier)
         .clipToBounds()
@@ -238,29 +236,13 @@ fun FloatingMiniPlayer(
             Modifier
           },
         )
-        .drawWithContent {
-          drawContent()
-          val dragProgress =
-            (offsetXAnimatable.value / size.width.coerceAtLeast(1f)).coerceIn(-0.65f, 0.65f)
-          val foldAmount = if (foldSwipeEnabled) dragProgress else 0f
-          val intensity = kotlin.math.abs(foldAmount).coerceIn(0f, 1f)
-          if (intensity > 0.025f) {
-            val edgeX = if (foldAmount > 0f) 0f else size.width
-            val highlightAlpha = intensity * 0.42f
-            drawLine(
-              brush =
-                androidx.compose.ui.graphics.Brush.verticalGradient(
-                  listOf(
-                    Color.White.copy(alpha = highlightAlpha),
-                    Color.Transparent,
-                    Color.White.copy(alpha = highlightAlpha * 0.36f),
-                  ),
-                ),
-              start = Offset(edgeX, 0f),
-              end = Offset(edgeX, size.height),
-              strokeWidth = 1.5.dp.toPx(),
-            )
-          }
+        .drawBehind {
+          drawLine(
+            color = Color.White.copy(alpha = 0.18f),
+            start = Offset(size.width * 0.14f, 1.dp.toPx()),
+            end = Offset(size.width * 0.86f, 1.dp.toPx()),
+            strokeWidth = 1.dp.toPx(),
+          )
         },
   ) {
     Row(

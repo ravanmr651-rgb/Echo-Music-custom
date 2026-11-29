@@ -906,3 +906,4 @@ val WrappedAutoPlayTopSongKey = booleanPreferencesKey("wrapped_auto_play_top_son
 val AuraSmartQueueEnabledKey = booleanPreferencesKey("aura_smart_queue_enabled")
 val AuraFoldSwipeAnimationKey = booleanPreferencesKey("aura_fold_swipe_animation")
 val AuraHomeTitleMotionKey = booleanPreferencesKey("aura_home_title_motion")
+val AuraLiveIslandEnabledKey = booleanPreferencesKey("aura_live_island_enabled")

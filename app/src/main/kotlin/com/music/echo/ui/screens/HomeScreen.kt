@@ -74,7 +74,6 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -1026,7 +1025,7 @@ fun HomeScreen(
                         carouselState.scrollToPage(0)
                       }
                       while (true) {
-                        delay(5000)
+                        delay(8000)
                         val size = currentSongs.size
                         if (size > 1 && !carouselState.isScrollInProgress) {
                           val nextIndex = (carouselState.currentPage + 1) % size
@@ -1040,7 +1039,7 @@ fun HomeScreen(
                       pageSize = PageSize.Fixed(heroWidth),
                       pageSpacing = 8.dp,
                       contentPadding = PaddingValues(horizontal = 16.dp),
-                      beyondViewportPageCount = 1,
+                      beyondViewportPageCount = 0,
                       key = { page -> songs.getOrNull(page)?.id ?: page },
                       modifier = Modifier.fillMaxWidth().height(360.dp).animateItem(),
                     ) { index ->
@@ -1052,34 +1051,29 @@ fun HomeScreen(
                         if (foldSwipeEnabled) {
                           Modifier
                             .graphicsLayer {
-                              rotationY = -pageOffset * 34f
-                              rotationX = pageDistance * 2.6f
-                              rotationZ = -pageOffset * 1.4f
-                              scaleX = 1f - pageDistance * 0.075f
-                              scaleY = 1f - pageDistance * 0.045f
-                              cameraDistance = 24f * density
+                              val distance = pageDistance
+                              rotationY = -pageOffset * 21f
+                              rotationX = distance * 1.1f
+                              rotationZ = -pageOffset * 0.45f
+                              scaleX = 1f - distance * 0.045f
+                              scaleY = 1f - distance * 0.025f
+                              translationX = -pageOffset * 2.dp.toPx()
+                              translationZ = -distance * 3.dp.toPx()
+                              cameraDistance = 34f * density
                               transformOrigin =
                                 TransformOrigin(if (pageOffset < 0f) 0f else 1f, 0.5f)
-                              shadowElevation = pageDistance * 22.dp.toPx()
-                              alpha = 1f - pageDistance * 0.16f
+                              alpha = 1f - distance * 0.08f
                             }
-                            .blur((pageDistance * 9f).dp.coerceAtMost(9.dp))
                             .drawWithContent {
                               drawContent()
-                              if (pageDistance > 0.04f) {
+                              if (pageDistance > 0.025f) {
                                 val edgeX = if (pageOffset < 0f) 0f else size.width
+                                drawRect(Color.Black.copy(alpha = pageDistance * 0.075f))
                                 drawLine(
-                                  brush =
-                                    Brush.verticalGradient(
-                                      listOf(
-                                        Color.White.copy(alpha = pageDistance * 0.48f),
-                                        Color.Transparent,
-                                        Color.White.copy(alpha = pageDistance * 0.22f),
-                                      ),
-                                    ),
+                                  color = Color.White.copy(alpha = pageDistance * 0.34f),
                                   start = Offset(edgeX, 0f),
                                   end = Offset(edgeX, size.height),
-                                  strokeWidth = 2.dp.toPx(),
+                                  strokeWidth = 1.25.dp.toPx(),
                                 )
                               }
                             }

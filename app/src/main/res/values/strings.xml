@@ -1050,5 +1050,11 @@
     <string name="aura_smart_queue_enabled_desc">When a short queue is nearly finished, automatically add a personalized radio based on its last song. Separate from loading more pages in playlists.</string>
     <string name="aura_smart_mix">AURA Smart Mix</string>
     <string name="aura_smart_mix_desc">Personalized picks from your music Home feed, ready to play in the car.</string>
+    <string name="aura_live_island">AURA Live Island</string>
+    <string name="aura_live_island_enabled">Show Live Island while playing</string>
+    <string name="aura_live_island_enabled_desc">Show a compact music pill below the app bar while a song is playing. Tap it to expand track details and playback controls.</string>
+    <string name="aura_live_island_now_playing">AURA LIVE</string>
+    <string name="aura_live_island_play">Play</string>
+    <string name="aura_live_island_pause">Pause</string>
     <string name="aura_pro_equalizer">AURA Pro Equalizer</string>
 </resources>

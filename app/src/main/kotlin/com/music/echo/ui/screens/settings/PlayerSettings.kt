@@ -40,6 +40,7 @@ import echo.music.iad1tya.constants.AudioQualityKey
 import echo.music.iad1tya.constants.AutoDownloadOnLikeKey
 import echo.music.iad1tya.constants.AutoLoadMoreKey
 import echo.music.iad1tya.constants.AuraSmartQueueEnabledKey
+import echo.music.iad1tya.constants.AuraLiveIslandEnabledKey
 import echo.music.iad1tya.constants.AutoSkipNextOnErrorKey
 import echo.music.iad1tya.constants.AutomixCrossfadeKey
 import echo.music.iad1tya.constants.AutomixDebugOverlayKey
@@ -171,6 +172,8 @@ fun PlayerSettings(
     rememberPreference(AutoLoadMoreKey, defaultValue = true)
   val (auraSmartQueueEnabled, onAuraSmartQueueEnabledChange) =
     rememberPreference(AuraSmartQueueEnabledKey, defaultValue = true)
+  val (auraLiveIslandEnabled, onAuraLiveIslandEnabledChange) =
+    rememberPreference(AuraLiveIslandEnabledKey, defaultValue = true)
   val (disableLoadMoreWhenRepeatAll, onDisableLoadMoreWhenRepeatAllChange) =
     rememberPreference(DisableLoadMoreWhenRepeatAllKey, defaultValue = false)
   val (autoDownloadOnLike, onAutoDownloadOnLikeChange) =
@@ -1079,6 +1082,39 @@ fun PlayerSettings(
             ),
           )
         },
+    )
+
+    Spacer(modifier = Modifier.height(16.dp))
+
+    Material3SettingsGroup(
+      scrollState = scrollState,
+      title = stringResource(R.string.aura_live_island),
+      items =
+        listOf(
+          Material3SettingsItem(
+            isHighlighted = (highlightKey == stringResource(R.string.aura_live_island_enabled)),
+            icon = painterResource(R.drawable.music_note),
+            title = { Text(stringResource(R.string.aura_live_island_enabled)) },
+            description = { Text(stringResource(R.string.aura_live_island_enabled_desc)) },
+            trailingContent = {
+              Switch(
+                checked = auraLiveIslandEnabled,
+                onCheckedChange = onAuraLiveIslandEnabledChange,
+                thumbContent = {
+                  Icon(
+                    painter =
+                      painterResource(
+                        if (auraLiveIslandEnabled) R.drawable.check else R.drawable.close,
+                      ),
+                    contentDescription = null,
+                    modifier = Modifier.size(SwitchDefaults.IconSize),
+                  )
+                },
+              )
+            },
+            onClick = { onAuraLiveIslandEnabledChange(!auraLiveIslandEnabled) },
+          ),
+        ),
     )
 
     Spacer(modifier = Modifier.height(16.dp))

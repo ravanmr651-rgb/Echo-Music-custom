@@ -31,7 +31,6 @@ import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -90,7 +89,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Density
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -226,16 +224,12 @@ fun MiniPlayer(
     val bgTint =
       if (useGlass) Color.Transparent
       else if (pureBlack) Color.Black else MaterialTheme.colorScheme.surfaceContainerHigh
-    android.util.Log.d(
-      "COLOR_MATCH",
-      "MiniPlayer - isFollowTheme: $isFollowTheme, globalPureBlack: $globalPureBlack, pureBlackMini: $pureBlackMini, pureBlack final: $pureBlack, bgTint: $bgTint",
-    )
-
     val tabBarContentModifier =
       if (useGlass) {
         Modifier.liquidGlass(
           config = glassConfig,
           shape = RoundedCornerShape(percent = 50),
+          blurRadiusDp = 3f,
         )
       } else {
         Modifier.clip(RoundedCornerShape(percent = 50)).background(bgTint)
@@ -376,7 +370,7 @@ private fun NewMiniPlayer(
   var totalDragDistance by remember { mutableFloatStateOf(0f) }
 
   val animationSpec = remember {
-    spring<Float>(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessLow)
+    spring<Float>(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMediumLow)
   }
 
   val autoSwipeThreshold =
@@ -517,52 +511,40 @@ private fun NewMiniPlayer(
             else Modifier.fillMaxWidth(),
           )
           .height(MiniPlayerHeight)
-          .offset { IntOffset(offsetXAnimatable.value.roundToInt(), 0) }
           .graphicsLayer {
             val dragProgress =
               (offsetXAnimatable.value / size.width.coerceAtLeast(1f)).coerceIn(-0.65f, 0.65f)
             val foldAmount = if (foldSwipeEnabled) dragProgress else 0f
-            rotationY = -foldAmount * 42f
-            rotationX = -kotlin.math.abs(foldAmount) * 2.2f
-            rotationZ = -foldAmount * 2.6f
-            scaleX = 1f - kotlin.math.abs(foldAmount) * 0.055f
-            scaleY = 1f - kotlin.math.abs(foldAmount) * 0.02f
-            cameraDistance = 19f * density
+            val foldDepth = kotlin.math.abs(foldAmount)
+            translationX = offsetXAnimatable.value
+            rotationY = -foldAmount * 24f
+            rotationX = foldDepth * 0.8f
+            rotationZ = -foldAmount * 0.7f
+            scaleX = 1f - foldDepth * 0.035f
+            scaleY = 1f - foldDepth * 0.012f
+            cameraDistance = 34f * density
             transformOrigin = TransformOrigin(if (foldAmount >= 0f) 0f else 1f, 0.5f)
-            shadowElevation = kotlin.math.abs(foldAmount) * 14f
           }
           .let { m ->
             val shape = RoundedCornerShape(percent = 50)
             if (useGlass) {
-                m.clip(shape).liquidGlass(config = glassConfig, shape = shape)
-              } else {
-                m.clip(shape).background(bgTint)
-              }
-              .border(1.dp, outlineColor.copy(alpha = 0.3f), shape)
-          }
-          .drawWithContent {
-            drawContent()
-            val dragProgress =
-              (offsetXAnimatable.value / size.width.coerceAtLeast(1f)).coerceIn(-0.65f, 0.65f)
-            val foldAmount = if (foldSwipeEnabled) dragProgress else 0f
-            val intensity = kotlin.math.abs(foldAmount).coerceIn(0f, 1f)
-            if (intensity > 0.025f) {
-              val edgeX = if (foldAmount > 0f) 0f else size.width
-              val highlightAlpha = intensity * if (useGlass) 0.72f else 0.3f
-              drawLine(
-                brush =
-                  Brush.verticalGradient(
-                    listOf(
-                      Color.White.copy(alpha = highlightAlpha),
-                      Color.Transparent,
-                      Color.White.copy(alpha = highlightAlpha * 0.42f),
-                    ),
-                  ),
-                start = Offset(edgeX, 0f),
-                end = Offset(edgeX, size.height),
-                strokeWidth = 2.dp.toPx(),
+              m.clip(shape).liquidGlass(
+                config = glassConfig,
+                shape = shape,
+                blurRadiusDp = 2.5f,
               )
-            }
+            } else {
+              m.clip(shape).background(bgTint)
+            }.border(1.dp, outlineColor.copy(alpha = 0.3f), shape)
+          }
+          .drawBehind {
+            val sheen = if (useGlass) 0.24f else 0.08f
+            drawLine(
+              color = Color.White.copy(alpha = sheen),
+              start = Offset(size.width * 0.16f, 1.dp.toPx()),
+              end = Offset(size.width * 0.84f, 1.dp.toPx()),
+              strokeWidth = 1.dp.toPx(),
+            )
           },
     ) {
       MiniPlayerBackgroundLayer(
@@ -919,44 +901,28 @@ private fun LegacyMiniPlayer(progressState: ProgressState, modifier: Modifier = 
       verticalAlignment = Alignment.CenterVertically,
       modifier =
         Modifier.fillMaxSize()
-          .offset { IntOffset(offsetXAnimatable.value.roundToInt(), 0) }
           .graphicsLayer {
             val dragProgress =
               (offsetXAnimatable.value / size.width.coerceAtLeast(1f)).coerceIn(-0.65f, 0.65f)
             val foldAmount = if (foldSwipeEnabled) dragProgress else 0f
-            rotationY = -foldAmount * 42f
-            rotationX = -kotlin.math.abs(foldAmount) * 2.2f
-            rotationZ = -foldAmount * 2.6f
-            scaleX = 1f - kotlin.math.abs(foldAmount) * 0.055f
-            scaleY = 1f - kotlin.math.abs(foldAmount) * 0.02f
-            cameraDistance = 19f * density
+            val foldDepth = kotlin.math.abs(foldAmount)
+            translationX = offsetXAnimatable.value
+            rotationY = -foldAmount * 22f
+            rotationX = foldDepth * 0.8f
+            rotationZ = -foldAmount * 0.6f
+            scaleX = 1f - foldDepth * 0.032f
+            scaleY = 1f - foldDepth * 0.012f
+            cameraDistance = 34f * density
             transformOrigin = TransformOrigin(if (foldAmount >= 0f) 0f else 1f, 0.5f)
-            shadowElevation = kotlin.math.abs(foldAmount) * 18f
           }
           .padding(end = 12.dp)
-          .drawWithContent {
-            drawContent()
-            val dragProgress =
-              (offsetXAnimatable.value / size.width.coerceAtLeast(1f)).coerceIn(-0.65f, 0.65f)
-            val foldAmount = if (foldSwipeEnabled) dragProgress else 0f
-            val intensity = kotlin.math.abs(foldAmount).coerceIn(0f, 1f)
-            if (intensity > 0.025f) {
-              val edgeX = if (foldAmount > 0f) 0f else size.width
-              val highlightAlpha = intensity * if (useGlass) 0.62f else 0.24f
-              drawLine(
-                brush =
-                  Brush.verticalGradient(
-                    listOf(
-                      Color.White.copy(alpha = highlightAlpha),
-                      Color.Transparent,
-                      Color.White.copy(alpha = highlightAlpha * 0.38f),
-                    ),
-                  ),
-                start = Offset(edgeX, 0f),
-                end = Offset(edgeX, size.height),
-                strokeWidth = 1.5.dp.toPx(),
-              )
-            }
+          .drawBehind {
+            drawLine(
+              color = Color.White.copy(alpha = if (useGlass) 0.20f else 0.07f),
+              start = Offset(size.width * 0.14f, 1.dp.toPx()),
+              end = Offset(size.width * 0.86f, 1.dp.toPx()),
+              strokeWidth = 1.dp.toPx(),
+            )
           },
     ) {
       Box(Modifier.weight(1f)) {
