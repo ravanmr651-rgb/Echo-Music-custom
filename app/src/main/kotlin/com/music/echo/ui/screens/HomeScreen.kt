@@ -1043,15 +1043,16 @@ fun HomeScreen(
                       key = { page -> songs.getOrNull(page)?.id ?: page },
                       modifier = Modifier.fillMaxWidth().height(360.dp).animateItem(),
                     ) { index ->
-                      val pageOffset =
-                        ((carouselState.currentPage - index) +
-                          carouselState.currentPageOffsetFraction).coerceIn(-1.5f, 1.5f)
-                      val pageDistance = kotlin.math.abs(pageOffset).coerceIn(0f, 1f)
+                      // Read the pager offset inside graphics/draw lambdas. This keeps
+                      // drag frames on the render layer instead of recomposing the song cards.
                       val foldModifier =
                         if (foldSwipeEnabled) {
                           Modifier
                             .graphicsLayer {
-                              val distance = pageDistance
+                              val pageOffset =
+                                ((carouselState.currentPage - index) +
+                                  carouselState.currentPageOffsetFraction).coerceIn(-1.5f, 1.5f)
+                              val distance = kotlin.math.abs(pageOffset).coerceIn(0f, 1f)
                               rotationY = -pageOffset * 21f
                               rotationX = distance * 1.1f
                               rotationZ = -pageOffset * 0.45f
@@ -1066,11 +1067,15 @@ fun HomeScreen(
                             }
                             .drawWithContent {
                               drawContent()
-                              if (pageDistance > 0.025f) {
+                              val pageOffset =
+                                ((carouselState.currentPage - index) +
+                                  carouselState.currentPageOffsetFraction).coerceIn(-1.5f, 1.5f)
+                              val distance = kotlin.math.abs(pageOffset).coerceIn(0f, 1f)
+                              if (distance > 0.025f) {
                                 val edgeX = if (pageOffset < 0f) 0f else size.width
-                                drawRect(Color.Black.copy(alpha = pageDistance * 0.075f))
+                                drawRect(Color.Black.copy(alpha = distance * 0.075f))
                                 drawLine(
-                                  color = Color.White.copy(alpha = pageDistance * 0.34f),
+                                  color = Color.White.copy(alpha = distance * 0.34f),
                                   start = Offset(edgeX, 0f),
                                   end = Offset(edgeX, size.height),
                                   strokeWidth = 1.25.dp.toPx(),
