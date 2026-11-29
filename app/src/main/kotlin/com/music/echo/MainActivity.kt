@@ -1711,9 +1711,7 @@ class MainActivity : ComponentActivity() {
                     Modifier
                   },
                 ),
-          )
-            AuraLiveIsland(modifier = Modifier.fillMaxSize())
-          } {
+          ) {
             Row(Modifier.fillMaxSize()) {
               val onRailItemClick: (Screens, Boolean) -> Unit =
                 remember(
@@ -1861,6 +1859,8 @@ class MainActivity : ComponentActivity() {
                 }
               }
             }
+          }
+            AuraLiveIsland(modifier = Modifier.fillMaxSize())
           }
 
           BottomSheetMenu(
