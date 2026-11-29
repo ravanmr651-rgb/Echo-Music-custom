@@ -896,3 +896,8 @@ enum class RecommendationSource {
 val RecommendationSourceKey = stringPreferencesKey("recommendation_source")
 val DismissDesktopReleaseBannerKey = booleanPreferencesKey("dismissDesktopReleaseBanner")
 val LanSyncEnabledKey = booleanPreferencesKey("lanSyncEnabled")
+
+// AURA immersive player preferences. Defaults preserve the current visual experience.
+val Aura3DArtworkEnabledKey = booleanPreferencesKey("aura_3d_artwork_enabled")
+val AuraAudioVisualizerEnabledKey = booleanPreferencesKey("aura_audio_visualizer_enabled")
+val ReduceMotionKey = booleanPreferencesKey("reduce_motion")
