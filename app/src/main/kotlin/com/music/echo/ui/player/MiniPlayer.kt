@@ -74,6 +74,7 @@ import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
@@ -105,6 +106,8 @@ import echo.music.iad1tya.LocalListenTogetherManager
 import echo.music.iad1tya.LocalPlayerConnection
 import echo.music.iad1tya.R
 import echo.music.iad1tya.constants.CropAlbumArtKey
+import echo.music.iad1tya.constants.AuraFoldSwipeAnimationKey
+import echo.music.iad1tya.constants.ReduceMotionKey
 import echo.music.iad1tya.constants.DarkModeKey
 import echo.music.iad1tya.constants.MiniPlayerBackgroundStyleKey
 import echo.music.iad1tya.constants.MiniPlayerHeight
@@ -349,6 +352,10 @@ private fun NewMiniPlayer(
 
   val swipeSensitivity by rememberPreference(SwipeSensitivityKey, 0.73f)
   val swipeThumbnailPref by rememberPreference(SwipeThumbnailKey, true)
+  val foldSwipeMotion by rememberPreference(AuraFoldSwipeAnimationKey, true)
+  val reduceMotion by rememberPreference(ReduceMotionKey, false)
+  val dataSaverEnabled by rememberPreference(echo.music.iad1tya.constants.DataSaverEnabledKey, false)
+  val foldSwipeEnabled = foldSwipeMotion && !reduceMotion && !dataSaverEnabled
 
   val listenTogetherManager = LocalListenTogetherManager.current
   val isListenTogetherGuest = listenTogetherManager?.let { it.isGuestPlaybackRestricted } ?: false
@@ -511,6 +518,18 @@ private fun NewMiniPlayer(
           )
           .height(MiniPlayerHeight)
           .offset { IntOffset(offsetXAnimatable.value.roundToInt(), 0) }
+          .graphicsLayer {
+            val dragProgress =
+              (offsetXAnimatable.value / size.width.coerceAtLeast(1f)).coerceIn(-0.65f, 0.65f)
+            val foldAmount = if (foldSwipeEnabled) dragProgress else 0f
+            rotationY = -foldAmount * 30f
+            rotationZ = -foldAmount * 2.2f
+            scaleX = 1f - kotlin.math.abs(foldAmount) * 0.04f
+            scaleY = 1f - kotlin.math.abs(foldAmount) * 0.015f
+            cameraDistance = 24f * density
+            transformOrigin = TransformOrigin(if (foldAmount >= 0f) 0f else 1f, 0.5f)
+            shadowElevation = kotlin.math.abs(foldAmount) * 14f
+          }
           .let { m ->
             val shape = RoundedCornerShape(percent = 50)
             if (useGlass) {
