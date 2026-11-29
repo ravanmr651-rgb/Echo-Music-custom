@@ -903,3 +903,5 @@ val AuraAudioVisualizerEnabledKey = booleanPreferencesKey("aura_audio_visualizer
 val ReduceMotionKey = booleanPreferencesKey("reduce_motion")
 val AiDjMoodShortcutsKey = booleanPreferencesKey("ai_dj_mood_shortcuts")
 val WrappedAutoPlayTopSongKey = booleanPreferencesKey("wrapped_auto_play_top_song")
+val AuraFoldSwipeAnimationKey = booleanPreferencesKey("aura_fold_swipe_animation")
+val AuraHomeTitleMotionKey = booleanPreferencesKey("aura_home_title_motion")
