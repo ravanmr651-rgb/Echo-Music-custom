@@ -98,7 +98,11 @@ constructor(
   fun setAutoDeviceProfilesEnabled(enabled: Boolean) {
     _autoDeviceProfilesEnabled.value = enabled
     prefs.edit().putBoolean("auto_device_profiles_enabled", enabled).apply()
-    if (enabled) applyMatchingDeviceProfile(_currentOutputDevice.value)
+    if (enabled) {
+      applyMatchingDeviceProfile(_currentOutputDevice.value)
+    } else if (_enabled.value) {
+      applyToService()
+    }
   }
 
   private fun refreshOutputDevice() {
@@ -156,7 +160,11 @@ constructor(
       val profile =
         eqProfileRepository.getAllProfiles().lastOrNull {
           it.isCustom && it.deviceModel.equals(deviceModel, ignoreCase = true)
-        } ?: return@launch
+        }
+      if (profile == null) {
+        applyToService()
+        return@launch
+      }
       _preampDb.value = profile.preamp.toFloat().coerceIn(-12f, 12f)
       val restoredGains =
         FloatArray(bandFrequencies.size) { index ->
@@ -180,7 +188,11 @@ constructor(
     _enabled.value = enabled
     prefs.edit().putBoolean("enabled", enabled).apply()
     if (enabled) {
-      applyToService()
+      if (_autoDeviceProfilesEnabled.value) {
+        applyMatchingDeviceProfile(_currentOutputDevice.value)
+      } else {
+        applyToService()
+      }
     } else {
       viewModelScope.launch { eqProfileRepository.setActiveProfile(null) }
       dspController.disableEqualizer()
