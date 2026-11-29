@@ -528,7 +528,7 @@
     <string name="error_eq_apply_failed">Failed to apply EQ profile: %1$s</string>
 
     <!-- Equalizer Strings -->
-    <string name="echo_equalizer">Equalizer</string>
+    <string name="echo_equalizer">AURA Pro Equalizer</string>
     <string name="echo_equalizer_desc">Pro-grade acoustic tuning &amp; effects</string>
     <string name="eq_simple">Simple</string>
     <string name="eq_advanced">Advanced</string>
