@@ -98,14 +98,14 @@ fun AxionEqScreen(onBackClick: () -> Unit, viewModel: AxionEqViewModel = hiltVie
             ),
             Material3SettingsItem(
               icon = androidx.compose.ui.res.painterResource(R.drawable.bluetooth),
-              title = { Text("Current audio output") },
+              title = { Text("Detected audio output") },
               description = { Text(currentOutputDevice) },
             ),
             Material3SettingsItem(
               icon = androidx.compose.ui.res.painterResource(R.drawable.equalizer),
               title = { Text("Auto-switch device EQ") },
               description = {
-                Text("Apply a saved EQ profile when its matching headphones or speaker connects.")
+                Text("Auto-apply a saved Bluetooth, USB or wired profile. If multiple outputs are connected, AURA keeps the current global tuning instead of guessing.")
               },
               trailingContent = {
                 Switch(
