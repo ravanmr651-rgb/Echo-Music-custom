@@ -1107,7 +1107,7 @@ constructor(
     val progress =
       if (duration > 0L) ((currentPosition.toDouble() / duration.toDouble()) * 10000.0).toInt().coerceIn(0, 10000)
       else 0
-    views.setInt(R.id.widget_progress_fill, "setImageLevel", progress)
+    views.setProgressBar(R.id.widget_progress, 10000, progress, false)
     views.setTextViewText(R.id.widget_time_current, formatDuration(currentPosition))
     views.setTextViewText(R.id.widget_time_duration, formatDuration(duration))
 
