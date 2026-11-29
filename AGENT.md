@@ -414,3 +414,13 @@ The `feature/aura-v1.5-nebula` branch develops AURA Music v1.5.0 separately from
 
 
 - **AURA Wrapped playback:** `WrappedAutoPlayTopSongKey` is a DataStore-backed Settings option. Wrapped only auto-starts its top track when enabled; on exit, pause only playback that Wrapped itself started and only if the same top track is still active, so unrelated/user-switched playback is not stopped.
+
+## AURA NEBULA — Advanced UX and device-aware audio
+
+- Both mini-player implementations (new floating and legacy) use the same swipe-driven perspective fold. The transform is bounded to the current drag offset; Reduce Motion and Data Saver suppress it. Keep gesture recognition and skip thresholds unchanged.
+- The Home AURA wordmark uses a small 3D tilt/lift/glow only when its persisted preference is on. Do not keep an infinite transition composed when motion is disabled, Reduce Motion is active or Data Saver is active.
+- AURA Pro Equalizer can optionally associate a saved custom profile with the connected output name. The output route is watched through AudioDeviceCallback; profile matching is opt-in and limited to saved profiles with an exact matching device label. Do not auto-apply imported/global profiles to unrelated outputs.
+- AURA Smart Queue reuses the existing persistent queue, auto-load-more, similar-content, duplicate prevention, persistent shuffle and error-skip controls; preserve playback position and manual ordering.
+- Home-screen widgets already include Classic, Modern, Stream, Compact, Showcase, Pill, Vinyl, Aurora Studio, Vintage, Adaptive/Queue, playlist and recognizer layouts. Reuse existing receivers/managers and keep artwork/metadata updates on the existing widget worker path.
+- Android Auto uses MediaLibrarySessionCallback browse/search/voice-search, custom queue actions and an opt-in restored-queue resume setting. Keep auto-resume off by default and never start playback on reconnect without explicit opt-in.
+- Wrapped year-based recaps now include average daily listening minutes. Playlist creation must query the same date range selected in Wrapped (This Year, Last Year or All Time).
