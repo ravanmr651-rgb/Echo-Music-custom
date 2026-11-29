@@ -1059,7 +1059,6 @@ fun HomeScreen(
                               scaleX = 1f - distance * 0.045f
                               scaleY = 1f - distance * 0.025f
                               translationX = -pageOffset * 2.dp.toPx()
-                              translationZ = -distance * 3.dp.toPx()
                               cameraDistance = 34f * density
                               transformOrigin =
                                 TransformOrigin(if (pageOffset < 0f) 0f else 1f, 0.5f)
