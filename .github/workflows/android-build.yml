@@ -60,6 +60,23 @@ jobs:
         chmod +x gradlew
         ./gradlew :core:testDebugUnitTest :lyrics:testDebugUnitTest :app:testUniversalFossDebugUnitTest
 
+    # Pull requests can produce an unsigned debug APK for device smoke testing.
+    # Never expose the persistent release signing key to pull-request code.
+    - name: Build Universal FOSS debug APK
+      if: ${{ github.event_name == 'pull_request' }}
+      run: |
+        chmod +x gradlew
+        ./gradlew :app:assembleUniversalFossDebug
+
+    - name: Upload Universal FOSS debug APK
+      if: ${{ github.event_name == 'pull_request' }}
+      uses: actions/upload-artifact@v7
+      with:
+        name: AURA-Music-NEBULA-Debug-APK
+        path: app/build/outputs/apk/universalFoss/debug/*.apk
+        if-no-files-found: error
+        retention-days: 14
+
     # Release signing secrets are checked only on trusted main-branch runs.
     # Pull requests run tests but never receive or use private signing material.
     - name: Check persistent release signing secrets
