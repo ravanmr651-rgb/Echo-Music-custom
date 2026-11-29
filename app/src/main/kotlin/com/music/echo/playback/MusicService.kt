@@ -747,15 +747,86 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
               it.type == AudioDeviceInfo.TYPE_BLUETOOTH_SCO
           } == true
 
-        if (hasBluetooth) {
-          if (dataStore.get(ResumeOnBluetoothConnectKey, false)) {
-            if (player.playbackState == Player.STATE_READY && !player.isPlaying) {
-              player.play()
-            }
+        if (hasBluetooth && dataStore.get(ResumeOnBluetoothConnectKey, false)) {
+          if (player.playbackState == Player.STATE_READY && !player.isPlaying) {
+            player.play()
           }
         }
+        applyDeviceEqProfileForCurrentOutput()
+      }
+
+      override fun onAudioDevicesRemoved(removedDevices: Array<out AudioDeviceInfo>?) {
+        super.onAudioDevicesRemoved(removedDevices)
+        applyDeviceEqProfileForCurrentOutput()
       }
     }
+
+  /**
+   * Apply a saved AURA Pro EQ profile for the newly routed output. This lives in MusicService
+   * rather than the settings ViewModel so it continues to work when the EQ screen is closed.
+   */
+  private fun applyDeviceEqProfileForCurrentOutput() {
+    val eqPreferences = getSharedPreferences("echo_eq_prefs", Context.MODE_PRIVATE)
+    if (
+      !eqPreferences.getBoolean("enabled", false) ||
+        !eqPreferences.getBoolean("auto_device_profiles_enabled", false)
+    ) {
+      return
+    }
+
+    val outputs =
+      runCatching { audioManager.getDevices(AudioManager.GET_DEVICES_OUTPUTS).toList() }
+        .getOrDefault(emptyList())
+    val preferredTypes =
+      listOf(
+        AudioDeviceInfo.TYPE_BLUETOOTH_A2DP,
+        AudioDeviceInfo.TYPE_BLUETOOTH_SCO,
+        AudioDeviceInfo.TYPE_BLE_HEADSET,
+        AudioDeviceInfo.TYPE_BLE_SPEAKER,
+        AudioDeviceInfo.TYPE_USB_HEADSET,
+        AudioDeviceInfo.TYPE_USB_DEVICE,
+        AudioDeviceInfo.TYPE_WIRED_HEADPHONES,
+        AudioDeviceInfo.TYPE_WIRED_HEADSET,
+      )
+    val output = preferredTypes.firstNotNullOfOrNull { type -> outputs.firstOrNull { it.type == type } }
+      ?: outputs.firstOrNull { it.type == AudioDeviceInfo.TYPE_BUILTIN_SPEAKER }
+      ?: outputs.firstOrNull()
+    val label =
+      if (output == null) {
+        "Default output"
+      } else {
+        val kind =
+          when (output.type) {
+            AudioDeviceInfo.TYPE_BLUETOOTH_A2DP,
+            AudioDeviceInfo.TYPE_BLUETOOTH_SCO,
+            AudioDeviceInfo.TYPE_BLE_HEADSET,
+            AudioDeviceInfo.TYPE_BLE_SPEAKER -> "Bluetooth"
+            AudioDeviceInfo.TYPE_USB_HEADSET,
+            AudioDeviceInfo.TYPE_USB_DEVICE -> "USB audio"
+            AudioDeviceInfo.TYPE_WIRED_HEADPHONES,
+            AudioDeviceInfo.TYPE_WIRED_HEADSET -> "Wired audio"
+            AudioDeviceInfo.TYPE_BUILTIN_SPEAKER -> "Phone speaker"
+            else -> "Audio output"
+          }
+        val product = runCatching { output.productName.toString().trim() }.getOrDefault("")
+        if (product.isNotBlank() && !product.equals("unknown", ignoreCase = true)) {
+          "$kind · $product"
+        } else {
+          kind
+        }
+      }
+
+    scope.launch {
+      val profiles = eqProfileRepository.getAllProfiles()
+      val matchingProfile =
+        profiles.lastOrNull { it.isCustom && it.deviceModel.equals(label, ignoreCase = true) }
+      val fallbackProfile = profiles.firstOrNull { it.id == "echo_tuning" }
+      val targetProfile = matchingProfile ?: fallbackProfile ?: return@launch
+      if (eqProfileRepository.getActiveProfile()?.id != targetProfile.id) {
+        eqProfileRepository.setActiveProfile(targetProfile.id)
+      }
+    }
+  }
 
   override fun startForegroundService(service: Intent): android.content.ComponentName? {
     return try {
@@ -921,6 +992,7 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
     registerReceiver(screenStateReceiver, screenStateFilter)
 
     audioManager.registerAudioDeviceCallback(audioDeviceCallback, null)
+    applyDeviceEqProfileForCurrentOutput()
     usbDacManager.register()
 
     audioQuality = getEffectiveAudioQuality()
