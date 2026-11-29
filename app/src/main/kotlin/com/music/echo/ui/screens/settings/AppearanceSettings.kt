@@ -1553,7 +1553,7 @@ fun AppearanceSettings(
           ),
           Material3SettingsItem(
             isHighlighted = (highlightKey == stringResource(R.string.aura_home_title_motion)),
-            icon = painterResource(R.drawable.music),
+            icon = painterResource(R.drawable.ic_widget_music_note),
             title = { Text(stringResource(R.string.aura_home_title_motion)) },
             description = { Text(stringResource(R.string.aura_home_title_motion_desc)) },
             trailingContent = {
