@@ -43,6 +43,14 @@ The current release already has substantial foundations. Upgrade and reuse these
 - Canvas player artwork is suppressed in Reduce Motion and Data Saver modes.
 - Added English setting labels and recorded the feature in `upcomingupdate.json`.
 
+
+### Phase 4 — AURA AI DJ (initial UX slice)
+
+- Rebrand the existing AI playlist creation dialog as AURA AI DJ.
+- Add one-tap Chill, Focus, Workout, Road Trip, Late Night and Feel Good prompt presets.
+- Add a persisted AI Settings toggle to show/hide mood shortcuts; prompts remain editable after selection.
+- Reuse the existing configured AI provider and the account-free Create from Taste path. Do not add an embedded API key or a new network client.
+
 ## Delivery phases
 
 1. **Experience foundation and performance controls**
