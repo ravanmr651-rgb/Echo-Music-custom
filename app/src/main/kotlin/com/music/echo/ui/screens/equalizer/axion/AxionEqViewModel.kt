@@ -58,6 +58,9 @@ constructor(
   private val _preampDb = MutableStateFlow(prefs.getFloat("preamp_db", 0f).coerceIn(-12f, 12f))
   val preampDb = _preampDb.asStateFlow()
 
+  private val _qFactor = MutableStateFlow(prefs.getFloat("q_factor", 1.41f).coerceIn(0.3f, 5f))
+  val qFactor = _qFactor.asStateFlow()
+
   private val _stereoWidthEnabled = MutableStateFlow(prefs.getBoolean("stereo_width_enabled", false))
   val stereoWidthEnabled = _stereoWidthEnabled.asStateFlow()
 
@@ -182,7 +185,12 @@ constructor(
           ((band?.gain ?: 0.0) * 50.0).toFloat().coerceIn(-600f, 600f)
         }
       _bandGains.value = restoredGains
-      val editor = prefs.edit().putFloat("preamp_db", _preampDb.value)
+      val restoredQ = profile.bands.map { it.q }.average().toFloat().coerceIn(0.3f, 5f)
+      _qFactor.value = restoredQ
+      val editor =
+        prefs.edit()
+          .putFloat("preamp_db", _preampDb.value)
+          .putFloat("q_factor", restoredQ)
       restoredGains.forEachIndexed { index, gain -> editor.putFloat("band_$index", gain) }
       editor.apply()
       _isDirty.value = false
@@ -210,6 +218,14 @@ constructor(
     val clamped = value.coerceIn(-12f, 12f)
     _preampDb.value = clamped
     prefs.edit().putFloat("preamp_db", clamped).apply()
+    _isDirty.value = true
+    if (_enabled.value) applyToService()
+  }
+
+  fun setQFactor(value: Float) {
+    val clamped = value.coerceIn(0.3f, 5f)
+    _qFactor.value = clamped
+    prefs.edit().putFloat("q_factor", clamped).apply()
     _isDirty.value = true
     if (_enabled.value) applyToService()
   }
@@ -268,7 +284,7 @@ constructor(
           ParametricEQBand(
             frequency = bandFrequencies[index],
             gain = f.toDouble() / 50.0,
-            q = 1.41,
+            q = _qFactor.value.toDouble(),
             filterType = FilterType.PK,
             enabled = true,
           )
@@ -303,7 +319,7 @@ constructor(
           ParametricEQBand(
             frequency = bandFrequencies[index],
             gain = f.toDouble() / 50.0,
-            q = 1.41,
+            q = _qFactor.value.toDouble(),
             filterType = FilterType.PK,
             enabled = true,
           )

@@ -30,6 +30,10 @@ data class WrappedData(
   val top5Artists: List<Artist>,
   val topAlbum: Album?,
   val top5Albums: List<Album>,
+  val activeListeningDays: Int = 0,
+  val longestListeningStreakDays: Int = 0,
+  val peakListeningHour: Int? = null,
+  val peakListeningHourPlayTimeMs: Long = 0L,
   val dominantVibe: String = "Diverse Explorer",
 )
 

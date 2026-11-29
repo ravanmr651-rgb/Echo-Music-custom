@@ -350,7 +350,7 @@ fun WrappedScreen(
             }
           }
 
-          // Top Header: Echo Music Logo + Wordmark + Year Selector + Controls
+          // Top Header: AURA Music Logo + Wordmark + Year Selector + Controls
           Row(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -708,6 +708,11 @@ private fun MinutesSlideSpotify(
   data: WrappedData,
   theme: SpotifySlideTheme,
 ) {
+  val peakHourLabel =
+    data.peakListeningHour?.let { hour ->
+      val hour12 = if (hour % 12 == 0) 12 else hour % 12
+      hour12.toString() + (if (hour < 12) " AM" else " PM")
+    } ?: "—"
   Column(
     modifier = Modifier.fillMaxSize(),
     verticalArrangement = Arrangement.SpaceBetween,
@@ -770,6 +775,61 @@ private fun MinutesSlideSpotify(
         style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold, letterSpacing = 1.sp),
         color = theme.label,
       )
+    }
+
+    if (data.activeListeningDays > 0) {
+      Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+      ) {
+        Column(
+          modifier = Modifier.weight(1f).clip(RoundedCornerShape(14.dp))
+            .background(theme.headline.copy(alpha = 0.08f)).padding(10.dp),
+        ) {
+          Text(
+            data.activeListeningDays.toString(),
+            style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Black),
+            color = theme.headline,
+          )
+          Text(
+            "ACTIVE DAYS",
+            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+            color = theme.bodyText,
+          )
+        }
+        Column(
+          modifier = Modifier.weight(1f).clip(RoundedCornerShape(14.dp))
+            .background(theme.headline.copy(alpha = 0.08f)).padding(10.dp),
+        ) {
+          Text(
+            data.longestListeningStreakDays.toString() + " days",
+            style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Black),
+            color = theme.headline,
+            maxLines = 1,
+          )
+          Text(
+            "LONGEST STREAK",
+            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+            color = theme.bodyText,
+          )
+        }
+        Column(
+          modifier = Modifier.weight(1f).clip(RoundedCornerShape(14.dp))
+            .background(theme.headline.copy(alpha = 0.08f)).padding(10.dp),
+        ) {
+          Text(
+            peakHourLabel,
+            style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Black),
+            color = theme.headline,
+            maxLines = 1,
+          )
+          Text(
+            "PEAK HOUR",
+            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+            color = theme.bodyText,
+          )
+        }
+      }
     }
 
     // Contrast Bento Blocks

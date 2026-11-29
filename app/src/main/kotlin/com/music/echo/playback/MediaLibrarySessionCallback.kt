@@ -575,6 +575,7 @@ constructor(
           MusicService.ROOT -> rootChildren()
           MusicService.HOME -> homeShelves()
           MusicService.LIBRARY -> libraryChildren()
+          "aura_smart_mix" -> suggestedHomeSongs()
           MusicService.HISTORY -> historySongs()
           MusicService.PODCAST -> podcastTab()
           MusicService.SONG ->
@@ -1574,6 +1575,14 @@ constructor(
         drawableUri(R.drawable.history),
         MediaMetadata.MEDIA_TYPE_FOLDER_MIXED,
       ),
+      browsableMediaItem(
+        "aura_smart_mix",
+        context.getString(R.string.aura_smart_mix),
+        context.getString(R.string.aura_smart_mix_desc),
+        drawableUri(R.drawable.radio),
+        MediaMetadata.MEDIA_TYPE_FOLDER_MIXED,
+        singleItemStyle = MediaConstants.EXTRAS_VALUE_CONTENT_STYLE_CATEGORY_GRID_ITEM,
+      ),
     )
 
   /**
@@ -2324,6 +2333,7 @@ constructor(
         }
       }
       MusicService.LIBRARY -> rootChildren().firstOrNull { it.mediaId == MusicService.LIBRARY }
+      "aura_smart_mix" -> libraryChildren().firstOrNull { it.mediaId == "aura_smart_mix" }
       MusicService.PODCAST ->
         if (path.size == 1) {
           rootChildren().firstOrNull { it.mediaId == MusicService.PODCAST }

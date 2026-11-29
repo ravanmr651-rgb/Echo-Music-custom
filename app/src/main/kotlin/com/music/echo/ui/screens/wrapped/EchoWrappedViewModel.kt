@@ -111,6 +111,11 @@ constructor(
       val uniqueAlbumsCount =
         database.getUniqueAlbumCountInRange(fromTimeStamp, toTimeStamp).first()
 
+      val listeningInsights =
+        calculateWrappedListeningInsights(
+          database.eventsForPeriod(fromTimeStamp, toTimeStamp).first().map { it.event },
+        )
+
       val topSongsStats =
         database
           .mostPlayedSongsStats(
@@ -190,6 +195,10 @@ constructor(
           top5Artists = topArtists.take(5),
           topAlbum = topAlbum,
           top5Albums = topAlbums.take(5),
+          activeListeningDays = listeningInsights.activeListeningDays,
+          longestListeningStreakDays = listeningInsights.longestListeningStreakDays,
+          peakListeningHour = listeningInsights.peakListeningHour,
+          peakListeningHourPlayTimeMs = listeningInsights.peakListeningHourPlayTimeMs,
           dominantVibe = dominantVibe,
         )
 

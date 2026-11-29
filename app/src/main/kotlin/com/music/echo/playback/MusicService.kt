@@ -85,6 +85,7 @@ import echo.music.iad1tya.constants.AudioOffload
 import echo.music.iad1tya.constants.AudioQuality
 import echo.music.iad1tya.constants.AutoDownloadOnLikeKey
 import echo.music.iad1tya.constants.AutoLoadMoreKey
+import echo.music.iad1tya.constants.AuraSmartQueueEnabledKey
 import echo.music.iad1tya.constants.AutoSkipNextOnErrorKey
 import echo.music.iad1tya.constants.AutomixCrossfadeKey
 import echo.music.iad1tya.constants.CrossfadeDurationKey
@@ -2474,7 +2475,7 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
           // Nothing came: continue the started song with related ones, as any short queue.
           if (
             player.mediaItemCount > 0 &&
-              dataStore.get(AutoLoadMoreKey, true) &&
+              dataStore.get(AuraSmartQueueEnabledKey, true) &&
               !currentQueue.hasNextPage() &&
               remainingInPlayOrder(QUEUE_EXTEND_THRESHOLD + 1) <= QUEUE_EXTEND_THRESHOLD
           ) {
@@ -3448,7 +3449,7 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
     // fixed lists) used to simply run out: continue them with related songs.
     // Active Spotify playlist queues must not be overridden by YouTube radio recommendations.
     if (
-      dataStore.get(AutoLoadMoreKey, true) &&
+      dataStore.get(AuraSmartQueueEnabledKey, true) &&
         reason != Player.MEDIA_ITEM_TRANSITION_REASON_REPEAT &&
         player.repeatMode == REPEAT_MODE_OFF &&
         currentQueue !is SpotifyQueue &&

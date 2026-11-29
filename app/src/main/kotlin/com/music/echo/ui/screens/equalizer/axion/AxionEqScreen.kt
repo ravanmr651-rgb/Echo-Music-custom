@@ -45,6 +45,7 @@ fun AxionEqScreen(onBackClick: () -> Unit, viewModel: AxionEqViewModel = hiltVie
   val currentOutputDevice by viewModel.currentOutputDevice.collectAsState()
   val autoDeviceProfilesEnabled by viewModel.autoDeviceProfilesEnabled.collectAsState()
   val preampDb by viewModel.preampDb.collectAsState()
+  val qFactor by viewModel.qFactor.collectAsState()
   val stereoWidthEnabled by viewModel.stereoWidthEnabled.collectAsState()
   val stereoWidth by viewModel.stereoWidth.collectAsState()
 
@@ -145,6 +146,28 @@ fun AxionEqScreen(onBackClick: () -> Unit, viewModel: AxionEqViewModel = hiltVie
         )
         Text(
           "Set overall gain before the 10-band filters. Lower it to preserve headroom.",
+          style = MaterialTheme.typography.bodySmall,
+          color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Spacer(modifier = Modifier.height(10.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+          Text("Q Factor", style = MaterialTheme.typography.titleSmall)
+          Spacer(modifier = Modifier.weight(1f))
+          Text(
+            text = "%.2f".format(qFactor),
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.primary,
+          )
+        }
+        Slider(
+          value = qFactor,
+          onValueChange = viewModel::setQFactor,
+          valueRange = 0.3f..5f,
+          steps = 46,
+          enabled = enabled,
+        )
+        Text(
+          "Lower Q gives wider, smoother tonal changes. Higher Q targets narrower frequency bands.",
           style = MaterialTheme.typography.bodySmall,
           color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
