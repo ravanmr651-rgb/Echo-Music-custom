@@ -363,12 +363,12 @@ fun WrappedScreen(
             ) {
               Image(
                 painter = painterResource(R.drawable.ic_launcher_nobg),
-                contentDescription = "Echo Music Logo",
+                contentDescription = "AURA Music Logo",
                 colorFilter = ColorFilter.tint(currentTheme.logoTint),
                 modifier = Modifier.size(24.dp),
               )
               Text(
-                "Echo Music",
+                "AURA Music",
                 style =
                   MaterialTheme.typography.titleMedium.copy(
                     fontWeight = FontWeight.Black,
@@ -762,6 +762,15 @@ private fun MinutesSlideSpotify(
         ),
       color = theme.bodyText,
     )
+
+    // Daily average is available for year-based recaps; All-Time has no reliable start date.
+    if (data.averageDailyMinutes > 0L) {
+      Text(
+        "DAILY AVERAGE  •  ${data.averageDailyMinutes} MIN / DAY",
+        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold, letterSpacing = 1.sp),
+        color = theme.label,
+      )
+    }
 
     // Contrast Bento Blocks
     Row(
