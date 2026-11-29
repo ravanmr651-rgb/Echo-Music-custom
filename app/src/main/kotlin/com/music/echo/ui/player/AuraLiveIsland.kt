@@ -64,7 +64,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
-import coil3.compose.SubcomposeAsyncImage
 import androidx.compose.ui.layout.ContentScale
 import echo.music.iad1tya.LocalPlayerConnection
 import echo.music.iad1tya.R
