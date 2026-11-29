@@ -42,6 +42,8 @@ fun AxionEqScreen(onBackClick: () -> Unit, viewModel: AxionEqViewModel = hiltVie
   val enabled by viewModel.enabled.collectAsState()
   val bandGains by viewModel.bandGains.collectAsState()
   val mode by viewModel.mode.collectAsState()
+  val currentOutputDevice by viewModel.currentOutputDevice.collectAsState()
+  val autoDeviceProfilesEnabled by viewModel.autoDeviceProfilesEnabled.collectAsState()
   val preampDb by viewModel.preampDb.collectAsState()
   val stereoWidthEnabled by viewModel.stereoWidthEnabled.collectAsState()
   val stereoWidth by viewModel.stereoWidth.collectAsState()
@@ -93,6 +95,27 @@ fun AxionEqScreen(onBackClick: () -> Unit, viewModel: AxionEqViewModel = hiltVie
                 )
               },
               onClick = { viewModel.setEnabled(!enabled) },
+            ),
+            Material3SettingsItem(
+              icon = androidx.compose.ui.res.painterResource(R.drawable.bluetooth),
+              title = { Text("Current audio output") },
+              description = { Text(currentOutputDevice) },
+            ),
+            Material3SettingsItem(
+              icon = androidx.compose.ui.res.painterResource(R.drawable.equalizer),
+              title = { Text("Auto-switch device EQ") },
+              description = {
+                Text("Apply a saved EQ profile when its matching headphones or speaker connects.")
+              },
+              trailingContent = {
+                Switch(
+                  checked = autoDeviceProfilesEnabled,
+                  onCheckedChange = viewModel::setAutoDeviceProfilesEnabled,
+                )
+              },
+              onClick = {
+                viewModel.setAutoDeviceProfilesEnabled(!autoDeviceProfilesEnabled)
+              },
             ),
           ),
       )
