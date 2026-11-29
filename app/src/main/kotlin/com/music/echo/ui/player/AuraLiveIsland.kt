@@ -117,7 +117,7 @@ fun AuraLiveIsland(modifier: Modifier = Modifier) {
             color = scheme.onSurface,
           )
           Text(
-            text = if (expanded) mediaMetadata?.artist.orEmpty() else stringResource(R.string.aura_live_island_now_playing),
+            text = if (expanded) mediaMetadata?.artists?.joinToString { it.name }.orEmpty() else stringResource(R.string.aura_live_island_now_playing),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp, letterSpacing = 0.6.sp),
