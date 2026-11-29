@@ -4,6 +4,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.focusable
@@ -1056,7 +1057,6 @@ fun HomeScreen(
                               rotationZ = -pageOffset * 1.4f
                               scaleX = 1f - pageDistance * 0.075f
                               scaleY = 1f - pageDistance * 0.045f
-                              translationZ = -pageDistance * 18.dp.toPx()
                               cameraDistance = 24f * density
                               transformOrigin =
                                 TransformOrigin(if (pageOffset < 0f) 0f else 1f, 0.5f)
@@ -1096,8 +1096,8 @@ fun HomeScreen(
                         modifier =
                           Modifier.fillMaxSize()
                             .then(foldModifier)
-                            .maskClip(MaterialTheme.shapes.extraLarge)
-                            .maskBorder(
+                            .clip(MaterialTheme.shapes.extraLarge)
+                            .border(
                               BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                               MaterialTheme.shapes.extraLarge,
                             )
