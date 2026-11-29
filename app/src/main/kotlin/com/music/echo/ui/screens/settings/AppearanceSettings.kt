@@ -64,6 +64,9 @@ import androidx.navigation.NavController
 import echo.music.iad1tya.LocalPlayerAwareWindowInsets
 import echo.music.iad1tya.R
 import echo.music.iad1tya.constants.AlbumArtThemeRecoloringKey
+import echo.music.iad1tya.constants.Aura3DArtworkEnabledKey
+import echo.music.iad1tya.constants.AuraAudioVisualizerEnabledKey
+import echo.music.iad1tya.constants.ReduceMotionKey
 import echo.music.iad1tya.constants.AppFont
 import echo.music.iad1tya.constants.AppIconTypeKey
 import echo.music.iad1tya.constants.AppleMusicLyricsBlurKey
@@ -278,6 +281,12 @@ fun AppearanceSettings(
     rememberPreference(SwipeSensitivityKey, defaultValue = 0.73f)
   val (canvasThumbnailAnimation, onCanvasThumbnailAnimationChange) =
     rememberPreference(CanvasThumbnailAnimationKey, defaultValue = false)
+  val (aura3DArtworkEnabled, onAura3DArtworkEnabledChange) =
+    rememberPreference(Aura3DArtworkEnabledKey, defaultValue = true)
+  val (auraAudioVisualizerEnabled, onAuraAudioVisualizerEnabledChange) =
+    rememberPreference(AuraAudioVisualizerEnabledKey, defaultValue = true)
+  val (reduceMotion, onReduceMotionChange) =
+    rememberPreference(ReduceMotionKey, defaultValue = false)
   val (rotatingThumbnail, onRotatingThumbnailChange) =
     rememberPreference(RotatingThumbnailKey, defaultValue = false)
   val (gridItemSize, onGridItemSizeChange) =
@@ -1481,6 +1490,47 @@ fun AppearanceSettings(
               )
             },
             onClick = { onSwipeThumbnailChange(!swipeThumbnail) },
+          ),
+          Material3SettingsItem(
+            isHighlighted = (highlightKey == stringResource(R.string.aura_3d_artwork_motion)),
+            icon = painterResource(R.drawable.image),
+            title = { Text(stringResource(R.string.aura_3d_artwork_motion)) },
+            description = { Text(stringResource(R.string.aura_3d_artwork_motion_desc)) },
+            trailingContent = {
+              Switch(
+                checked = aura3DArtworkEnabled,
+                onCheckedChange = onAura3DArtworkEnabledChange,
+              )
+            },
+            onClick = { onAura3DArtworkEnabledChange(!aura3DArtworkEnabled) },
+          ),
+          Material3SettingsItem(
+            isHighlighted = (highlightKey == stringResource(R.string.aura_audio_visualizer)),
+            icon = painterResource(R.drawable.ic_widget_equalizer_dots),
+            title = { Text(stringResource(R.string.aura_audio_visualizer)) },
+            description = { Text(stringResource(R.string.aura_audio_visualizer_desc)) },
+            trailingContent = {
+              Switch(
+                checked = auraAudioVisualizerEnabled,
+                onCheckedChange = onAuraAudioVisualizerEnabledChange,
+              )
+            },
+            onClick = {
+              onAuraAudioVisualizerEnabledChange(!auraAudioVisualizerEnabled)
+            },
+          ),
+          Material3SettingsItem(
+            isHighlighted = (highlightKey == stringResource(R.string.reduce_motion)),
+            icon = painterResource(R.drawable.settings),
+            title = { Text(stringResource(R.string.reduce_motion)) },
+            description = { Text(stringResource(R.string.reduce_motion_desc)) },
+            trailingContent = {
+              Switch(
+                checked = reduceMotion,
+                onCheckedChange = onReduceMotionChange,
+              )
+            },
+            onClick = { onReduceMotionChange(!reduceMotion) },
           ),
           Material3SettingsItem(
             isHighlighted = (highlightKey == stringResource(R.string.echomusic_canvas)),
