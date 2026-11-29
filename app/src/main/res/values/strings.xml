@@ -1039,4 +1039,6 @@
     <string name="choose_a_vibe">CHOOSE A VIBE</string>
     <string name="aura_dj_mood_shortcuts">AURA DJ Mood Shortcuts</string>
     <string name="aura_dj_mood_shortcuts_desc">Show one-tap mood prompts when creating an AI playlist.</string>
+    <string name="wrapped_auto_play_top_song">Auto-play Wrapped Top Song</string>
+    <string name="wrapped_auto_play_top_song_desc">Play your top track while viewing AURA Wrapped. Playback started by Wrapped pauses when you leave.</string>
 </resources>
