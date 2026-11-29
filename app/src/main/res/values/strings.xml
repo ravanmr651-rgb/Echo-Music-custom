@@ -1028,4 +1028,10 @@
     <!-- Theme & UI -->
     <string name="theme_mode_monochrome">Monochrome</string>
     <string name="theme_mode_monochrome_desc">Pure neutral grayscale with high contrast</string>
+    <string name="aura_3d_artwork_motion">3D Artwork Motion</string>
+    <string name="aura_3d_artwork_motion_desc">Enable subtle 3D album-art movement while music is playing.</string>
+    <string name="aura_audio_visualizer">AURA Audio Visualizer</string>
+    <string name="aura_audio_visualizer_desc">Show the live audio spectrum in the full-screen player.</string>
+    <string name="reduce_motion">Reduce Motion</string>
+    <string name="reduce_motion_desc">Turn off animated player effects for a calmer, lighter experience.</string>
 </resources>
