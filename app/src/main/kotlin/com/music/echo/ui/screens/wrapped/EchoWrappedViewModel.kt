@@ -154,6 +154,14 @@ constructor(
       val topAlbum = topAlbums.firstOrNull()
 
       val totalMinutes = totalPlayTimeMs / 60000L
+      val daysInRange =
+        when (range) {
+          WrappedTimeRange.THIS_YEAR -> now.dayOfYear.toLong().coerceAtLeast(1L)
+          WrappedTimeRange.LAST_YEAR -> now.minusYears(1).toLocalDate().lengthOfYear().toLong()
+          WrappedTimeRange.ALL_TIME -> 0L
+        }
+      val averageDailyMinutes =
+        if (daysInRange > 0L) totalMinutes / daysInRange else 0L
       val dominantVibe =
         when {
           totalMinutes > 5000L -> "Certified Audiophile"
@@ -170,6 +178,7 @@ constructor(
           yearLabel = yearLabel,
           totalPlayTimeMs = totalPlayTimeMs,
           totalMinutes = totalMinutes,
+          averageDailyMinutes = averageDailyMinutes,
           uniqueSongsCount = uniqueSongsCount,
           uniqueArtistsCount = uniqueArtistsCount,
           uniqueAlbumsCount = uniqueAlbumsCount,
