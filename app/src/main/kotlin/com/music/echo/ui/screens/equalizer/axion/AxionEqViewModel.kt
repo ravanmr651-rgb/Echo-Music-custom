@@ -32,6 +32,15 @@ constructor(
   private val _enabled = MutableStateFlow(prefs.getBoolean("enabled", false))
   val enabled = _enabled.asStateFlow()
 
+  private val _preampDb = MutableStateFlow(prefs.getFloat("preamp_db", 0f).coerceIn(-12f, 12f))
+  val preampDb = _preampDb.asStateFlow()
+
+  private val _stereoWidthEnabled = MutableStateFlow(prefs.getBoolean("stereo_width_enabled", false))
+  val stereoWidthEnabled = _stereoWidthEnabled.asStateFlow()
+
+  private val _stereoWidth = MutableStateFlow(prefs.getFloat("stereo_width", 1f).coerceIn(1f, 2f))
+  val stereoWidth = _stereoWidth.asStateFlow()
+
   private val bandFrequencies =
     doubleArrayOf(31.0, 62.0, 125.0, 250.0, 500.0, 1000.0, 2000.0, 4000.0, 8000.0, 16000.0)
 
@@ -50,6 +59,7 @@ constructor(
       .stateIn(viewModelScope, SharingStarted.Lazily, emptyList())
 
   init {
+    dspController.setStereoWidth(if (_stereoWidthEnabled.value) _stereoWidth.value else 1f)
     if (_enabled.value) {
       applyToService()
     }
@@ -64,6 +74,27 @@ constructor(
       viewModelScope.launch { eqProfileRepository.setActiveProfile(null) }
       dspController.disableEqualizer()
     }
+  }
+
+  fun setPreampDb(value: Float) {
+    val clamped = value.coerceIn(-12f, 12f)
+    _preampDb.value = clamped
+    prefs.edit().putFloat("preamp_db", clamped).apply()
+    _isDirty.value = true
+    if (_enabled.value) applyToService()
+  }
+
+  fun setStereoWidthEnabled(enabled: Boolean) {
+    _stereoWidthEnabled.value = enabled
+    prefs.edit().putBoolean("stereo_width_enabled", enabled).apply()
+    dspController.setStereoWidth(if (enabled) _stereoWidth.value else 1f)
+  }
+
+  fun setStereoWidth(value: Float) {
+    val clamped = value.coerceIn(1f, 2f)
+    _stereoWidth.value = clamped
+    prefs.edit().putFloat("stereo_width", clamped).apply()
+    if (_stereoWidthEnabled.value) dspController.setStereoWidth(clamped)
   }
 
   fun setMode(mode: Int) {
@@ -96,6 +127,7 @@ constructor(
 
   fun reset() {
     val flat = FloatArray(10) { 0f }
+    setPreampDb(0f)
     setBandsGains(flat)
   }
 
@@ -119,7 +151,7 @@ constructor(
           name = name,
           deviceModel = "Equalizer",
           bands = bands,
-          preamp = 0.0,
+          preamp = _preampDb.value.toDouble(),
           isCustom = true,
           isActive = true,
         )
@@ -150,10 +182,10 @@ constructor(
       val profile =
         SavedEQProfile(
           id = "echo_tuning",
-          name = "Echo Tuning",
+          name = "AURA Tuning",
           deviceModel = "Equalizer",
           bands = bands,
-          preamp = 0.0,
+          preamp = _preampDb.value.toDouble(),
           isCustom = false,
           isActive = true,
         )
