@@ -539,6 +539,30 @@ private fun NewMiniPlayer(
                 m.clip(shape).background(bgTint)
               }
               .border(1.dp, outlineColor.copy(alpha = 0.3f), shape)
+          }
+          .drawWithContent {
+            drawContent()
+            val dragProgress =
+              (offsetXAnimatable.value / size.width.coerceAtLeast(1f)).coerceIn(-0.65f, 0.65f)
+            val foldAmount = if (foldSwipeEnabled) dragProgress else 0f
+            val intensity = kotlin.math.abs(foldAmount).coerceIn(0f, 1f)
+            if (intensity > 0.025f) {
+              val edgeX = if (foldAmount > 0f) 0f else size.width
+              val highlightAlpha = intensity * if (useGlass) 0.72f else 0.3f
+              drawLine(
+                brush =
+                  Brush.verticalGradient(
+                    listOf(
+                      Color.White.copy(alpha = highlightAlpha),
+                      Color.Transparent,
+                      Color.White.copy(alpha = highlightAlpha * 0.42f),
+                    ),
+                  ),
+                start = Offset(edgeX, 0f),
+                end = Offset(edgeX, size.height),
+                strokeWidth = 2.dp.toPx(),
+              )
+            }
           },
     ) {
       MiniPlayerBackgroundLayer(
@@ -909,7 +933,31 @@ private fun LegacyMiniPlayer(progressState: ProgressState, modifier: Modifier = 
             transformOrigin = TransformOrigin(if (foldAmount >= 0f) 0f else 1f, 0.5f)
             shadowElevation = kotlin.math.abs(foldAmount) * 18f
           }
-          .padding(end = 12.dp),
+          .padding(end = 12.dp)
+          .drawWithContent {
+            drawContent()
+            val dragProgress =
+              (offsetXAnimatable.value / size.width.coerceAtLeast(1f)).coerceIn(-0.65f, 0.65f)
+            val foldAmount = if (foldSwipeEnabled) dragProgress else 0f
+            val intensity = kotlin.math.abs(foldAmount).coerceIn(0f, 1f)
+            if (intensity > 0.025f) {
+              val edgeX = if (foldAmount > 0f) 0f else size.width
+              val highlightAlpha = intensity * if (useGlass) 0.62f else 0.24f
+              drawLine(
+                brush =
+                  Brush.verticalGradient(
+                    listOf(
+                      Color.White.copy(alpha = highlightAlpha),
+                      Color.Transparent,
+                      Color.White.copy(alpha = highlightAlpha * 0.38f),
+                    ),
+                  ),
+                start = Offset(edgeX, 0f),
+                end = Offset(edgeX, size.height),
+                strokeWidth = 1.5.dp.toPx(),
+              )
+            }
+          },
     ) {
       Box(Modifier.weight(1f)) {
         mediaMetadata?.let {
