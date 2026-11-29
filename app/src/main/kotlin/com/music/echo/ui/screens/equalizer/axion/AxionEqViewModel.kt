@@ -1,6 +1,11 @@
 package echo.music.iad1tya.ui.screens.equalizer.axion
 
 import android.content.Context
+import android.media.AudioDeviceCallback
+import android.media.AudioDeviceInfo
+import android.media.AudioManager
+import android.os.Handler
+import android.os.Looper
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -28,6 +33,24 @@ constructor(
 ) : ViewModel() {
 
   private val prefs = context.getSharedPreferences("echo_eq_prefs", Context.MODE_PRIVATE)
+  private val audioManager = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
+  private val _currentOutputDevice = MutableStateFlow(resolveOutputDevice())
+  val currentOutputDevice = _currentOutputDevice.asStateFlow()
+
+  private val _autoDeviceProfilesEnabled =
+    MutableStateFlow(prefs.getBoolean("auto_device_profiles_enabled", false))
+  val autoDeviceProfilesEnabled = _autoDeviceProfilesEnabled.asStateFlow()
+
+  private val audioDeviceCallback =
+    object : AudioDeviceCallback() {
+      override fun onAudioDevicesAdded(addedDevices: Array<out AudioDeviceInfo>) {
+        refreshOutputDevice()
+      }
+
+      override fun onAudioDevicesRemoved(removedDevices: Array<out AudioDeviceInfo>) {
+        refreshOutputDevice()
+      }
+    }
 
   private val _enabled = MutableStateFlow(prefs.getBoolean("enabled", false))
   val enabled = _enabled.asStateFlow()
@@ -59,9 +82,97 @@ constructor(
       .stateIn(viewModelScope, SharingStarted.Lazily, emptyList())
 
   init {
+    audioManager.registerAudioDeviceCallback(audioDeviceCallback, Handler(Looper.getMainLooper()))
     dspController.setStereoWidth(if (_stereoWidthEnabled.value) _stereoWidth.value else 1f)
     if (_enabled.value) {
       applyToService()
+      applyMatchingDeviceProfile(_currentOutputDevice.value)
+    }
+  }
+
+  override fun onCleared() {
+    runCatching { audioManager.unregisterAudioDeviceCallback(audioDeviceCallback) }
+    super.onCleared()
+  }
+
+  fun setAutoDeviceProfilesEnabled(enabled: Boolean) {
+    _autoDeviceProfilesEnabled.value = enabled
+    prefs.edit().putBoolean("auto_device_profiles_enabled", enabled).apply()
+    if (enabled) applyMatchingDeviceProfile(_currentOutputDevice.value)
+  }
+
+  private fun refreshOutputDevice() {
+    val newDevice = resolveOutputDevice()
+    if (newDevice == _currentOutputDevice.value) return
+    _currentOutputDevice.value = newDevice
+    applyMatchingDeviceProfile(newDevice)
+  }
+
+  private fun resolveOutputDevice(): String {
+    val outputs = runCatching {
+      audioManager.getDevices(AudioManager.GET_DEVICES_OUTPUTS).toList()
+    }.getOrDefault(emptyList())
+
+    val preferredTypes =
+      listOf(
+        AudioDeviceInfo.TYPE_BLUETOOTH_A2DP,
+        AudioDeviceInfo.TYPE_BLUETOOTH_SCO,
+        AudioDeviceInfo.TYPE_BLE_HEADSET,
+        AudioDeviceInfo.TYPE_BLE_SPEAKER,
+        AudioDeviceInfo.TYPE_USB_HEADSET,
+        AudioDeviceInfo.TYPE_USB_DEVICE,
+        AudioDeviceInfo.TYPE_WIRED_HEADPHONES,
+        AudioDeviceInfo.TYPE_WIRED_HEADSET,
+      )
+    val device = preferredTypes.firstNotNullOfOrNull { type -> outputs.firstOrNull { it.type == type } }
+      ?: outputs.firstOrNull { it.type == AudioDeviceInfo.TYPE_BUILTIN_SPEAKER }
+      ?: outputs.firstOrNull()
+
+    if (device == null) return "Default output"
+    val typeName =
+      when (device.type) {
+        AudioDeviceInfo.TYPE_BLUETOOTH_A2DP,
+        AudioDeviceInfo.TYPE_BLUETOOTH_SCO,
+        AudioDeviceInfo.TYPE_BLE_HEADSET,
+        AudioDeviceInfo.TYPE_BLE_SPEAKER -> "Bluetooth"
+        AudioDeviceInfo.TYPE_USB_HEADSET,
+        AudioDeviceInfo.TYPE_USB_DEVICE -> "USB audio"
+        AudioDeviceInfo.TYPE_WIRED_HEADPHONES,
+        AudioDeviceInfo.TYPE_WIRED_HEADSET -> "Wired audio"
+        AudioDeviceInfo.TYPE_BUILTIN_SPEAKER -> "Phone speaker"
+        else -> "Audio output"
+      }
+    val product = runCatching { device.productName.toString().trim() }.getOrDefault("")
+    return if (product.isNotBlank() && !product.equals("unknown", ignoreCase = true)) {
+      "$typeName · $product"
+    } else {
+      typeName
+    }
+  }
+
+  private fun applyMatchingDeviceProfile(deviceModel: String) {
+    if (!_enabled.value || !_autoDeviceProfilesEnabled.value) return
+    viewModelScope.launch {
+      val profile =
+        eqProfileRepository.getAllProfiles().lastOrNull {
+          it.isCustom && it.deviceModel.equals(deviceModel, ignoreCase = true)
+        } ?: return@launch
+      _preampDb.value = profile.preamp.toFloat().coerceIn(-12f, 12f)
+      val restoredGains =
+        FloatArray(bandFrequencies.size) { index ->
+          val band =
+            profile.bands.firstOrNull {
+              kotlin.math.abs(it.frequency - bandFrequencies[index]) < 1.0
+            }
+          ((band?.gain ?: 0.0) * 50.0).toFloat().coerceIn(-600f, 600f)
+        }
+      _bandGains.value = restoredGains
+      val editor = prefs.edit().putFloat("preamp_db", _preampDb.value)
+      restoredGains.forEachIndexed { index, gain -> editor.putFloat("band_$index", gain) }
+      editor.apply()
+      _isDirty.value = false
+      eqProfileRepository.setActiveProfile(profile.id)
+      dspController.applyProfile(profile)
     }
   }
 
@@ -149,7 +260,7 @@ constructor(
         SavedEQProfile(
           id = id,
           name = name,
-          deviceModel = "Equalizer",
+          deviceModel = _currentOutputDevice.value,
           bands = bands,
           preamp = _preampDb.value.toDouble(),
           isCustom = true,
