@@ -1225,7 +1225,7 @@ private fun MiniPlayerBackgroundLayer(
               .build(),
           contentDescription = null,
           contentScale = ContentScale.Crop,
-          modifier = Modifier.fillMaxSize().blur(30.dp),
+          modifier = Modifier.fillMaxSize().blur(if (lowEndPerformance) 7.dp else 30.dp),
         )
         Box(modifier = Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.45f)))
       }
@@ -1242,67 +1242,77 @@ private fun MiniPlayerBackgroundLayer(
     }
     PlayerBackgroundStyle.GLOW_ANIMATED -> {
       if (gradientColors.isNotEmpty()) {
-        val infiniteTransition = rememberInfiniteTransition(label = "GlowAnimation")
-        val progress =
-          infiniteTransition.animateFloat(
-            initialValue = 0f,
-            targetValue = 1f,
-            animationSpec =
-              infiniteRepeatable(
-                animation = tween(20000, easing = LinearEasing),
-                repeatMode = RepeatMode.Restart,
-              ),
-            label = "glowProgress",
+        if (lowEndPerformance) {
+          // Keep the album palette but avoid per-frame radial-gradient recalculation.
+          Box(
+            modifier =
+              Modifier.fillMaxSize()
+                .background(Brush.verticalGradient(gradientColors))
+                .background(Color.Black.copy(alpha = 0.24f)),
           )
+        } else {
+          val infiniteTransition = rememberInfiniteTransition(label = "GlowAnimation")
+          val progress =
+            infiniteTransition.animateFloat(
+              initialValue = 0f,
+              targetValue = 1f,
+              animationSpec =
+                infiniteRepeatable(
+                  animation = tween(20000, easing = LinearEasing),
+                  repeatMode = RepeatMode.Restart,
+                ),
+              label = "glowProgress",
+            )
 
-        val colors = gradientColors
-        Box(
-          modifier =
-            Modifier.fillMaxSize().drawBehind {
-              val p = progress.value
-              val width = size.width
-              val height = size.height
+          val colors = gradientColors
+          Box(
+            modifier =
+              Modifier.fillMaxSize().drawBehind {
+                val p = progress.value
+                val width = size.width
+                val height = size.height
 
-              fun rotatedColorAt(index: Int): Color {
-                val size = colors.size
-                val idx = index.toFloat() + p * size
-                val a = kotlin.math.floor(idx).toInt() % size
-                val b = (a + 1) % size
-                val frac = idx - kotlin.math.floor(idx)
-                return lerp(colors[a], colors[b], frac)
-              }
+                fun rotatedColorAt(index: Int): Color {
+                  val size = colors.size
+                  val idx = index.toFloat() + p * size
+                  val a = kotlin.math.floor(idx).toInt() % size
+                  val b = (a + 1) % size
+                  val frac = idx - kotlin.math.floor(idx)
+                  return lerp(colors[a], colors[b], frac)
+                }
 
-              fun oscillate(min: Float, max: Float, phase: Float): Float {
-                val v = kotlin.math.sin(2f * kotlin.math.PI.toFloat() * (p + phase))
-                return min + (max - min) * ((v + 1f) * 0.5f)
-              }
+                fun oscillate(min: Float, max: Float, phase: Float): Float {
+                  val v = kotlin.math.sin(2f * kotlin.math.PI.toFloat() * (p + phase))
+                  return min + (max - min) * ((v + 1f) * 0.5f)
+                }
 
-              val c1 = rotatedColorAt(0)
-              val c2 = rotatedColorAt(1)
+                val c1 = rotatedColorAt(0)
+                val c2 = rotatedColorAt(1)
 
-              val o1x = oscillate(0.0f, 1.0f, 0.0f)
-              val o1y = oscillate(0.0f, 0.5f, 0.1f)
-              val o2x = oscillate(1.0f, 0.0f, 0.2f)
-              val o2y = oscillate(0.5f, 1.0f, 0.3f)
+                val o1x = oscillate(0.0f, 1.0f, 0.0f)
+                val o1y = oscillate(0.0f, 0.5f, 0.1f)
+                val o2x = oscillate(1.0f, 0.0f, 0.2f)
+                val o2y = oscillate(0.5f, 1.0f, 0.3f)
 
-              val b1 =
-                Brush.radialGradient(
-                  colors = listOf(c1.copy(alpha = 0.8f), Color.Transparent),
-                  center = Offset(width * o1x, height * o1y),
-                  radius = width * 1.2f,
-                )
-              val b2 =
-                Brush.radialGradient(
-                  colors = listOf(c2.copy(alpha = 0.7f), Color.Transparent),
-                  center = Offset(width * o2x, height * o2y),
-                  radius = width * 1.0f,
-                )
+                val b1 =
+                  Brush.radialGradient(
+                    colors = listOf(c1.copy(alpha = 0.8f), Color.Transparent),
+                    center = Offset(width * o1x, height * o1y),
+                    radius = width * 1.2f,
+                  )
+                val b2 =
+                  Brush.radialGradient(
+                    colors = listOf(c2.copy(alpha = 0.7f), Color.Transparent),
+                    center = Offset(width * o2x, height * o2y),
+                    radius = width * 1.0f,
+                  )
 
-              drawRect(Color(0xFF050505))
-              drawRect(b1)
-              drawRect(b2)
-            },
-        )
+                drawRect(Color(0xFF050505))
+                drawRect(b1)
+                drawRect(b2)
+              },
+          )
+        }
       }
     }
     PlayerBackgroundStyle.LIVE_MESH -> {
