@@ -68,6 +68,7 @@ import androidx.compose.ui.layout.ContentScale
 import echo.music.iad1tya.LocalPlayerConnection
 import echo.music.iad1tya.R
 import echo.music.iad1tya.constants.AuraLiveIslandEnabledKey
+import echo.music.iad1tya.constants.AuraLowEndModeKey
 import echo.music.iad1tya.extensions.togglePlayPause
 import echo.music.iad1tya.utils.rememberPreference
 import kotlinx.coroutines.delay
@@ -83,6 +84,7 @@ import kotlinx.coroutines.delay
 fun AuraLiveIsland(modifier: Modifier = Modifier) {
   val playerConnection = LocalPlayerConnection.current ?: return
   val enabled by rememberPreference(AuraLiveIslandEnabledKey, defaultValue = true)
+  val lowEndPerformance by rememberPreference(AuraLowEndModeKey, defaultValue = false)
   val mediaMetadata by playerConnection.mediaMetadata.collectAsStateWithLifecycle()
   val isPlaying by playerConnection.isPlaying.collectAsStateWithLifecycle()
 
@@ -120,7 +122,11 @@ fun AuraLiveIsland(modifier: Modifier = Modifier) {
   val islandWidth by
     animateDpAsState(
       targetValue = targetWidth,
-      animationSpec = spring(dampingRatio = 0.80f, stiffness = 520f),
+      animationSpec =
+        spring(
+          dampingRatio = if (lowEndPerformance) 0.92f else 0.72f,
+          stiffness = if (lowEndPerformance) 680f else 430f,
+        ),
       label = "auraIslandWidth",
     )
   val islandHeight by
@@ -168,15 +174,27 @@ fun AuraLiveIsland(modifier: Modifier = Modifier) {
       visible = visible,
       modifier = Modifier.align(Alignment.TopCenter),
       enter =
-        fadeIn(tween(180)) +
-          slideInVertically(
-            animationSpec = spring(dampingRatio = 0.72f, stiffness = 500f),
-          ) { -it / 2 } +
-          scaleIn(initialScale = 0.90f, animationSpec = spring(dampingRatio = 0.72f, stiffness = 500f)),
+        if (lowEndPerformance) {
+          fadeIn(tween(135)) +
+            slideInVertically(animationSpec = tween(165)) { -it / 3 }
+        } else {
+          fadeIn(tween(180)) +
+            slideInVertically(
+              animationSpec = spring(dampingRatio = 0.72f, stiffness = 500f),
+            ) { -it / 2 } +
+            scaleIn(
+              initialScale = 0.88f,
+              animationSpec = spring(dampingRatio = 0.68f, stiffness = 430f),
+            )
+        },
       exit =
-        fadeOut(tween(150)) +
-          slideOutVertically(animationSpec = tween(170)) { -it / 3 } +
-          scaleOut(targetScale = 0.94f, animationSpec = tween(150)),
+        if (lowEndPerformance) {
+          fadeOut(tween(120)) + slideOutVertically(animationSpec = tween(135)) { -it / 4 }
+        } else {
+          fadeOut(tween(150)) +
+            slideOutVertically(animationSpec = tween(170)) { -it / 3 } +
+            scaleOut(targetScale = 0.94f, animationSpec = tween(150))
+        },
     ) {
       Box(
         modifier =
@@ -192,7 +210,7 @@ fun AuraLiveIsland(modifier: Modifier = Modifier) {
           modifier =
             Modifier.width(islandWidth)
               .height(islandHeight)
-              .shadow(18.dp, shape, clip = false)
+              .shadow(if (lowEndPerformance) 7.dp else 18.dp, shape, clip = false)
               .clip(shape)
               .background(glassBrush)
               .border(1.dp, glassBorder, shape)
@@ -216,8 +234,12 @@ fun AuraLiveIsland(modifier: Modifier = Modifier) {
           AnimatedContent(
             targetState = contentMode,
             transitionSpec = {
-              (fadeIn(tween(180)) + scaleIn(initialScale = 0.94f, animationSpec = tween(190))) togetherWith
-                (fadeOut(tween(120)) + scaleOut(targetScale = 0.98f, animationSpec = tween(130)))
+              if (lowEndPerformance) {
+                fadeIn(tween(125)) togetherWith fadeOut(tween(95))
+              } else {
+                (fadeIn(tween(180)) + scaleIn(initialScale = 0.94f, animationSpec = tween(190))) togetherWith
+                  (fadeOut(tween(120)) + scaleOut(targetScale = 0.98f, animationSpec = tween(130)))
+              }
             },
             label = "auraIslandContent",
           ) { mode ->
@@ -339,7 +361,7 @@ fun AuraLiveIsland(modifier: Modifier = Modifier) {
                       style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp, letterSpacing = 1.sp),
                     )
                   }
-                  AuraIslandWaveform(isPlaying = isPlaying, tint = scheme.primary)
+                  AuraIslandWaveform(isPlaying = isPlaying, tint = scheme.primary, animated = !lowEndPerformance && isPlaying)
                 }
               }
 
@@ -414,7 +436,26 @@ private fun IslandArtwork(
 private fun AuraIslandWaveform(
   isPlaying: Boolean,
   tint: Color,
+  animated: Boolean,
 ) {
+  if (!animated) {
+    Row(
+      verticalAlignment = Alignment.CenterVertically,
+      horizontalArrangement = Arrangement.spacedBy(3.dp),
+    ) {
+      listOf(5.dp, 10.dp, 7.dp).forEach { barHeight ->
+        Box(
+          modifier =
+            Modifier.width(3.dp)
+              .height(barHeight)
+              .clip(CircleShape)
+              .background(tint.copy(alpha = if (isPlaying) 0.90f else 0.50f)),
+        )
+      }
+    }
+    return
+  }
+
   val transition = rememberInfiniteTransition(label = "auraIslandWave")
   val first by
     transition.animateFloat(
