@@ -112,7 +112,8 @@ import echo.music.iad1tya.LocalPlayerAwareWindowInsets
 import echo.music.iad1tya.LocalPlayerConnection
 import echo.music.iad1tya.R
 import echo.music.iad1tya.constants.GridItemSize
-import echo.music.iad1tya.constants.AuraFoldSwipeAnimationKey
+import echo.music.iad1tya.constants.AuraCarouselAnimationKey
+import echo.music.iad1tya.constants.AuraLowEndModeKey
 import echo.music.iad1tya.constants.DataSaverEnabledKey
 import echo.music.iad1tya.constants.ReduceMotionKey
 import echo.music.iad1tya.constants.GridItemsSizeKey
@@ -1012,10 +1013,11 @@ fun HomeScreen(
                     val carouselState =
                       rememberPagerState(initialPage = 0, pageCount = { currentSongs.size })
                     val songIds = remember(songs) { songs.map { it.id } }
-                    val foldSwipeMotion by rememberPreference(AuraFoldSwipeAnimationKey, true)
+                    val carouselAnimation by rememberPreference(AuraCarouselAnimationKey, true)
+                    val lowEndPerformance by rememberPreference(AuraLowEndModeKey, false)
                     val reduceMotion by rememberPreference(ReduceMotionKey, false)
                     val dataSaverEnabled by rememberPreference(DataSaverEnabledKey, false)
-                    val foldSwipeEnabled = foldSwipeMotion && !reduceMotion && !dataSaverEnabled
+                    val foldSwipeEnabled = carouselAnimation && !reduceMotion && !dataSaverEnabled
 
                     LaunchedEffect(carouselState, songIds, reduceMotion, dataSaverEnabled) {
                       // Respect accessibility and Data Saver without coupling carousel paging
@@ -1053,34 +1055,42 @@ fun HomeScreen(
                                 ((carouselState.currentPage - index) +
                                   carouselState.currentPageOffsetFraction).coerceIn(-1.5f, 1.5f)
                               val distance = kotlin.math.abs(pageOffset).coerceIn(0f, 1f)
-                              rotationY = -pageOffset * 21f
-                              rotationX = distance * 1.1f
-                              rotationZ = -pageOffset * 0.45f
-                              scaleX = 1f - distance * 0.045f
-                              scaleY = 1f - distance * 0.025f
-                              translationX = -pageOffset * 2.dp.toPx()
-                              cameraDistance = 34f * density
+                              // Keep the premium hinge-fold on fast devices; low-end mode uses
+                              // a lighter 2D/depth treatment that still feels fluid while swiping.
+                              rotationY = -pageOffset * (if (lowEndPerformance) 9f else 28f)
+                              rotationX = if (lowEndPerformance) 0f else distance * 1.4f
+                              rotationZ = if (lowEndPerformance) 0f else -pageOffset * 0.65f
+                              scaleX = 1f - distance * (if (lowEndPerformance) 0.018f else 0.055f)
+                              scaleY = 1f - distance * (if (lowEndPerformance) 0.014f else 0.032f)
+                              translationX = -pageOffset * (if (lowEndPerformance) 1.dp.toPx() else 3.dp.toPx())
+                              cameraDistance = if (lowEndPerformance) 48f * density else 30f * density
                               transformOrigin =
                                 TransformOrigin(if (pageOffset < 0f) 0f else 1f, 0.5f)
-                              alpha = 1f - distance * 0.08f
+                              alpha = 1f - distance * (if (lowEndPerformance) 0.045f else 0.10f)
                             }
-                            .drawWithContent {
-                              drawContent()
-                              val pageOffset =
-                                ((carouselState.currentPage - index) +
-                                  carouselState.currentPageOffsetFraction).coerceIn(-1.5f, 1.5f)
-                              val distance = kotlin.math.abs(pageOffset).coerceIn(0f, 1f)
-                              if (distance > 0.025f) {
-                                val edgeX = if (pageOffset < 0f) 0f else size.width
-                                drawRect(Color.Black.copy(alpha = distance * 0.075f))
-                                drawLine(
-                                  color = Color.White.copy(alpha = distance * 0.34f),
-                                  start = Offset(edgeX, 0f),
-                                  end = Offset(edgeX, size.height),
-                                  strokeWidth = 1.25.dp.toPx(),
-                                )
-                              }
-                            }
+                            .then(
+                              if (lowEndPerformance) {
+                                Modifier
+                              } else {
+                                Modifier.drawWithContent {
+                                  drawContent()
+                                  val pageOffset =
+                                    ((carouselState.currentPage - index) +
+                                      carouselState.currentPageOffsetFraction).coerceIn(-1.5f, 1.5f)
+                                  val distance = kotlin.math.abs(pageOffset).coerceIn(0f, 1f)
+                                  if (distance > 0.025f) {
+                                    val edgeX = if (pageOffset < 0f) 0f else size.width
+                                    drawRect(Color.Black.copy(alpha = distance * 0.085f))
+                                    drawLine(
+                                      color = Color.White.copy(alpha = distance * 0.40f),
+                                      start = Offset(edgeX, 0f),
+                                      end = Offset(edgeX, size.height),
+                                      strokeWidth = 1.5.dp.toPx(),
+                                    )
+                                  }
+                                }
+                              },
+                            )
                         } else {
                           Modifier
                         }
