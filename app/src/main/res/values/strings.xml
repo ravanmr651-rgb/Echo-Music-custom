@@ -1042,7 +1042,7 @@
     <string name="wrapped_auto_play_top_song">Auto-play Wrapped Top Song</string>
     <string name="wrapped_auto_play_top_song_desc">Play your top track while viewing AURA Wrapped. Playback started by Wrapped pauses when you leave.</string>
     <string name="aura_fold_swipe_animation">3D Fold Swipe Animation</string>
-    <string name="aura_fold_swipe_animation_desc">Add a perspective hinge-fold, soft adaptive blur and edge highlights to the Home music carousel and mini-player while swiping. Reduced automatically with Reduce Motion or Data Saver.</string>
+    <string name="aura_fold_swipe_animation_desc">Add a perspective hinge-fold and edge highlights to the mini-player while swiping. Home carousel motion has its own setting. Reduced automatically with Reduce Motion or Data Saver.</string>
     <string name="aura_home_title_motion">3D Home Brand Animation</string>
     <string name="aura_home_title_motion_desc">Add a subtle animated 3D tilt to the AURA Music title on Home.</string>
     <string name="aura_smart_queue">AURA Smart Queue</string>
