@@ -55,6 +55,7 @@ import echo.music.iad1tya.LocalListenTogetherManager
 import echo.music.iad1tya.LocalPlayerConnection
 import echo.music.iad1tya.R
 import echo.music.iad1tya.constants.AuraFoldSwipeAnimationKey
+import echo.music.iad1tya.constants.AuraLowEndModeKey
 import echo.music.iad1tya.constants.DataSaverEnabledKey
 import echo.music.iad1tya.constants.ReduceMotionKey
 import echo.music.iad1tya.constants.SwipeSensitivityKey
@@ -97,7 +98,8 @@ fun FloatingMiniPlayer(
   val foldSwipeMotion by rememberPreference(AuraFoldSwipeAnimationKey, true)
   val reduceMotion by rememberPreference(ReduceMotionKey, false)
   val dataSaverEnabled by rememberPreference(DataSaverEnabledKey, false)
-  val foldSwipeEnabled = foldSwipeMotion && !reduceMotion && !dataSaverEnabled
+  val lowEndPerformance by rememberPreference(AuraLowEndModeKey, false)
+  val foldSwipeEnabled = foldSwipeMotion && !reduceMotion && !dataSaverEnabled && !lowEndPerformance
   val listenTogetherManager = LocalListenTogetherManager.current
   val isListenTogetherGuest = listenTogetherManager?.let { it.isInRoom && !it.isHost } ?: false
   val swipeEnabled = swipeThumbnailPref && !isListenTogetherGuest
