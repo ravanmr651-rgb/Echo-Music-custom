@@ -1050,6 +1050,10 @@
     <string name="aura_smart_queue_enabled_desc">When a short queue is nearly finished, automatically add a personalized radio based on its last song. Separate from loading more pages in playlists.</string>
     <string name="aura_smart_mix">AURA Smart Mix</string>
     <string name="aura_smart_mix_desc">Personalized picks from your music Home feed, ready to play in the car.</string>
+    <string name="aura_low_end_mode">Low-End Performance Mode</string>
+    <string name="aura_low_end_mode_desc">Use lightweight rendering for older phones. Keeps essential transitions and playback controls animated while reducing expensive 3D, blur and continuous effects.</string>
+    <string name="aura_home_carousel_animation">Cinematic Home Carousel</string>
+    <string name="aura_home_carousel_animation_desc">Enable the AURA 3D depth, perspective tilt and glossy edge animation on the Home featured carousel. Low-End Mode switches it to a lighter smooth motion.</string>
     <string name="aura_live_island">AURA Live Island</string>
     <string name="aura_live_island_enabled">Enable iPhone-style Live Island</string>
     <string name="aura_live_island_enabled_desc">Pop in near the camera when music starts, shrink into a compact pill, and tap to open artwork with previous, play/pause and next controls.</string>
