@@ -105,6 +105,7 @@ import echo.music.iad1tya.LocalPlayerConnection
 import echo.music.iad1tya.R
 import echo.music.iad1tya.constants.CropAlbumArtKey
 import echo.music.iad1tya.constants.AuraFoldSwipeAnimationKey
+import echo.music.iad1tya.constants.AuraLowEndModeKey
 import echo.music.iad1tya.constants.ReduceMotionKey
 import echo.music.iad1tya.constants.DarkModeKey
 import echo.music.iad1tya.constants.MiniPlayerBackgroundStyleKey
@@ -349,7 +350,8 @@ private fun NewMiniPlayer(
   val foldSwipeMotion by rememberPreference(AuraFoldSwipeAnimationKey, true)
   val reduceMotion by rememberPreference(ReduceMotionKey, false)
   val dataSaverEnabled by rememberPreference(echo.music.iad1tya.constants.DataSaverEnabledKey, false)
-  val foldSwipeEnabled = foldSwipeMotion && !reduceMotion && !dataSaverEnabled
+  val lowEndPerformance by rememberPreference(AuraLowEndModeKey, false)
+  val foldSwipeEnabled = foldSwipeMotion && !reduceMotion && !dataSaverEnabled && !lowEndPerformance
 
   val listenTogetherManager = LocalListenTogetherManager.current
   val isListenTogetherGuest = listenTogetherManager?.let { it.isGuestPlaybackRestricted } ?: false
@@ -785,7 +787,8 @@ private fun LegacyMiniPlayer(progressState: ProgressState, modifier: Modifier = 
   val foldSwipeMotion by rememberPreference(AuraFoldSwipeAnimationKey, true)
   val reduceMotion by rememberPreference(ReduceMotionKey, false)
   val dataSaverEnabled by rememberPreference(echo.music.iad1tya.constants.DataSaverEnabledKey, false)
-  val foldSwipeEnabled = foldSwipeMotion && !reduceMotion && !dataSaverEnabled
+  val lowEndPerformance by rememberPreference(AuraLowEndModeKey, false)
+  val foldSwipeEnabled = foldSwipeMotion && !reduceMotion && !dataSaverEnabled && !lowEndPerformance
 
   val listenTogetherManager = LocalListenTogetherManager.current
   val isListenTogetherGuest = listenTogetherManager?.let { it.isGuestPlaybackRestricted } ?: false
@@ -1208,6 +1211,7 @@ private fun MiniPlayerBackgroundLayer(
   gradientColors: List<Color>,
 ) {
   val context = LocalContext.current
+  val lowEndPerformance by rememberPreference(AuraLowEndModeKey, false)
 
   when (style) {
     PlayerBackgroundStyle.BLUR -> {
@@ -1302,41 +1306,61 @@ private fun MiniPlayerBackgroundLayer(
       }
     }
     PlayerBackgroundStyle.LIVE_MESH -> {
-      val infiniteTransition = rememberInfiniteTransition(label = "liveMesh")
-      val rotation =
-        infiniteTransition.animateFloat(
-          initialValue = 0f,
-          targetValue = 360f,
-          animationSpec =
-            infiniteRepeatable(
-              animation = tween(60000, easing = LinearEasing),
-              repeatMode = RepeatMode.Restart,
-            ),
-          label = "rotation",
-        )
+      val matrix = remember { ColorMatrix().apply { setToSaturation(1.6f) } }
+      if (lowEndPerformance) {
+        // Static artwork preserves the album-color mood without a full-screen blur
+        // and a continuously rotating image layer on entry-level GPUs.
+        Box(modifier = Modifier.fillMaxSize()) {
+          AsyncImage(
+            model =
+              ImageRequest.Builder(context)
+                .data(mediaMetadata?.thumbnailUrl)
+                .size(128, 128)
+                .allowHardware(false)
+                .build(),
+            contentDescription = null,
+            contentScale = ContentScale.Crop,
+            colorFilter = ColorFilter.colorMatrix(matrix),
+            modifier = Modifier.fillMaxSize(),
+          )
+          Box(modifier = Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.48f)))
+        }
+      } else {
+        val infiniteTransition = rememberInfiniteTransition(label = "liveMesh")
+        val rotation =
+          infiniteTransition.animateFloat(
+            initialValue = 0f,
+            targetValue = 360f,
+            animationSpec =
+              infiniteRepeatable(
+                animation = tween(60000, easing = LinearEasing),
+                repeatMode = RepeatMode.Restart,
+              ),
+            label = "rotation",
+          )
 
-      Box(
-        modifier =
-          Modifier.fillMaxSize().graphicsLayer {
-            scaleX = 1.5f
-            scaleY = 1.5f
-          },
-      ) {
-        val matrix = remember { ColorMatrix().apply { setToSaturation(1.6f) } }
-        AsyncImage(
-          model =
-            ImageRequest.Builder(context)
-              .data(mediaMetadata?.thumbnailUrl)
-              .size(128, 128)
-              .allowHardware(false)
-              .build(),
-          contentDescription = null,
-          contentScale = ContentScale.Crop,
-          colorFilter = ColorFilter.colorMatrix(matrix),
+        Box(
           modifier =
-            Modifier.fillMaxSize().blur(40.dp).graphicsLayer { rotationZ = rotation.value },
-        )
-        Box(modifier = Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.3f)))
+            Modifier.fillMaxSize().graphicsLayer {
+              scaleX = 1.5f
+              scaleY = 1.5f
+            },
+        ) {
+          AsyncImage(
+            model =
+              ImageRequest.Builder(context)
+                .data(mediaMetadata?.thumbnailUrl)
+                .size(128, 128)
+                .allowHardware(false)
+                .build(),
+            contentDescription = null,
+            contentScale = ContentScale.Crop,
+            colorFilter = ColorFilter.colorMatrix(matrix),
+            modifier =
+              Modifier.fillMaxSize().blur(40.dp).graphicsLayer { rotationZ = rotation.value },
+          )
+          Box(modifier = Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.3f)))
+        }
       }
     }
     PlayerBackgroundStyle.LIQUID_GLASS -> {
