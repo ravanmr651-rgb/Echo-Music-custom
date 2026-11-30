@@ -68,6 +68,8 @@ import echo.music.iad1tya.constants.Aura3DArtworkEnabledKey
 import echo.music.iad1tya.constants.AuraAudioVisualizerEnabledKey
 import echo.music.iad1tya.constants.AuraFoldSwipeAnimationKey
 import echo.music.iad1tya.constants.AuraHomeTitleMotionKey
+import echo.music.iad1tya.constants.AuraLowEndModeKey
+import echo.music.iad1tya.constants.AuraCarouselAnimationKey
 import echo.music.iad1tya.constants.ReduceMotionKey
 import echo.music.iad1tya.constants.AppFont
 import echo.music.iad1tya.constants.AppIconTypeKey
@@ -291,6 +293,10 @@ fun AppearanceSettings(
     rememberPreference(ReduceMotionKey, defaultValue = false)
   val (foldSwipeAnimation, onFoldSwipeAnimationChange) =
     rememberPreference(AuraFoldSwipeAnimationKey, defaultValue = true)
+  val (lowEndPerformance, onLowEndPerformanceChange) =
+    rememberPreference(AuraLowEndModeKey, defaultValue = false)
+  val (carouselAnimation, onCarouselAnimationChange) =
+    rememberPreference(AuraCarouselAnimationKey, defaultValue = true)
   val (homeTitleMotion, onHomeTitleMotionChange) =
     rememberPreference(AuraHomeTitleMotionKey, defaultValue = true)
   val (rotatingThumbnail, onRotatingThumbnailChange) =
@@ -1524,6 +1530,32 @@ fun AppearanceSettings(
             onClick = {
               onAuraAudioVisualizerEnabledChange(!auraAudioVisualizerEnabled)
             },
+          ),
+          Material3SettingsItem(
+            isHighlighted = (highlightKey == stringResource(R.string.aura_low_end_mode)),
+            icon = painterResource(R.drawable.settings),
+            title = { Text(stringResource(R.string.aura_low_end_mode)) },
+            description = { Text(stringResource(R.string.aura_low_end_mode_desc)) },
+            trailingContent = {
+              Switch(
+                checked = lowEndPerformance,
+                onCheckedChange = onLowEndPerformanceChange,
+              )
+            },
+            onClick = { onLowEndPerformanceChange(!lowEndPerformance) },
+          ),
+          Material3SettingsItem(
+            isHighlighted = (highlightKey == stringResource(R.string.aura_home_carousel_animation)),
+            icon = painterResource(R.drawable.swipe),
+            title = { Text(stringResource(R.string.aura_home_carousel_animation)) },
+            description = { Text(stringResource(R.string.aura_home_carousel_animation_desc)) },
+            trailingContent = {
+              Switch(
+                checked = carouselAnimation,
+                onCheckedChange = onCarouselAnimationChange,
+              )
+            },
+            onClick = { onCarouselAnimationChange(!carouselAnimation) },
           ),
           Material3SettingsItem(
             isHighlighted = (highlightKey == stringResource(R.string.reduce_motion)),
