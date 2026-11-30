@@ -132,7 +132,11 @@ fun AuraLiveIsland(modifier: Modifier = Modifier) {
   val islandHeight by
     animateDpAsState(
       targetValue = targetHeight,
-      animationSpec = spring(dampingRatio = 0.80f, stiffness = 520f),
+      animationSpec =
+        spring(
+          dampingRatio = if (lowEndPerformance) 0.92f else 0.72f,
+          stiffness = if (lowEndPerformance) 680f else 430f,
+        ),
       label = "auraIslandHeight",
     )
 
@@ -377,7 +381,7 @@ fun AuraLiveIsland(modifier: Modifier = Modifier) {
                     cornerRadius = 9.dp,
                   )
                   Spacer(Modifier.width(12.dp))
-                  AuraIslandWaveform(isPlaying = isPlaying, tint = scheme.primary)
+                  AuraIslandWaveform(isPlaying = isPlaying, tint = scheme.primary, animated = !lowEndPerformance && isPlaying)
                 }
               }
             }
