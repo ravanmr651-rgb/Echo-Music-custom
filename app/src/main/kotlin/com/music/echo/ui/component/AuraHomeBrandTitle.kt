@@ -21,6 +21,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import echo.music.iad1tya.constants.AuraHomeTitleMotionKey
+import echo.music.iad1tya.constants.AuraLowEndModeKey
 import echo.music.iad1tya.constants.DataSaverEnabledKey
 import echo.music.iad1tya.constants.ReduceMotionKey
 import echo.music.iad1tya.utils.rememberPreference
@@ -32,6 +33,7 @@ import echo.music.iad1tya.utils.rememberPreference
 @Composable
 fun AuraHomeBrandTitle(title: String, modifier: Modifier = Modifier) {
   val motionEnabled by rememberPreference(AuraHomeTitleMotionKey, true)
+  val lowEndPerformance by rememberPreference(AuraLowEndModeKey, false)
   val reduceMotion by rememberPreference(ReduceMotionKey, false)
   val dataSaverEnabled by rememberPreference(DataSaverEnabledKey, false)
 
@@ -42,7 +44,7 @@ fun AuraHomeBrandTitle(title: String, modifier: Modifier = Modifier) {
       letterSpacing = 0.2.sp,
     )
 
-  if (motionEnabled && !reduceMotion && !dataSaverEnabled) {
+  if (motionEnabled && !reduceMotion && !dataSaverEnabled && !lowEndPerformance) {
     AnimatedAuraHomeBrandTitle(title = title, modifier = modifier, style = titleStyle)
   } else {
     Text(
