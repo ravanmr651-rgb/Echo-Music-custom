@@ -284,7 +284,7 @@ fun AppIconSettingsScreen(
               )
             } else {
               Icon(
-                painter = painterResource(R.mipmap.ic_launcher),
+                painter = painterResource(R.drawable.image),
                 contentDescription = null,
                 modifier = Modifier.size(42.dp),
               )
