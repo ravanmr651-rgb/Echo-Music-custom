@@ -673,7 +673,20 @@ class MainActivity : ComponentActivity() {
       if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
         val layoutParams = window.attributes
         if (enableHighRefreshRate) {
-          layoutParams.preferredDisplayModeId = 0
+          val display = window.windowManager.defaultDisplay
+          val currentMode = display.mode
+          val sameResolutionModes =
+            display.supportedModes.filter {
+              it.physicalWidth == currentMode.physicalWidth &&
+                it.physicalHeight == currentMode.physicalHeight
+            }
+          val highRefreshMode =
+            sameResolutionModes
+              .filter { it.refreshRate <= 120.5f }
+              .maxByOrNull { it.refreshRate }
+              ?: sameResolutionModes.maxByOrNull { it.refreshRate }
+
+          layoutParams.preferredDisplayModeId = highRefreshMode?.modeId ?: 0
         } else {
           val modes = window.windowManager.defaultDisplay.supportedModes
           val mode60 =

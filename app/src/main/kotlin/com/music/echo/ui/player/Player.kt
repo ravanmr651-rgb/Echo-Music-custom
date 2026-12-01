@@ -366,7 +366,7 @@ fun BottomSheetPlayer(
     rememberPreference(key = echo.music.iad1tya.constants.DataSaverEnabledKey, defaultValue = false)
   val aura3DArtworkEnabled by rememberPreference(Aura3DArtworkEnabledKey, defaultValue = true)
   val auraAudioVisualizerEnabled by
-    rememberPreference(AuraAudioVisualizerEnabledKey, defaultValue = true)
+    rememberPreference(AuraAudioVisualizerEnabledKey, defaultValue = false)
   val reduceMotion by
     rememberPreference(echo.music.iad1tya.constants.ReduceMotionKey, defaultValue = false)
   val enableCanvasPref by rememberPreference(CanvasThumbnailAnimationKey, defaultValue = false)

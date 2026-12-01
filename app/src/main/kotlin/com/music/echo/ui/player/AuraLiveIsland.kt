@@ -32,6 +32,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBars
@@ -52,6 +53,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -90,6 +92,7 @@ fun AuraLiveIsland(modifier: Modifier = Modifier) {
 
   var expanded by remember { mutableStateOf(false) }
   var compact by remember { mutableStateOf(true) }
+  var docked by remember { mutableStateOf(false) }
 
   val visible = enabled && mediaMetadata != null
 
@@ -97,24 +100,48 @@ fun AuraLiveIsland(modifier: Modifier = Modifier) {
     if (!enabled || mediaMetadata == null) {
       expanded = false
       compact = true
+      docked = false
     } else if (isPlaying) {
-      // Give the new track a short, prominent arrival before it settles into the pill.
+      // New track: arrive as a wide island, then settle into the regular pill.
+      expanded = false
+      docked = false
       compact = false
       delay(2_400)
+      compact = true
+    } else {
+      docked = false
       compact = true
     }
   }
 
-  BackHandler(enabled = expanded) { expanded = false }
+  // Once the pill has stayed compact for 6.5 seconds, tuck it beside the camera cutout.
+  // Opening the island, pausing playback, or changing tracks cancels this timer.
+  LaunchedEffect(enabled, mediaMetadata?.id, isPlaying, compact, expanded, docked) {
+    if (enabled && mediaMetadata != null && isPlaying && compact && !expanded && !docked) {
+      delay(6_500)
+      if (enabled && mediaMetadata != null && isPlaying && compact && !expanded && !docked) {
+        docked = true
+      }
+    }
+  }
+
+  BackHandler(enabled = expanded || docked) {
+    if (expanded) expanded = false else {
+      docked = false
+      compact = true
+    }
+  }
 
   val targetWidth =
     when {
+      docked -> 38.dp
       expanded -> 320.dp
       compact -> 126.dp
       else -> 232.dp
     }
   val targetHeight =
     when {
+      docked -> 38.dp
       expanded -> 166.dp
       compact -> 44.dp
       else -> 56.dp
@@ -138,6 +165,19 @@ fun AuraLiveIsland(modifier: Modifier = Modifier) {
           stiffness = if (lowEndPerformance) 680f else 430f,
         ),
       label = "auraIslandHeight",
+    )
+
+  val dockOffsetX by
+    animateDpAsState(
+      targetValue = if (docked) 34.dp else 0.dp,
+      animationSpec = spring(dampingRatio = 0.78f, stiffness = if (lowEndPerformance) 680f else 420f),
+      label = "auraIslandDockX",
+    )
+  val dockOffsetY by
+    animateDpAsState(
+      targetValue = if (docked) (-18).dp else 0.dp,
+      animationSpec = spring(dampingRatio = 0.78f, stiffness = if (lowEndPerformance) 680f else 420f),
+      label = "auraIslandDockY",
     )
 
   val scheme = MaterialTheme.colorScheme
@@ -203,12 +243,16 @@ fun AuraLiveIsland(modifier: Modifier = Modifier) {
       Box(
         modifier =
           Modifier.windowInsetsPadding(WindowInsets.systemBars.only(WindowInsetsSides.Top))
-            .padding(top = 6.dp),
+            .padding(top = 6.dp)
+            .offset(x = dockOffsetX, y = dockOffsetY),
         contentAlignment = Alignment.TopCenter,
       ) {
         val shape =
-          if (expanded) RoundedCornerShape(30.dp)
-          else RoundedCornerShape(50)
+          when {
+            docked -> CircleShape
+            expanded -> RoundedCornerShape(30.dp)
+            else -> RoundedCornerShape(50)
+          }
 
         Box(
           modifier =
@@ -222,14 +266,22 @@ fun AuraLiveIsland(modifier: Modifier = Modifier) {
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
               ) {
-                expanded = !expanded
+                if (docked) {
+                  // Tap the camera-side dot to bring the compact pill back.
+                  docked = false
+                  compact = true
+                  expanded = false
+                } else {
+                  expanded = !expanded
+                }
               }
               .padding(
-                horizontal = if (expanded) 15.dp else 11.dp,
-                vertical = if (expanded) 13.dp else 5.dp,
+                horizontal = if (docked) 4.dp else if (expanded) 15.dp else 11.dp,
+                vertical = if (docked) 4.dp else if (expanded) 13.dp else 5.dp,
               ),
         ) {
           val contentMode = when {
+            docked -> 3
             expanded -> 2
             compact -> 0
             else -> 1
@@ -248,6 +300,47 @@ fun AuraLiveIsland(modifier: Modifier = Modifier) {
             label = "auraIslandContent",
           ) { mode ->
             when (mode) {
+              3 -> {
+                // Small camera-side orb: one low-cost rotating glass ring around the artwork.
+                val dockTransition = rememberInfiniteTransition(label = "auraIslandDockRing")
+                val dockRotation by
+                  dockTransition.animateFloat(
+                    initialValue = -24f,
+                    targetValue = 24f,
+                    animationSpec =
+                      infiniteRepeatable(
+                        tween(if (lowEndPerformance) 2_700 else 1_650),
+                        repeatMode = RepeatMode.Reverse,
+                      ),
+                    label = "dockRingRotation",
+                  )
+                Box(
+                  modifier =
+                    Modifier.fillMaxSize()
+                      .padding(1.dp)
+                      .rotate(if (lowEndPerformance) 0f else dockRotation)
+                      .border(
+                        1.5.dp,
+                        Brush.sweepGradient(
+                          listOf(
+                            Color.White.copy(alpha = 0.95f),
+                            scheme.primary.copy(alpha = 0.95f),
+                            scheme.tertiary.copy(alpha = 0.30f),
+                            Color.White.copy(alpha = 0.85f),
+                          ),
+                        ),
+                        CircleShape,
+                      ),
+                  contentAlignment = Alignment.Center,
+                ) {
+                  IslandArtwork(
+                    url = mediaMetadata?.thumbnailUrl,
+                    size = 24.dp,
+                    cornerRadius = 50.dp,
+                  )
+                }
+              }
+
               2 -> {
                 Column(
                   modifier = Modifier.fillMaxSize(),

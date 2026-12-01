@@ -288,7 +288,7 @@ fun AppearanceSettings(
   val (aura3DArtworkEnabled, onAura3DArtworkEnabledChange) =
     rememberPreference(Aura3DArtworkEnabledKey, defaultValue = true)
   val (auraAudioVisualizerEnabled, onAuraAudioVisualizerEnabledChange) =
-    rememberPreference(AuraAudioVisualizerEnabledKey, defaultValue = true)
+    rememberPreference(AuraAudioVisualizerEnabledKey, defaultValue = false)
   val (reduceMotion, onReduceMotionChange) =
     rememberPreference(ReduceMotionKey, defaultValue = false)
   val (foldSwipeAnimation, onFoldSwipeAnimationChange) =

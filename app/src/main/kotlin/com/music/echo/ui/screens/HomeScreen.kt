@@ -1053,20 +1053,24 @@ fun HomeScreen(
                             .graphicsLayer {
                               val pageOffset =
                                 ((carouselState.currentPage - index) +
-                                  carouselState.currentPageOffsetFraction).coerceIn(-1.5f, 1.5f)
+                                  carouselState.currentPageOffsetFraction).coerceIn(-1.25f, 1.25f)
                               val distance = kotlin.math.abs(pageOffset).coerceIn(0f, 1f)
-                              // Keep the premium hinge-fold on fast devices; low-end mode uses
-                              // a lighter 2D/depth treatment that still feels fluid while swiping.
-                              rotationY = -pageOffset * (if (lowEndPerformance) 9f else 28f)
-                              rotationX = if (lowEndPerformance) 0f else distance * 1.4f
-                              rotationZ = if (lowEndPerformance) 0f else -pageOffset * 0.65f
-                              scaleX = 1f - distance * (if (lowEndPerformance) 0.018f else 0.055f)
-                              scaleY = 1f - distance * (if (lowEndPerformance) 0.014f else 0.032f)
-                              translationX = -pageOffset * (if (lowEndPerformance) 1.dp.toPx() else 3.dp.toPx())
-                              cameraDistance = if (lowEndPerformance) 48f * density else 30f * density
+                              val focus = 1f - distance
+                              // Soft 3D cover-flow: keep the focused card lifted, while neighbours
+                              // tilt and recede without the harsh hinge fold of the previous build.
+                              rotationY = -pageOffset * (if (lowEndPerformance) 7f else 16f)
+                              rotationX = if (lowEndPerformance) 0f else distance * 1.8f
+                              rotationZ = if (lowEndPerformance) -pageOffset * 0.12f else -pageOffset * 0.35f
+                              scaleX = 1f - distance * (if (lowEndPerformance) 0.025f else 0.065f)
+                              scaleY = 1f - distance * (if (lowEndPerformance) 0.020f else 0.045f)
+                              translationX = -pageOffset * (if (lowEndPerformance) 2.dp.toPx() else 4.dp.toPx())
+                              translationY = distance * (if (lowEndPerformance) 4.dp.toPx() else 8.dp.toPx()) -
+                                focus * (if (lowEndPerformance) 1.dp.toPx() else 3.dp.toPx())
+                              cameraDistance = if (lowEndPerformance) 48f * density else 24f * density
+                              shadowElevation = focus * (if (lowEndPerformance) 7.dp.toPx() else 20.dp.toPx())
                               transformOrigin =
                                 TransformOrigin(if (pageOffset < 0f) 0f else 1f, 0.5f)
-                              alpha = 1f - distance * (if (lowEndPerformance) 0.045f else 0.10f)
+                              alpha = 1f - distance * (if (lowEndPerformance) 0.07f else 0.16f)
                             }
                             .then(
                               if (lowEndPerformance) {
@@ -1080,9 +1084,9 @@ fun HomeScreen(
                                   val distance = kotlin.math.abs(pageOffset).coerceIn(0f, 1f)
                                   if (distance > 0.025f) {
                                     val edgeX = if (pageOffset < 0f) 0f else size.width
-                                    drawRect(Color.Black.copy(alpha = distance * 0.085f))
+                                    drawRect(Color.Black.copy(alpha = distance * 0.055f))
                                     drawLine(
-                                      color = Color.White.copy(alpha = distance * 0.40f),
+                                      color = Color.White.copy(alpha = distance * 0.28f),
                                       start = Offset(edgeX, 0f),
                                       end = Offset(edgeX, size.height),
                                       strokeWidth = 1.5.dp.toPx(),
