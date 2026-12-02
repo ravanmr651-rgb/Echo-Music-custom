@@ -98,7 +98,7 @@ fun FloatingMiniPlayer(
   val foldSwipeMotion by rememberPreference(AuraFoldSwipeAnimationKey, true)
   val reduceMotion by rememberPreference(ReduceMotionKey, false)
   val dataSaverEnabled by rememberPreference(DataSaverEnabledKey, false)
-  val lowEndPerformance by rememberPreference(AuraLowEndModeKey, false)
+  val lowEndPerformance by rememberPreference(AuraLowEndModeKey, true)
   val foldSwipeEnabled = foldSwipeMotion && !reduceMotion && !dataSaverEnabled && !lowEndPerformance
   val listenTogetherManager = LocalListenTogetherManager.current
   val isListenTogetherGuest = listenTogetherManager?.let { it.isInRoom && !it.isHost } ?: false
