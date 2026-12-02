@@ -85,7 +85,7 @@ import kotlinx.coroutines.delay
 fun AuraLiveIsland(modifier: Modifier = Modifier) {
   val playerConnection = LocalPlayerConnection.current ?: return
   val enabled by rememberPreference(AuraLiveIslandEnabledKey, defaultValue = true)
-  val lowEndPerformance by rememberPreference(AuraLowEndModeKey, defaultValue = false)
+  val lowEndPerformance by rememberPreference(AuraLowEndModeKey, defaultValue = true)
   val mediaMetadata by playerConnection.mediaMetadata.collectAsStateWithLifecycle()
   val isPlaying by playerConnection.isPlaying.collectAsStateWithLifecycle()
 
