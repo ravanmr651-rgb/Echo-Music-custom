@@ -291,7 +291,7 @@ fun AppearanceSettings(
   val (foldSwipeAnimation, onFoldSwipeAnimationChange) =
     rememberPreference(AuraFoldSwipeAnimationKey, defaultValue = true)
   val (lowEndPerformance, onLowEndPerformanceChange) =
-    rememberPreference(AuraLowEndModeKey, defaultValue = false)
+    rememberPreference(AuraLowEndModeKey, defaultValue = true)
   val (carouselAnimation, onCarouselAnimationChange) =
     rememberPreference(AuraCarouselAnimationKey, defaultValue = true)
   val (homeTitleMotion, onHomeTitleMotionChange) =
