@@ -187,7 +187,6 @@ import echo.music.iad1tya.canvas.TidalCanvasProvider
 import echo.music.iad1tya.constants.AudioQuality
 import echo.music.iad1tya.constants.AudioQualityKey
 import echo.music.iad1tya.constants.Aura3DArtworkEnabledKey
-import echo.music.iad1tya.constants.AuraAudioVisualizerEnabledKey
 import echo.music.iad1tya.constants.CanvasThumbnailAnimationKey
 import echo.music.iad1tya.constants.CropAlbumArtKey
 import echo.music.iad1tya.constants.DarkModeKey
@@ -365,8 +364,6 @@ fun BottomSheetPlayer(
   val dataSaverEnabled by
     rememberPreference(key = echo.music.iad1tya.constants.DataSaverEnabledKey, defaultValue = false)
   val aura3DArtworkEnabled by rememberPreference(Aura3DArtworkEnabledKey, defaultValue = true)
-  val auraAudioVisualizerEnabled by
-    rememberPreference(AuraAudioVisualizerEnabledKey, defaultValue = false)
   val reduceMotion by
     rememberPreference(echo.music.iad1tya.constants.ReduceMotionKey, defaultValue = false)
   val enableCanvasPref by rememberPreference(CanvasThumbnailAnimationKey, defaultValue = false)
@@ -1546,20 +1543,6 @@ fun BottomSheetPlayer(
                       )
                     }
 
-                    if (
-                      !isEpisode &&
-                        auraAudioVisualizerEnabled &&
-                        playerVisualsAllowed
-                    ) {
-                      AuraAudioVisualizer(
-                        audioSessionId = audioSessionId,
-                        isPlaying = isPlaying,
-                        modifier =
-                          Modifier.align(Alignment.BottomCenter)
-                            .fillMaxWidth()
-                            .padding(horizontal = 22.dp, vertical = 18.dp),
-                      )
-                    }
                   }
 
                   Box(
