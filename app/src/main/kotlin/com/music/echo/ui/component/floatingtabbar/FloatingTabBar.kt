@@ -198,7 +198,10 @@ fun FloatingTabBar(
 ) {
   val scope = remember(contentKey) { FloatingTabBarScopeImpl().apply { content() } }
 
-  val isAccessoryShared = inlineAccessory != null && expandedAccessory != null
+  // The accessory is a live media control row. Resizing it through a full
+  // shared-element morph during scroll causes unnecessary layout/GPU work.
+  // Keep the tab morph, but fade the accessory through the lightweight overlay path.
+  val isAccessoryShared = false
 
   SharedTransitionLayout(modifier = modifier) {
     AnimatedContent(
