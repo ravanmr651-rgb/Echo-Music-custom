@@ -334,7 +334,6 @@ fun BottomSheetPlayer(
   val lanRemoteDuration by lanSync.remoteDurationMs.collectAsState()
   val mediaMetadata =
     if (isLanRemote) (lanRemoteMediaMetadata ?: localMediaMetadata) else localMediaMetadata
-  val audioSessionId by playerConnection.audioSessionId.collectAsState()
   val isEpisode =
     mediaMetadata?.let { metadata ->
       val durationMs = maxOf(playerConnection.player.duration, metadata.duration * 1000L)
@@ -363,12 +362,13 @@ fun BottomSheetPlayer(
 
   val dataSaverEnabled by
     rememberPreference(key = echo.music.iad1tya.constants.DataSaverEnabledKey, defaultValue = false)
+  val lowEndPerformance by rememberPreference(echo.music.iad1tya.constants.AuraLowEndModeKey, defaultValue = true)
   val aura3DArtworkEnabled by rememberPreference(Aura3DArtworkEnabledKey, defaultValue = true)
   val reduceMotion by
     rememberPreference(echo.music.iad1tya.constants.ReduceMotionKey, defaultValue = false)
   val enableCanvasPref by rememberPreference(CanvasThumbnailAnimationKey, defaultValue = false)
   // Full-screen visual layers should not spend frames while the player sheet is collapsed.
-  val playerVisualsAllowed = state.isExpanded && !dataSaverEnabled && !reduceMotion
+  val playerVisualsAllowed = state.isExpanded && !dataSaverEnabled && !reduceMotion && !lowEndPerformance
   val enableCanvas = playerVisualsAllowed && !isEpisode && enableCanvasPref
 
   val shouldUseDarkButtonColors =
@@ -1235,7 +1235,7 @@ fun BottomSheetPlayer(
                         .build(),
                     contentDescription = null,
                     contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize().blur(if (useDarkTheme) 150.dp else 100.dp),
+                    modifier = Modifier.fillMaxSize().blur(if (lowEndPerformance) 20.dp else if (useDarkTheme) 48.dp else 36.dp),
                   )
                   Box(modifier = Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.3f)))
                 }
@@ -1479,7 +1479,7 @@ fun BottomSheetPlayer(
                         .build(),
                     contentDescription = null,
                     contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize().blur(150.dp),
+                    modifier = Modifier.fillMaxSize().blur(if (lowEndPerformance) 20.dp else 48.dp),
                   )
 
                   val clearArtworkAlpha by
@@ -1631,46 +1631,50 @@ fun BottomSheetPlayer(
                     contentScale = ContentScale.Crop,
                     colorFilter = colorFilter,
                     modifier =
-                      Modifier.fillMaxSize().blur(100.dp).graphicsLayer {
+                      Modifier.fillMaxSize().blur(if (lowEndPerformance) 18.dp else 32.dp).graphicsLayer {
                         rotationZ = anchorRotation
                       },
                   )
 
-                  AsyncImage(
-                    model =
-                      ImageRequest.Builder(context)
-                        .data(thumbnailUrl)
-                        .size(128, 128)
-                        .allowHardware(false)
-                        .build(),
-                    contentDescription = null,
-                    contentScale = ContentScale.Crop,
-                    colorFilter = colorFilter,
-                    alignment = Alignment.TopStart,
-                    modifier =
-                      Modifier.fillMaxSize().blur(120.dp).graphicsLayer {
-                        rotationZ = fastRotation
-                        alpha = 0.6f
-                      },
-                  )
+                  // The extra rotating blur layers are a premium visual option, not
+                  // required for the mesh background. Skip both in performance mode.
+                  if (!lowEndPerformance) {
+                    AsyncImage(
+                      model =
+                        ImageRequest.Builder(context)
+                          .data(thumbnailUrl)
+                          .size(128, 128)
+                          .allowHardware(false)
+                          .build(),
+                      contentDescription = null,
+                      contentScale = ContentScale.Crop,
+                      colorFilter = colorFilter,
+                      alignment = Alignment.TopStart,
+                      modifier =
+                        Modifier.fillMaxSize().blur(40.dp).graphicsLayer {
+                          rotationZ = fastRotation
+                          alpha = 0.6f
+                        },
+                    )
 
-                  AsyncImage(
-                    model =
-                      ImageRequest.Builder(context)
-                        .data(thumbnailUrl)
-                        .size(128, 128)
-                        .allowHardware(false)
-                        .build(),
-                    contentDescription = null,
-                    contentScale = ContentScale.Crop,
-                    colorFilter = colorFilter,
-                    alignment = Alignment.BottomEnd,
-                    modifier =
-                      Modifier.fillMaxSize().blur(120.dp).graphicsLayer {
-                        rotationZ = slowRotation
-                        alpha = 0.5f
-                      },
-                  )
+                    AsyncImage(
+                      model =
+                        ImageRequest.Builder(context)
+                          .data(thumbnailUrl)
+                          .size(128, 128)
+                          .allowHardware(false)
+                          .build(),
+                      contentDescription = null,
+                      contentScale = ContentScale.Crop,
+                      colorFilter = colorFilter,
+                      alignment = Alignment.BottomEnd,
+                      modifier =
+                        Modifier.fillMaxSize().blur(40.dp).graphicsLayer {
+                          rotationZ = slowRotation
+                          alpha = 0.5f
+                        },
+                    )
+                  }
 
                   Box(modifier = Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.2f)))
                   Box(
