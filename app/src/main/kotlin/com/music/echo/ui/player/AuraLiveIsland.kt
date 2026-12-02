@@ -32,7 +32,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.only
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBars
@@ -125,11 +124,10 @@ fun AuraLiveIsland(modifier: Modifier = Modifier) {
     }
   }
 
-  BackHandler(enabled = expanded || docked) {
-    if (expanded) expanded = false else {
-      docked = false
-      compact = true
-    }
+  // Only the expanded card consumes Back. The compact camera orb must not
+  // steal the system Back press; it remains tappable to return to the pill.
+  BackHandler(enabled = expanded) {
+    expanded = false
   }
 
   val targetWidth =
@@ -165,19 +163,6 @@ fun AuraLiveIsland(modifier: Modifier = Modifier) {
           stiffness = if (lowEndPerformance) 680f else 430f,
         ),
       label = "auraIslandHeight",
-    )
-
-  val dockOffsetX by
-    animateDpAsState(
-      targetValue = if (docked) 34.dp else 0.dp,
-      animationSpec = spring(dampingRatio = 0.78f, stiffness = if (lowEndPerformance) 680f else 420f),
-      label = "auraIslandDockX",
-    )
-  val dockOffsetY by
-    animateDpAsState(
-      targetValue = if (docked) (-18).dp else 0.dp,
-      animationSpec = spring(dampingRatio = 0.78f, stiffness = if (lowEndPerformance) 680f else 420f),
-      label = "auraIslandDockY",
     )
 
   val scheme = MaterialTheme.colorScheme
@@ -242,9 +227,9 @@ fun AuraLiveIsland(modifier: Modifier = Modifier) {
     ) {
       Box(
         modifier =
+          // Keep both pill and orb centered on the display camera cutout.
           Modifier.windowInsetsPadding(WindowInsets.systemBars.only(WindowInsetsSides.Top))
-            .padding(top = 6.dp)
-            .offset(x = dockOffsetX, y = dockOffsetY),
+            .padding(top = 6.dp),
         contentAlignment = Alignment.TopCenter,
       ) {
         val shape =
