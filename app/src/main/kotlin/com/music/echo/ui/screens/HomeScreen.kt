@@ -1041,7 +1041,7 @@ fun HomeScreen(
                       pageSize = PageSize.Fixed(heroWidth),
                       pageSpacing = 8.dp,
                       contentPadding = PaddingValues(horizontal = 16.dp),
-                      beyondViewportPageCount = 0,
+                      beyondViewportPageCount = 1, // Keep the next cover ready before it enters view.
                       key = { page -> songs.getOrNull(page)?.id ?: page },
                       modifier = Modifier.fillMaxWidth().height(360.dp).animateItem(),
                     ) { index ->
@@ -1067,7 +1067,9 @@ fun HomeScreen(
                               translationY = distance * (if (lowEndPerformance) 4.dp.toPx() else 8.dp.toPx()) -
                                 focus * (if (lowEndPerformance) 1.dp.toPx() else 3.dp.toPx())
                               cameraDistance = if (lowEndPerformance) 48f * density else 24f * density
-                              shadowElevation = focus * (if (lowEndPerformance) 7.dp.toPx() else 20.dp.toPx())
+                              // Keep elevation stable while dragging: animated shadow rasters
+                              // can be expensive on mid-range GPUs.
+                              shadowElevation = if (lowEndPerformance) 2.dp.toPx() else 7.dp.toPx()
                               transformOrigin =
                                 TransformOrigin(if (pageOffset < 0f) 0f else 1f, 0.5f)
                               alpha = 1f - distance * (if (lowEndPerformance) 0.07f else 0.16f)
