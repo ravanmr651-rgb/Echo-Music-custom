@@ -1,11 +1,5 @@
 package echo.music.iad1tya.ui.player
 
-import android.Manifest
-import android.annotation.SuppressLint
-import android.content.pm.PackageManager
-import android.media.audiofx.Visualizer
-import android.os.Handler
-import android.os.Looper
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.LinearEasing
@@ -67,8 +61,6 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -100,6 +92,8 @@ import echo.music.iad1tya.constants.CanvasThumbnailAnimationKey
 import echo.music.iad1tya.constants.CropAlbumArtKey
 import echo.music.iad1tya.constants.DataSaverEnabledKey
 import echo.music.iad1tya.constants.HidePlayerThumbnailKey
+import echo.music.iad1tya.constants.AuraLowEndModeKey
+import echo.music.iad1tya.constants.ReduceMotionKey
 import echo.music.iad1tya.constants.PlayerBackgroundStyle
 import echo.music.iad1tya.constants.PlayerBackgroundStyleKey
 import echo.music.iad1tya.constants.PlayerHorizontalPadding
@@ -284,7 +278,6 @@ fun Thumbnail(
   val queueTitle by playerConnection.queueTitle.collectAsState()
   val canSkipPrevious by playerConnection.canSkipPrevious.collectAsState()
   val canSkipNext by playerConnection.canSkipNext.collectAsState()
-  val audioSessionId by playerConnection.audioSessionId.collectAsState()
 
   val swipeThumbnailPref by rememberPreference(SwipeThumbnailKey, true)
   val swipeThumbnail = swipeThumbnailPref && !isListenTogetherGuest
@@ -479,7 +472,6 @@ fun Thumbnail(
                 layoutDirection = layoutDirection,
                 onSeek = onSeekCallback,
                 playerConnection = playerConnection,
-                audioSessionId = audioSessionId,
                 context = context,
                 lazyGridState = thumbnailLazyGridState,
                 isLandscape = isLandscape,
@@ -548,6 +540,49 @@ private fun ThumbnailHeader(
   }
 }
 
+private data class ThumbnailMotionValues(
+  val rotation: Float = 0f,
+  val tiltX: Float = 0f,
+  val tiltY: Float = 0f,
+)
+
+@Composable
+private fun rememberThumbnailMotion(rotating: Boolean): ThumbnailMotionValues {
+  val transition = rememberInfiniteTransition(label = "activeThumbnailMotion")
+  return if (rotating) {
+    val rotation by
+      transition.animateFloat(
+        initialValue = 0f,
+        targetValue = 360f,
+        animationSpec =
+          infiniteRepeatable(
+            animation = tween(20000, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart,
+          ),
+        label = "activeThumbnailRotation",
+      )
+    ThumbnailMotionValues(rotation = rotation)
+  } else {
+    val tiltX by
+      transition.animateFloat(
+        initialValue = -2.6f,
+        targetValue = 2.6f,
+        animationSpec =
+          infiniteRepeatable(tween(5200, easing = LinearEasing), repeatMode = RepeatMode.Reverse),
+        label = "activeThumbnailTiltX",
+      )
+    val tiltY by
+      transition.animateFloat(
+        initialValue = 2.2f,
+        targetValue = -2.2f,
+        animationSpec =
+          infiniteRepeatable(tween(6100, easing = LinearEasing), repeatMode = RepeatMode.Reverse),
+        label = "activeThumbnailTiltY",
+      )
+    ThumbnailMotionValues(tiltX = tiltX, tiltY = tiltY)
+  }
+}
+
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun ThumbnailItem(
@@ -559,7 +594,6 @@ private fun ThumbnailItem(
   layoutDirection: LayoutDirection,
   onSeek: (String, Boolean) -> Unit,
   playerConnection: echo.music.iad1tya.playback.PlayerConnection,
-  audioSessionId: Int = 0,
   context: android.content.Context,
   lazyGridState: androidx.compose.foundation.lazy.grid.LazyGridState,
   isLandscape: Boolean = false,
@@ -573,41 +607,18 @@ private fun ThumbnailItem(
   val isPlaying by playerConnection.isPlaying.collectAsState()
   val isCurrentItem = item.mediaId == currentMediaId
 
-  val infiniteTransition = rememberInfiniteTransition(label = "ThumbnailRotation")
-  val rotation by
-    infiniteTransition.animateFloat(
-      initialValue = 0f,
-      targetValue = if (isPlaying && rotatingThumbnail && isCurrentItem) 360f else 0f,
-      animationSpec =
-        infiniteRepeatable(
-          animation = tween(20000, easing = LinearEasing),
-          repeatMode = androidx.compose.animation.core.RepeatMode.Restart,
-        ),
-      label = "Rotation",
-    )
-  // Subtle perspective motion gives the current cover depth without changing transport controls.
-  val immersiveTiltX by
-    infiniteTransition.animateFloat(
-      initialValue = -2.6f,
-      targetValue = 2.6f,
-      animationSpec =
-        infiniteRepeatable(
-          animation = tween(5200, easing = LinearEasing),
-          repeatMode = RepeatMode.Reverse,
-        ),
-      label = "auraImmersiveTiltX",
-    )
-  val immersiveTiltY by
-    infiniteTransition.animateFloat(
-      initialValue = 2.2f,
-      targetValue = -2.2f,
-      animationSpec =
-        infiniteRepeatable(
-          animation = tween(6100, easing = LinearEasing),
-          repeatMode = RepeatMode.Reverse,
-        ),
-      label = "auraImmersiveTiltY",
-    )
+  val lowEndPerformance by rememberPreference(AuraLowEndModeKey, defaultValue = true)
+  val reduceMotion by rememberPreference(ReduceMotionKey, defaultValue = false)
+  // Only the active artwork animates. Previously every visible carousel item had its own
+  // continuously-running tilt transition, needlessly invalidating several layers per frame.
+  val motion = if (isCurrentItem && isPlaying && !lowEndPerformance && !reduceMotion) {
+    rememberThumbnailMotion(rotatingThumbnail)
+  } else {
+    ThumbnailMotionValues()
+  }
+  val rotation = motion.rotation
+  val immersiveTiltX = motion.tiltX
+  val immersiveTiltY = motion.tiltY
 
   val dataSaverEnabled by rememberPreference(key = DataSaverEnabledKey, defaultValue = false)
   val canvasThumbnailAnimationPref by
@@ -693,11 +704,11 @@ private fun ThumbnailItem(
           )
           .graphicsLayer {
              rotationZ = -rotation
-             val immersiveActive = isCurrentItem && isPlaying && !rotatingThumbnail
+             val immersiveActive = isCurrentItem && isPlaying && !rotatingThumbnail && !lowEndPerformance && !reduceMotion
              rotationX = if (immersiveActive) immersiveTiltX else 0f
              rotationY = if (immersiveActive) immersiveTiltY else 0f
              cameraDistance = 18f * density
-             shadowElevation = if (isCurrentItem) 18f else 0f
+             shadowElevation = if (isCurrentItem && !lowEndPerformance) 10f else 0f
              translationY = if (immersiveActive) -3f else 0f
            }
     ) {
@@ -915,16 +926,6 @@ private fun ThumbnailItem(
       }
     }
 
-    if (isCurrentItem && !hidePlayerThumbnail) {
-      AuraAudioVisualizer(
-        audioSessionId = audioSessionId,
-        isPlaying = isPlaying,
-        modifier =
-          Modifier.align(Alignment.BottomCenter)
-            .fillMaxWidth()
-            .padding(horizontal = 22.dp, vertical = 18.dp),
-      )
-    }
   }
 }
 
@@ -990,175 +991,6 @@ private fun SeekEffectOverlay(seekDirection: String, modifier: Modifier = Modifi
 }
 
 
-/**
- * Output visualizer for the active artwork. Live waveform capture is enabled only after the
- * user grants RECORD_AUDIO; otherwise the player shows a low-cost animated pulse.
- */
-@SuppressLint("MissingPermission")
-@Composable
-internal fun AuraAudioVisualizer(
-  audioSessionId: Int,
-  isPlaying: Boolean,
-  modifier: Modifier = Modifier,
-) {
-  val context = LocalContext.current
-  var permissionGranted by remember {
-    mutableStateOf(
-      context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) ==
-        PackageManager.PERMISSION_GRANTED
-    )
-  }
-  val permissionLauncher =
-    rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
-      permissionGranted = it
-    }
-  var levels by remember(audioSessionId) {
-    mutableStateOf(FloatArray(AURA_VISUALIZER_BARS) { 0.06f })
-  }
-  var hasLiveCapture by remember(audioSessionId) { mutableStateOf(false) }
-
-  DisposableEffect(audioSessionId, isPlaying, permissionGranted) {
-    var active = true
-    var visualizer: Visualizer? = null
-    val mainHandler = Handler(Looper.getMainLooper())
-
-    if (isPlaying && audioSessionId > 0 && permissionGranted) {
-      visualizer =
-        runCatching {
-          Visualizer(audioSessionId).apply {
-            captureSize = Visualizer.getCaptureSizeRange()[1]
-            setDataCaptureListener(
-              object : Visualizer.OnDataCaptureListener {
-                override fun onWaveFormDataCapture(
-                  visualizer: Visualizer,
-                  waveform: ByteArray,
-                  samplingRate: Int,
-                ) {
-                  val nextLevels = FloatArray(AURA_VISUALIZER_BARS)
-                  for (bar in 0 until AURA_VISUALIZER_BARS) {
-                    val start = bar * waveform.size / AURA_VISUALIZER_BARS
-                    val end =
-                      ((bar + 1) * waveform.size / AURA_VISUALIZER_BARS)
-                        .coerceAtLeast(start + 1)
-                    var peak = 0f
-                    for (sampleIndex in start until minOf(end, waveform.size)) {
-                      val sample = (waveform[sampleIndex].toInt() and 0xFF) - 128
-                      peak = maxOf(peak, kotlin.math.abs(sample) / 128f)
-                    }
-                    nextLevels[bar] = peak.coerceIn(0.04f, 1f)
-                  }
-                  mainHandler.post {
-                    if (active) {
-                      levels = nextLevels
-                      hasLiveCapture = true
-                    }
-                  }
-                }
-
-                override fun onFftDataCapture(
-                  visualizer: Visualizer,
-                  fft: ByteArray,
-                  samplingRate: Int,
-                ) = Unit
-              },
-              Visualizer.getMaxCaptureRate() / 2,
-              true,
-              false,
-            )
-            enabled = true
-          }
-        }.getOrNull()
-    }
-
-    hasLiveCapture = visualizer != null
-
-    onDispose {
-      active = false
-      visualizer?.let { effect ->
-        runCatching { effect.enabled = false }
-        runCatching { effect.setDataCaptureListener(null, 0, false, false) }
-        runCatching { effect.release() }
-      }
-      mainHandler.removeCallbacksAndMessages(null)
-    }
-  }
-
-  val motion by
-    rememberInfiniteTransition(label = "auraVisualizerPulse").animateFloat(
-      initialValue = 0f,
-      targetValue = 1f,
-      animationSpec =
-        infiniteRepeatable(
-          animation = tween(1800, easing = LinearEasing),
-          repeatMode = RepeatMode.Restart,
-        ),
-      label = "auraVisualizerMotion",
-    )
-
-  Row(
-    modifier =
-      modifier
-        .height(48.dp)
-        .clip(RoundedCornerShape(24.dp))
-        .background(Color(0xCC080D1D))
-        .padding(horizontal = 12.dp),
-    verticalAlignment = Alignment.CenterVertically,
-  ) {
-    androidx.compose.foundation.layout.Column(modifier = Modifier.width(58.dp)) {
-      androidx.compose.material3.Text(
-        text = "AURA",
-        color = Color.White,
-        fontSize = 9.sp,
-        fontWeight = FontWeight.Bold,
-        letterSpacing = 1.1.sp,
-        maxLines = 1,
-      )
-      androidx.compose.material3.Text(
-        text = if (hasLiveCapture) "LIVE" else if (permissionGranted) "PULSE" else "ENABLE",
-        color = Color(0xFF7DEBFF),
-        fontSize = 8.sp,
-        fontWeight = FontWeight.Medium,
-        letterSpacing = 1.sp,
-        maxLines = 1,
-        modifier =
-          if (permissionGranted) Modifier
-          else Modifier.clickable {
-            permissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
-          },
-      )
-    }
-    Canvas(modifier = Modifier.weight(1f).height(32.dp)) {
-      val gap = size.width * 0.009f
-      val barWidth = (size.width - gap * (AURA_VISUALIZER_BARS - 1)) / AURA_VISUALIZER_BARS
-      for (index in 0 until AURA_VISUALIZER_BARS) {
-        val fallback =
-          if (isPlaying) {
-            0.12f +
-              0.52f *
-                kotlin.math.abs(
-                  kotlin.math.sin(motion * (2f * kotlin.math.PI.toFloat()) + index * 0.58f)
-                )
-          } else {
-            0.05f
-          }
-        val amplitude =
-          (if (hasLiveCapture) levels.getOrElse(index) { 0f } else fallback).coerceIn(0f, 1f)
-        val barHeight = (size.height * (0.14f + amplitude * 0.82f)).coerceIn(2f, size.height)
-        drawRoundRect(
-          brush =
-            Brush.verticalGradient(
-              colors = listOf(Color(0xFF8A75FF), Color(0xFF42DDF5))
-            ),
-          topLeft = Offset(index * (barWidth + gap), (size.height - barHeight) / 2f),
-          size = Size(barWidth, barHeight),
-          cornerRadius = CornerRadius(barWidth / 2f, barWidth / 2f),
-        )
-      }
-    }
-  }
-}
-
-private const val AURA_VISUALIZER_BARS = 36
 
 internal fun normalizeCanvasSongTitle(raw: String): String {
   val stripped =
