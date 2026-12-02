@@ -350,7 +350,7 @@ private fun NewMiniPlayer(
   val foldSwipeMotion by rememberPreference(AuraFoldSwipeAnimationKey, true)
   val reduceMotion by rememberPreference(ReduceMotionKey, false)
   val dataSaverEnabled by rememberPreference(echo.music.iad1tya.constants.DataSaverEnabledKey, false)
-  val lowEndPerformance by rememberPreference(AuraLowEndModeKey, false)
+  val lowEndPerformance by rememberPreference(AuraLowEndModeKey, true)
   val foldSwipeEnabled = foldSwipeMotion && !reduceMotion && !dataSaverEnabled && !lowEndPerformance
 
   val listenTogetherManager = LocalListenTogetherManager.current
@@ -787,7 +787,7 @@ private fun LegacyMiniPlayer(progressState: ProgressState, modifier: Modifier = 
   val foldSwipeMotion by rememberPreference(AuraFoldSwipeAnimationKey, true)
   val reduceMotion by rememberPreference(ReduceMotionKey, false)
   val dataSaverEnabled by rememberPreference(echo.music.iad1tya.constants.DataSaverEnabledKey, false)
-  val lowEndPerformance by rememberPreference(AuraLowEndModeKey, false)
+  val lowEndPerformance by rememberPreference(AuraLowEndModeKey, true)
   val foldSwipeEnabled = foldSwipeMotion && !reduceMotion && !dataSaverEnabled && !lowEndPerformance
 
   val listenTogetherManager = LocalListenTogetherManager.current
@@ -1211,7 +1211,7 @@ private fun MiniPlayerBackgroundLayer(
   gradientColors: List<Color>,
 ) {
   val context = LocalContext.current
-  val lowEndPerformance by rememberPreference(AuraLowEndModeKey, false)
+  val lowEndPerformance by rememberPreference(AuraLowEndModeKey, true)
 
   when (style) {
     PlayerBackgroundStyle.BLUR -> {
