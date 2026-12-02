@@ -947,7 +947,7 @@ class MainActivity : ComponentActivity() {
 
         val (useFloatingNavBar) = rememberPreference(UseFloatingNavBarKey, defaultValue = false)
         val floatingNavBarScrollConnection =
-          rememberFloatingTabBarScrollConnection(scrollThreshold = 20.dp)
+          rememberFloatingTabBarScrollConnection(scrollThreshold = 72.dp)
         val isDefaultNavCollapsed =
           !useFloatingNavBar &&
             !showRail &&
