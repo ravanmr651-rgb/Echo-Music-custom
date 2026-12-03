@@ -1014,7 +1014,7 @@ fun HomeScreen(
                       rememberPagerState(initialPage = 0, pageCount = { currentSongs.size })
                     val songIds = remember(songs) { songs.map { it.id } }
                     val carouselAnimation by rememberPreference(AuraCarouselAnimationKey, true)
-                    val lowEndPerformance by rememberPreference(AuraLowEndModeKey, true)
+                    val lowEndPerformance by rememberPreference(AuraLowEndModeKey, false)
                     val reduceMotion by rememberPreference(ReduceMotionKey, false)
                     val dataSaverEnabled by rememberPreference(DataSaverEnabledKey, false)
                     val foldSwipeEnabled = carouselAnimation && !reduceMotion && !dataSaverEnabled

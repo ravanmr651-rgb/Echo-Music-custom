@@ -948,11 +948,9 @@ class MainActivity : ComponentActivity() {
         val (useFloatingNavBar) = rememberPreference(UseFloatingNavBarKey, defaultValue = false)
         val floatingNavBarScrollConnection =
           rememberFloatingTabBarScrollConnection(scrollThreshold = 72.dp)
-        val isDefaultNavCollapsed =
-          !useFloatingNavBar &&
-            !showRail &&
-            shouldShowNavigationBar &&
-            floatingNavBarScrollConnection.isInline
+        // Keep the classic full navigation toolbar expanded. The old scroll-to-orb morph
+        // caused repeated layout/graphics work on lower-end devices.
+        val isDefaultNavCollapsed = false
 
         val playerBottomSheetState =
           rememberBottomSheetState(
@@ -1626,10 +1624,7 @@ class MainActivity : ComponentActivity() {
                           navController.navigate("wrapped") { launchSingleTop = true }
                         },
                         onSearchLongClick = onRailSearchLongClick,
-                        isCollapsed =
-                          isDefaultNavCollapsed &&
-                            !playerBottomSheetState.isExpanded &&
-                            playerBottomSheetState.progress < 0.05f,
+                        isCollapsed = false,
                         onExpandClick = { floatingNavBarScrollConnection.expand() },
                         isSelected = { screen ->
                           currentRoute == screen.route ||
@@ -1718,7 +1713,7 @@ class MainActivity : ComponentActivity() {
               Modifier.fillMaxSize()
                 .nestedScroll(topAppBarScrollBehavior.nestedScrollConnection)
                 .then(
-                  if (!showRail && shouldShowNavigationBar) {
+                  if (!showRail && shouldShowNavigationBar && useFloatingNavBar) {
                     Modifier.nestedScroll(floatingNavBarScrollConnection)
                   } else {
                     Modifier

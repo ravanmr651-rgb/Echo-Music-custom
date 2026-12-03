@@ -52,7 +52,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -85,7 +85,7 @@ import kotlinx.coroutines.delay
 fun AuraLiveIsland(modifier: Modifier = Modifier) {
   val playerConnection = LocalPlayerConnection.current ?: return
   val enabled by rememberPreference(AuraLiveIslandEnabledKey, defaultValue = true)
-  val lowEndPerformance by rememberPreference(AuraLowEndModeKey, defaultValue = true)
+  val lowEndPerformance by rememberPreference(AuraLowEndModeKey, defaultValue = false)
   val mediaMetadata by playerConnection.mediaMetadata.collectAsStateWithLifecycle()
   val isPlaying by playerConnection.isPlaying.collectAsStateWithLifecycle()
 
@@ -229,7 +229,7 @@ fun AuraLiveIsland(modifier: Modifier = Modifier) {
         modifier =
           // Keep both pill and orb centered on the display camera cutout.
           Modifier.windowInsetsPadding(WindowInsets.systemBars.only(WindowInsetsSides.Top))
-            .padding(top = 6.dp),
+            .padding(top = if (docked) 0.dp else 6.dp),
         contentAlignment = Alignment.TopCenter,
       ) {
         val shape =
@@ -243,7 +243,7 @@ fun AuraLiveIsland(modifier: Modifier = Modifier) {
           modifier =
             Modifier.width(islandWidth)
               .height(islandHeight)
-              .shadow(if (lowEndPerformance) 7.dp else 18.dp, shape, clip = false)
+              .shadow(if (lowEndPerformance) 5.dp else 12.dp, shape, clip = false)
               .clip(shape)
               .background(glassBrush)
               .border(1.dp, glassBorder, shape)
@@ -290,32 +290,63 @@ fun AuraLiveIsland(modifier: Modifier = Modifier) {
                 val dockTransition = rememberInfiniteTransition(label = "auraIslandDockRing")
                 val dockRotation by
                   dockTransition.animateFloat(
-                    initialValue = -24f,
-                    targetValue = 24f,
+                    initialValue = -18f,
+                    targetValue = 18f,
                     animationSpec =
                       infiniteRepeatable(
-                        tween(if (lowEndPerformance) 2_700 else 1_650),
+                        tween(if (lowEndPerformance) 3_200 else 2_450),
                         repeatMode = RepeatMode.Reverse,
                       ),
                     label = "dockRingRotation",
+                  )
+                val dockTilt by
+                  dockTransition.animateFloat(
+                    initialValue = -7f,
+                    targetValue = 7f,
+                    animationSpec =
+                      infiniteRepeatable(
+                        tween(if (lowEndPerformance) 3_600 else 2_800),
+                        repeatMode = RepeatMode.Reverse,
+                      ),
+                    label = "dockRingTilt",
+                  )
+                val dockPulse by
+                  dockTransition.animateFloat(
+                    initialValue = 0.96f,
+                    targetValue = 1.04f,
+                    animationSpec =
+                      infiniteRepeatable(
+                        tween(if (lowEndPerformance) 2_800 else 2_100),
+                        repeatMode = RepeatMode.Reverse,
+                      ),
+                    label = "dockRingPulse",
                   )
                 Box(
                   modifier =
                     Modifier.fillMaxSize()
                       .padding(1.dp)
-                      .rotate(if (lowEndPerformance) 0f else dockRotation)
+                      .graphicsLayer {
+                        rotationZ = if (lowEndPerformance) 0f else dockRotation
+                        rotationX = if (lowEndPerformance) 0f else dockTilt
+                        rotationY = if (lowEndPerformance) 0f else -dockTilt * 0.72f
+                        scaleX = if (lowEndPerformance) 1f else dockPulse
+                        scaleY = if (lowEndPerformance) 1f else dockPulse
+                        cameraDistance = 22.dp.toPx()
+                      }
                       .border(
-                        1.5.dp,
+                        2.dp,
                         Brush.sweepGradient(
                           listOf(
-                            Color.White.copy(alpha = 0.95f),
-                            scheme.primary.copy(alpha = 0.95f),
-                            scheme.tertiary.copy(alpha = 0.30f),
-                            Color.White.copy(alpha = 0.85f),
+                            Color.White.copy(alpha = 0.98f),
+                            scheme.primary.copy(alpha = 0.98f),
+                            scheme.tertiary.copy(alpha = 0.34f),
+                            Color.White.copy(alpha = 0.88f),
                           ),
                         ),
                         CircleShape,
-                      ),
+                      )
+                      .padding(2.dp)
+                      .border(0.7.dp, Color.White.copy(alpha = 0.34f), CircleShape),
                   contentAlignment = Alignment.Center,
                 ) {
                   IslandArtwork(
