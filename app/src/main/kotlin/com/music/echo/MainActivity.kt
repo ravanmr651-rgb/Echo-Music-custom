@@ -1251,12 +1251,15 @@ class MainActivity : ComponentActivity() {
             defaultValue = PlayerBackgroundStyle.DEFAULT,
           )
 
-        // Recording the full navigation content for a backdrop is expensive during scrolling.
-        // Only attach it while a visible mini-player or navigation surface can actually use glass.
+        // The Home feed is a tall, image-heavy LazyColumn. Recording the complete
+        // navigation tree into a backdrop on every fling frame adds avoidable GPU work.
+        // Keep the glossy material fallback on Home and preserve live backdrop glass elsewhere.
+        val isHomeFeed = navBackStackEntry?.destination?.route == Screens.Home.route
         val shouldCaptureGlassBackdrop =
-          (liquidGlassGlobalEnabled &&
-            (liquidGlassMiniPlayerEnabled || liquidGlassNavBarEnabled)) ||
-            miniPlayerBackgroundStyle == PlayerBackgroundStyle.LIQUID_GLASS
+          !isHomeFeed &&
+            ((liquidGlassGlobalEnabled &&
+              (liquidGlassMiniPlayerEnabled || liquidGlassNavBarEnabled)) ||
+              miniPlayerBackgroundStyle == PlayerBackgroundStyle.LIQUID_GLASS)
 
         val glassEffectConfig =
           remember(

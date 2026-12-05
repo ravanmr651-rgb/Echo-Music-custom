@@ -132,14 +132,14 @@ fun AuraLiveIsland(modifier: Modifier = Modifier) {
 
   val targetWidth =
     when {
-      docked -> 42.dp
+      docked -> 46.dp
       expanded -> 320.dp
       compact -> 126.dp
       else -> 232.dp
     }
   val targetHeight =
     when {
-      docked -> 42.dp
+      docked -> 46.dp
       expanded -> 166.dp
       compact -> 44.dp
       else -> 56.dp
@@ -316,14 +316,14 @@ fun AuraLiveIsland(modifier: Modifier = Modifier) {
                       .padding(1.dp)
                       .graphicsLayer {
                         val phase = dockPhase.value * 6.2831855f
-                        val depth = if (lowEndPerformance) 13f else 25f
+                        val depth = if (lowEndPerformance) 17f else 34f
                         rotationY = kotlin.math.sin(phase) * depth
-                        rotationX = kotlin.math.cos(phase) * (if (lowEndPerformance) 8f else 16f)
-                        rotationZ = kotlin.math.sin(phase * 0.5f) * (if (lowEndPerformance) 2f else 5f)
+                        rotationX = kotlin.math.cos(phase) * (if (lowEndPerformance) 11f else 24f)
+                        rotationZ = kotlin.math.sin(phase * 0.5f) * (if (lowEndPerformance) 3f else 7f)
                         val pulse = 0.985f + kotlin.math.cos(phase) * 0.018f
                         scaleX = pulse
                         scaleY = pulse
-                        cameraDistance = 14.dp.toPx()
+                        cameraDistance = 48.dp.toPx()
                       }
                       .clip(CircleShape)
                       .background(
@@ -344,19 +344,33 @@ fun AuraLiveIsland(modifier: Modifier = Modifier) {
                 ) {
                   IslandArtwork(
                     url = mediaMetadata?.thumbnailUrl,
-                    size = 28.dp,
+                    size = 32.dp,
                     cornerRadius = 50.dp,
                   )
-                  // A fixed specular glint and lower shade make the orb read as a
-                  // curved glass lens, even on Android 12 devices without lens shaders.
+                  // Convex lighting: a soft top reflection and lower hemisphere shade
+                  // make the album artwork read as a glass-covered 3D lens.
+                  Box(
+                    modifier =
+                      Modifier.fillMaxSize().background(
+                        Brush.verticalGradient(
+                          listOf(
+                            Color.White.copy(alpha = 0.20f),
+                            Color.Transparent,
+                            Color.Black.copy(alpha = 0.42f),
+                          ),
+                        ),
+                      ),
+                  )
                   Box(
                     modifier =
                       Modifier.align(Alignment.TopStart)
-                        .padding(start = 6.dp, top = 5.dp)
-                        .size(8.dp)
+                        .padding(start = 7.dp, top = 5.dp)
+                        .width(22.dp)
+                        .height(11.dp)
+                        .graphicsLayer { rotationZ = -28f }
                         .background(
                           Brush.radialGradient(
-                            listOf(Color.White.copy(alpha = 0.96f), Color.White.copy(alpha = 0.08f)),
+                            listOf(Color.White.copy(alpha = 0.98f), Color.White.copy(alpha = 0.02f)),
                           ),
                           CircleShape,
                         ),
@@ -365,10 +379,10 @@ fun AuraLiveIsland(modifier: Modifier = Modifier) {
                     modifier =
                       Modifier.align(Alignment.BottomEnd)
                         .padding(end = 5.dp, bottom = 5.dp)
-                        .size(8.dp)
+                        .size(9.dp)
                         .background(
                           Brush.radialGradient(
-                            listOf(Color.Black.copy(alpha = 0.58f), Color.Transparent),
+                            listOf(Color.Black.copy(alpha = 0.66f), Color.Transparent),
                           ),
                           CircleShape,
                         ),
@@ -416,51 +430,68 @@ fun AuraLiveIsland(modifier: Modifier = Modifier) {
                   }
 
                   Row(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier =
+                      Modifier.fillMaxWidth()
+                        .height(58.dp)
+                        .clip(RoundedCornerShape(22.dp))
+                        .background(
+                          Brush.verticalGradient(
+                            listOf(Color.White.copy(alpha = 0.13f), Color.White.copy(alpha = 0.055f)),
+                          ),
+                        )
+                        .border(1.dp, Color.White.copy(alpha = 0.17f), RoundedCornerShape(22.dp))
+                        .padding(horizontal = 10.dp, vertical = 5.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.Center,
+                    horizontalArrangement = Arrangement.SpaceEvenly,
                   ) {
                     IconButton(
                       onClick = { playerConnection.seekToPrevious() },
-                      modifier = Modifier.size(42.dp),
+                      modifier =
+                        Modifier.size(42.dp)
+                          .clip(CircleShape)
+                          .background(Color.White.copy(alpha = 0.09f))
+                          .border(1.dp, Color.White.copy(alpha = 0.14f), CircleShape),
                     ) {
                       Icon(
                         painter = painterResource(R.drawable.skip_previous),
                         contentDescription = "Previous track",
-                        tint = Color.White.copy(alpha = 0.88f),
-                        modifier = Modifier.size(22.dp),
+                        tint = Color.White.copy(alpha = 0.94f),
+                        modifier = Modifier.size(21.dp),
                       )
                     }
-                    Spacer(Modifier.width(20.dp))
                     IconButton(
                       onClick = { playerConnection.togglePlayPause() },
                       modifier =
                         Modifier.size(48.dp)
                           .clip(CircleShape)
                           .background(
-                            Brush.linearGradient(
-                              listOf(scheme.primary, scheme.tertiary, scheme.primary.copy(alpha = 0.86f)),
+                            Brush.verticalGradient(
+                              listOf(Color.White, Color(0xFFE3E9F5)),
                             ),
-                          ),
+                          )
+                          .border(1.dp, Color.White.copy(alpha = 0.92f), CircleShape),
                     ) {
                       Icon(
                         painter = painterResource(if (isPlaying) R.drawable.pause else R.drawable.play),
                         contentDescription =
                           stringResource(if (isPlaying) R.string.aura_live_island_pause else R.string.aura_live_island_play),
-                        tint = Color.White,
+                        tint = Color(0xFF151820),
                         modifier = Modifier.size(23.dp),
                       )
                     }
-                    Spacer(Modifier.width(20.dp))
                     IconButton(
                       onClick = { playerConnection.seekToNext() },
-                      modifier = Modifier.size(42.dp),
+                      modifier =
+                        Modifier.size(42.dp)
+                          .clip(CircleShape)
+                          .background(Color.White.copy(alpha = 0.09f))
+                          .border(1.dp, Color.White.copy(alpha = 0.14f), CircleShape),
                     ) {
                       Icon(
                         painter = painterResource(R.drawable.skip_next),
                         contentDescription = "Next track",
-                        tint = Color.White.copy(alpha = 0.88f),
-                        modifier = Modifier.size(22.dp),
+                        tint = Color.White.copy(alpha = 0.94f),
+                        modifier = Modifier.size(21.dp),
                       )
                     }
                   }

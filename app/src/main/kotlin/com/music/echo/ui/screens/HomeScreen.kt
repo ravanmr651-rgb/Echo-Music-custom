@@ -927,7 +927,7 @@ fun HomeScreen(
                         WindowInsets.systemBars.only(WindowInsetsSides.Horizontal),
                       )
                       .padding(horizontal = 12.dp, vertical = 8.dp)
-                      .animateItem(),
+                      ,
                 ) {
                   speedDialItems.take(HomeShortcutCount).chunked(columns).forEach { rowItems ->
                     Row(
@@ -977,14 +977,14 @@ fun HomeScreen(
                         )
                       }
                     } else null,
-                  modifier = Modifier.animateItem(),
+                  modifier = Modifier,
                 )
               }
               item(key = "made_for_you_list") {
                 LazyRow(
                   contentPadding =
                     WindowInsets.systemBars.only(WindowInsetsSides.Horizontal).asPaddingValues(),
-                  modifier = Modifier.animateItem(),
+                  modifier = Modifier,
                 ) {
                   tastePlaylist?.let { playlist ->
                     item(key = "taste_playlist_${playlist.id}") {
@@ -1029,7 +1029,7 @@ fun HomeScreen(
                       while (true) {
                         delay(8000)
                         val size = currentSongs.size
-                        if (size > 1 && !carouselState.isScrollInProgress) {
+                        if (size > 1 && !carouselState.isScrollInProgress && !lazylistState.isScrollInProgress) {
                           val nextIndex = (carouselState.currentPage + 1) % size
                           carouselState.animateScrollToPage(nextIndex)
                         }
@@ -1041,9 +1041,9 @@ fun HomeScreen(
                       pageSize = PageSize.Fixed(heroWidth),
                       pageSpacing = 8.dp,
                       contentPadding = PaddingValues(horizontal = 16.dp),
-                      beyondViewportPageCount = 1, // Keep the next cover ready before it enters view.
+                      beyondViewportPageCount = 0, // Avoid composing extra full-size artwork during vertical feed scroll.
                       key = { page -> songs.getOrNull(page)?.id ?: page },
-                      modifier = Modifier.fillMaxWidth().height(360.dp).animateItem(),
+                      modifier = Modifier.fillMaxWidth().height(360.dp),
                     ) { index ->
                       // Read the pager offset inside graphics/draw lambdas. This keeps
                       // drag frames on the render layer instead of recomposing the song cards.
@@ -1227,7 +1227,7 @@ fun HomeScreen(
                   item(key = "community_playlists_title") {
                     NavigationTitle(
                       title = stringResource(R.string.from_the_community),
-                      modifier = Modifier.animateItem(),
+                      modifier = Modifier,
                     )
                   }
 
@@ -1235,7 +1235,7 @@ fun HomeScreen(
                     LazyRow(
                       contentPadding = PaddingValues(horizontal = 16.dp),
                       horizontalArrangement = Arrangement.spacedBy(16.dp),
-                      modifier = Modifier.animateItem(),
+                      modifier = Modifier,
                     ) {
                       items(playlists.distinctBy { it.playlist.id }, key = { it.playlist.id }) {
                         item ->
@@ -1291,7 +1291,7 @@ fun HomeScreen(
                         }
                       },
                       onClick = { navController.navigate("account") },
-                      modifier = Modifier.animateItem(),
+                      modifier = Modifier,
                     )
                   }
 
@@ -1301,7 +1301,7 @@ fun HomeScreen(
                         WindowInsets.systemBars
                           .only(WindowInsetsSides.Horizontal)
                           .asPaddingValues(),
-                      modifier = Modifier.animateItem(),
+                      modifier = Modifier,
                     ) {
                       items(
                         items = accountPlaylists.distinctBy { it.id },
@@ -1321,7 +1321,7 @@ fun HomeScreen(
                     val forgottenFavoritesTitle = stringResource(R.string.forgotten_favorites)
                     NavigationTitle(
                       title = forgottenFavoritesTitle,
-                      modifier = Modifier.animateItem(),
+                      modifier = Modifier,
                       onPlayAllClick = {
                         playerConnection.playQueue(
                           ListQueue(
@@ -1346,7 +1346,7 @@ fun HomeScreen(
                       flingBehavior =
                         rememberSnapFlingBehavior(forgottenFavoritesSnapLayoutInfoProvider),
                       modifier =
-                        Modifier.fillMaxWidth().height(ListItemHeight * rows).animateItem(),
+                        Modifier.fillMaxWidth().height(ListItemHeight * rows),
                     ) {
                       itemsIndexed(
                         items = forgottenFavorites.distinctBy { it.id },
@@ -1438,7 +1438,7 @@ fun HomeScreen(
                         is Playlist -> {}
                       }
                     },
-                    modifier = Modifier.animateItem(),
+                    modifier = Modifier,
                   )
                 }
 
@@ -1446,7 +1446,7 @@ fun HomeScreen(
                   LazyRow(
                     contentPadding =
                       WindowInsets.systemBars.only(WindowInsetsSides.Horizontal).asPaddingValues(),
-                    modifier = Modifier.animateItem(),
+                    modifier = Modifier,
                   ) {
                     items(recommendation.items.distinctBy { it.id }, key = { it.id }) { item ->
                       ytGridItem(item)
@@ -1526,7 +1526,7 @@ fun HomeScreen(
                           )
                         }
                       } else null,
-                    modifier = Modifier.animateItem(),
+                    modifier = Modifier,
                   )
                 }
 
@@ -1545,7 +1545,7 @@ fun HomeScreen(
                         Modifier.fillMaxWidth()
                           .height(ListItemHeight * rowCount)
                           .padding(bottom = 4.dp)
-                          .animateItem(),
+                          ,
                     ) {
                       itemsIndexed(
                         items = sectionSongs.distinctBy { it.id },
@@ -1613,7 +1613,7 @@ fun HomeScreen(
                         WindowInsets.systemBars
                           .only(WindowInsetsSides.Horizontal)
                           .asPaddingValues(),
-                      modifier = Modifier.animateItem(),
+                      modifier = Modifier,
                     ) {
                       items(rawItems.distinctBy { it.id }, key = { it.id }) { item ->
                         ytGridItem(item)
@@ -1629,7 +1629,7 @@ fun HomeScreen(
                   NavigationTitle(
                     title = stringResource(R.string.mood_and_genres),
                     onClick = { navController.navigate("mood_and_genres") },
-                    modifier = Modifier.animateItem(),
+                    modifier = Modifier,
                   )
                 }
                 item(key = "mood_and_genres_list") {
@@ -1638,7 +1638,7 @@ fun HomeScreen(
                     contentPadding = PaddingValues(6.dp),
                     modifier =
                       Modifier.height((MoodAndGenresButtonHeight + 12.dp) * 2 + 12.dp)
-                        .animateItem(),
+                        ,
                   ) {
                     items(moodAndGenres.distinctBy { it.title }, key = { it.title }) {
                       MoodAndGenresButton(
@@ -1662,7 +1662,7 @@ fun HomeScreen(
           isLoading || homePage?.continuation != null && homePage?.sections?.isNotEmpty() == true
         ) {
           item(key = "loading_shimmer") {
-            ShimmerHost(modifier = Modifier.animateItem()) {
+            ShimmerHost(modifier = Modifier) {
               // 1. Quick Picks Skeleton
               Row(
                 modifier =
