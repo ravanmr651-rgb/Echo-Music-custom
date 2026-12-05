@@ -132,14 +132,14 @@ fun AuraLiveIsland(modifier: Modifier = Modifier) {
 
   val targetWidth =
     when {
-      docked -> 38.dp
+      docked -> 42.dp
       expanded -> 320.dp
       compact -> 126.dp
       else -> 232.dp
     }
   val targetHeight =
     when {
-      docked -> 38.dp
+      docked -> 42.dp
       expanded -> 166.dp
       compact -> 44.dp
       else -> 56.dp
@@ -286,73 +286,92 @@ fun AuraLiveIsland(modifier: Modifier = Modifier) {
           ) { mode ->
             when (mode) {
               3 -> {
-                // Small camera-side orb: one low-cost rotating glass ring around the artwork.
-                val dockTransition = rememberInfiniteTransition(label = "auraIslandDockRing")
-                val dockRotation by
+                // Camera-side orb: use a single render-layer animation value for
+                // convincing X/Y parallax without recomposing the whole island every frame.
+                val dockTransition = rememberInfiniteTransition(label = "auraIslandDockOrb")
+                val dockPhase =
                   dockTransition.animateFloat(
-                    initialValue = -18f,
-                    targetValue = 18f,
+                    initialValue = 0f,
+                    targetValue = 1f,
                     animationSpec =
                       infiniteRepeatable(
-                        tween(if (lowEndPerformance) 3_200 else 2_450),
+                        tween(if (lowEndPerformance) 3_800 else 3_000),
                         repeatMode = RepeatMode.Reverse,
                       ),
-                    label = "dockRingRotation",
+                    label = "dockOrbPhase",
                   )
-                val dockTilt by
-                  dockTransition.animateFloat(
-                    initialValue = -7f,
-                    targetValue = 7f,
-                    animationSpec =
-                      infiniteRepeatable(
-                        tween(if (lowEndPerformance) 3_600 else 2_800),
-                        repeatMode = RepeatMode.Reverse,
-                      ),
-                    label = "dockRingTilt",
-                  )
-                val dockPulse by
-                  dockTransition.animateFloat(
-                    initialValue = 0.96f,
-                    targetValue = 1.04f,
-                    animationSpec =
-                      infiniteRepeatable(
-                        tween(if (lowEndPerformance) 2_800 else 2_100),
-                        repeatMode = RepeatMode.Reverse,
-                      ),
-                    label = "dockRingPulse",
+                val rimBrush =
+                  Brush.sweepGradient(
+                    listOf(
+                      Color.White.copy(alpha = 0.98f),
+                      scheme.primary.copy(alpha = 0.98f),
+                      scheme.tertiary.copy(alpha = 0.48f),
+                      Color.White.copy(alpha = 0.82f),
+                      scheme.primary.copy(alpha = 0.70f),
+                    ),
                   )
                 Box(
                   modifier =
                     Modifier.fillMaxSize()
                       .padding(1.dp)
                       .graphicsLayer {
-                        rotationZ = if (lowEndPerformance) 0f else dockRotation
-                        rotationX = if (lowEndPerformance) 0f else dockTilt
-                        rotationY = if (lowEndPerformance) 0f else -dockTilt * 0.72f
-                        scaleX = if (lowEndPerformance) 1f else dockPulse
-                        scaleY = if (lowEndPerformance) 1f else dockPulse
-                        cameraDistance = 22.dp.toPx()
+                        val phase = dockPhase.value * 6.2831855f
+                        val depth = if (lowEndPerformance) 13f else 25f
+                        rotationY = kotlin.math.sin(phase) * depth
+                        rotationX = kotlin.math.cos(phase) * (if (lowEndPerformance) 8f else 16f)
+                        rotationZ = kotlin.math.sin(phase * 0.5f) * (if (lowEndPerformance) 2f else 5f)
+                        val pulse = 0.985f + kotlin.math.cos(phase) * 0.018f
+                        scaleX = pulse
+                        scaleY = pulse
+                        cameraDistance = 14.dp.toPx()
                       }
-                      .border(
-                        2.dp,
-                        Brush.sweepGradient(
+                      .clip(CircleShape)
+                      .background(
+                        Brush.radialGradient(
                           listOf(
-                            Color.White.copy(alpha = 0.98f),
-                            scheme.primary.copy(alpha = 0.98f),
-                            scheme.tertiary.copy(alpha = 0.34f),
-                            Color.White.copy(alpha = 0.88f),
+                            Color.White.copy(alpha = 0.34f),
+                            scheme.primary.copy(alpha = 0.24f),
+                            Color(0xFF171923),
+                            Color(0xFF05060A),
                           ),
                         ),
-                        CircleShape,
                       )
+                      .border(2.dp, rimBrush, CircleShape)
                       .padding(2.dp)
-                      .border(0.7.dp, Color.White.copy(alpha = 0.34f), CircleShape),
+                      .border(0.8.dp, Color.White.copy(alpha = 0.48f), CircleShape)
+                      .padding(2.dp),
                   contentAlignment = Alignment.Center,
                 ) {
                   IslandArtwork(
                     url = mediaMetadata?.thumbnailUrl,
-                    size = 24.dp,
+                    size = 28.dp,
                     cornerRadius = 50.dp,
+                  )
+                  // A fixed specular glint and lower shade make the orb read as a
+                  // curved glass lens, even on Android 12 devices without lens shaders.
+                  Box(
+                    modifier =
+                      Modifier.align(Alignment.TopStart)
+                        .padding(start = 6.dp, top = 5.dp)
+                        .size(8.dp)
+                        .background(
+                          Brush.radialGradient(
+                            listOf(Color.White.copy(alpha = 0.96f), Color.White.copy(alpha = 0.08f)),
+                          ),
+                          CircleShape,
+                        ),
+                  )
+                  Box(
+                    modifier =
+                      Modifier.align(Alignment.BottomEnd)
+                        .padding(end = 5.dp, bottom = 5.dp)
+                        .size(8.dp)
+                        .background(
+                          Brush.radialGradient(
+                            listOf(Color.Black.copy(alpha = 0.58f), Color.Transparent),
+                          ),
+                          CircleShape,
+                        ),
                   )
                 }
               }
