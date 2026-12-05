@@ -1245,6 +1245,18 @@ class MainActivity : ComponentActivity() {
           rememberPreference(LiquidGlassMiniPlayerEnabledKey, defaultValue = true)
         val (liquidGlassNavBarEnabled) =
           rememberPreference(LiquidGlassNavBarEnabledKey, defaultValue = true)
+        val (miniPlayerBackgroundStyle) =
+          rememberEnumPreference(
+            MiniPlayerBackgroundStyleKey,
+            defaultValue = PlayerBackgroundStyle.DEFAULT,
+          )
+
+        // Recording the full navigation content for a backdrop is expensive during scrolling.
+        // Only attach it while a visible mini-player or navigation surface can actually use glass.
+        val shouldCaptureGlassBackdrop =
+          (liquidGlassGlobalEnabled &&
+            (liquidGlassMiniPlayerEnabled || liquidGlassNavBarEnabled)) ||
+            miniPlayerBackgroundStyle == PlayerBackgroundStyle.LIQUID_GLASS
 
         val glassEffectConfig =
           remember(
@@ -1855,8 +1867,10 @@ class MainActivity : ComponentActivity() {
                       } + fadeOut(tween(400, easing = EmphasizedEasing))
                   },
                   modifier =
-                    Modifier.layerBackdrop(appBackdrop)
-                      .nestedScroll(topAppBarScrollBehavior.nestedScrollConnection),
+                    Modifier.then(
+                      if (shouldCaptureGlassBackdrop) Modifier.layerBackdrop(appBackdrop)
+                      else Modifier,
+                    ),
                 ) {
                   navigationBuilder(
                     navController = navController,
