@@ -841,6 +841,7 @@ fun HomeScreen(
         if (isPodcastPage) podcastsViewModel.loadNewEpisodes()
       }
 
+      // This continuously paginated feed avoids item-placement animations to protect fling performance.
       LazyColumn(
         state = lazylistState,
         modifier = Modifier.hapticScrollEdge(lazylistState),
