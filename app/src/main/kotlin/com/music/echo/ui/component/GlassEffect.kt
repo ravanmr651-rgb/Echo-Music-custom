@@ -9,6 +9,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.isSpecified
 import androidx.compose.ui.graphics.luminance
@@ -83,7 +85,7 @@ internal const val PLAYER_BLUR_MULTIPLIER = 4f
 internal const val MIN_GLASS_RESOLUTION_SCALE = 0.33f
 
 /** Blur radius (dp) at or above which the minimum resolution scale is safe to use. */
-internal const val FULL_QUALITY_BLUR_DP = 8f
+internal const val FULL_QUALITY_BLUR_DP = 6f
 
 /**
  * Resolution fraction at which a glass surface records and processes its backdrop. Blur masks the
@@ -191,6 +193,37 @@ fun Modifier.liquidGlass(
         drawRect(
           color = surfaceTintColor.copy(alpha = config.surfaceOpacity),
           size = size,
+        )
+      }
+      if (applyEdgeEffects) {
+        // Keep the glass legible on Android 12 too, where hardware lens refraction
+        // is unavailable: a restrained specular wash adds a physical glass edge
+        // without another blur pass or an animated shader.
+        drawRect(
+          brush =
+            Brush.verticalGradient(
+              colors =
+                listOf(
+                  Color.White.copy(alpha = 0.19f),
+                  Color.White.copy(alpha = 0.045f),
+                  Color.Transparent,
+                  Color.Black.copy(alpha = 0.12f),
+                ),
+            ),
+          size = size,
+        )
+        val highlightY = 0.8.dp.toPx()
+        drawLine(
+          color = Color.White.copy(alpha = 0.34f),
+          start = Offset(size.width * 0.12f, highlightY),
+          end = Offset(size.width * 0.88f, highlightY),
+          strokeWidth = 0.8.dp.toPx(),
+        )
+        drawLine(
+          color = Color.White.copy(alpha = 0.09f),
+          start = Offset(size.width * 0.20f, size.height - highlightY),
+          end = Offset(size.width * 0.80f, size.height - highlightY),
+          strokeWidth = 0.6.dp.toPx(),
         )
       }
     },
