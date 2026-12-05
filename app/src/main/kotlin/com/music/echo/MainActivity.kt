@@ -87,6 +87,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -1297,8 +1298,14 @@ class MainActivity : ComponentActivity() {
           }
 
         val appBackdrop = rememberLayerBackdrop {
+          // Glass surfaces live at the bottom of the app. Recording only this strip
+          // avoids re-rasterizing the entire scrolling screen while preserving the
+          // artwork/content directly behind the mini-player and navigation bar.
           drawRect(baseBg)
-          drawContent()
+          val captureTop = (size.height - 184.dp.toPx()).coerceAtLeast(0f)
+          clipRect(left = 0f, top = captureTop, right = size.width, bottom = size.height) {
+            drawContent()
+          }
         }
 
         val ringtoneViewModel: RingtoneViewModel = viewModel()
