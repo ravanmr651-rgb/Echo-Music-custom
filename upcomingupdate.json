@@ -6,7 +6,16 @@
     "Music Flow: optional full-screen vertical swipe discovery (Home shortcut) that plays personalized songs through the existing player, with like/playlist/share/lyrics actions, Not interested / Less like this feedback, Restore previous queue, offline downloaded-song fallback and settings under Settings → Music Flow",
     "Android Auto: optional autoplay of the restored queue on automotive connect (Settings → Player, default off) and Home browse node with YouTube Home sections, suggested and recent content alongside local library",
     "Library UI: separate the Library overview into swipeable In App Library and Spotify underlined source tabs with separate sort controls, circular horizontal playlist preview, adaptive grid and inline track search for Spotify playlists, and animated refresh sync status messages (#808)",
-    "Home: simpler layout ordered like YouTube Music: filters first with Surprise me, shortcuts, YouTube Music's top sections, then personal ones; lighter section titles and song rows; community playlists off by default and the featured carousel switchable in Content settings"
+    "Home: simpler layout ordered like YouTube Music: filters first with Surprise me, shortcuts, YouTube Music's top sections, then personal ones; lighter section titles and song rows; community playlists off by default and the featured carousel switchable in Content settings",
+    "AURA Player Experience controls: independent Settings switches for 3D artwork motion and the live audio visualizer, plus a Reduce Motion option; motion effects only run while playback is active and are suppressed by Data Saver",
+    "AURA AI DJ mood shortcuts: one-tap Chill, Focus, Workout, Road Trip, Late Night and Feel Good prompts with a Settings toggle to show or hide them; prompts remain editable and use the existing configured AI provider.",
+    "AURA Wrapped playback preference: Settings toggle to enable or disable auto-playing the top track; exiting Wrapped only pauses playback that Wrapped started and only if that same track is still active.",
+    "AURA Immersive Player: cinematic perspective-fold animation follows left/right mini-player swipes in both player layouts; independently configurable and suppressed by Reduce Motion and Data Saver",
+    "AURA Home wordmark: subtle animated 3D tilt, lift and glow with an independent Appearance setting; no infinite animation when disabled, Reduce Motion is active or Data Saver is enabled",
+    "AURA Pro Equalizer: optional output-device EQ profiles record the connected Bluetooth, USB or wired audio route and can automatically apply a matching saved profile when that route reconnects",
+    "AURA Smart Queue: existing persistent queue, auto-load-more, similar-content continuation, shuffle persistence, duplicate prevention and skip-on-error controls are grouped under AURA branding",
+    "AURA Wrapped: yearly recap adds average daily listening minutes and generated playlists now respect the selected This Year, Last Year or All Time range",
+    "AURA branding refresh: user-facing connection, extractor, AI and equalizer labels use AURA naming; internal package names and resource identifiers remain stable"
   ],
   "bug_fixes": [
     "Queue: fix snackbar saying a song was removed from the playlist when swiping it out of the playback queue (#866)",

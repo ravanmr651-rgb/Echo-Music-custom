@@ -395,3 +395,32 @@ Spotify authentication is adapted from Vivi Music (`com.music.spotify`):
 - **WebView Login:** Rendered full-screen via `SpotifyLoginScreen.kt` (route `settings/spotify_login`). Uses an Android mobile Chrome User-Agent (`Linux; Android 14; SM-S921U...`) to avoid Google OAuth `disallowed_useragent` blocks and bot challenges. Navigation allows normal redirects (`return false`), extracting `sp_dc` and `sp_key` cookies directly from `CookieManager.getCookie("https://open.spotify.com")` on navigation events.
 - **Token Acquisition & Nuance Fallback:** `SpotifyAuth.kt` generates TOTP tokens using a hardcoded `DEFAULT_NUANCE` (v=61) and in-memory `cachedNuance`, avoiding blocking calls to GitHub during normal authentication. When an anonymous token is received, it executes a single retry with `forceRefreshNuance = true` via the GitHub Gist API. Server time offset is cached (`serverTimeOffsetSec`) with fallback to local epoch time (`System.currentTimeMillis() / 1000`).
 - **Session Management:** `SpotifySessionManager.kt` and `SpotifyImportRepository.kt` manage token caching, 60s expiration grace periods, and distinguish 401 unauthenticated errors (clears session and prompts re-login) from network failures (preserves cached session). All legacy DataStore keys (`SpotifySpDcKey`, `SpotifyAccessTokenKey`, etc.) are preserved.
+
+
+## AURA Music v1.5.0 — Player Experience Controls
+
+The `feature/aura-v1.5-nebula` branch develops AURA Music v1.5.0 separately from `main`.
+
+- Persistent visual preferences live in `core/src/main/kotlin/echo/music/iad1tya/constants/PreferenceKeys.kt`: `Aura3DArtworkEnabledKey`, `AuraAudioVisualizerEnabledKey`, and `ReduceMotionKey`.
+- Controls are exposed in Appearance → Player using the existing grouped settings list and `rememberPreference`.
+- In `ui/player/Player.kt`, 3D artwork tilt is only composed during active playback when enabled and not in Data Saver / Reduce Motion mode.
+- The live audio visualizer is only composed when enabled, playing a non-episode item, and not in Data Saver / Reduce Motion mode. Conditional composition is intentional so its effects/resources can be disposed when disabled.
+- Canvas artwork is disabled for Data Saver and Reduce Motion.
+- New optional player features must have independent persisted user controls when they add continuous animation, consume extra resources, request permissions, or change user-facing behavior.
+- Performance rule: never run infinite visual animations while paused or when their surface is not composed; keep expensive work off the main thread and cancel stale work on track changes.
+
+
+- **AURA AI DJ:** `CreateAiPlaylistDialog` reuses the existing AI playlist generator and adds optional preset mood prompts. `AiDjMoodShortcutsKey` is stored in DataStore and controlled in AI Settings; selecting a mood fills/extends the editable prompt. Do not call a third-party API from the UI; preserve the existing configured-provider path and local taste fallback.
+
+
+- **AURA Wrapped playback:** `WrappedAutoPlayTopSongKey` is a DataStore-backed Settings option. Wrapped only auto-starts its top track when enabled; on exit, pause only playback that Wrapped itself started and only if the same top track is still active, so unrelated/user-switched playback is not stopped.
+
+## AURA NEBULA — Advanced UX and device-aware audio
+
+- Both mini-player implementations (new floating and legacy) use the same swipe-driven perspective fold. The transform is bounded to the current drag offset; Reduce Motion and Data Saver suppress it. Keep gesture recognition and skip thresholds unchanged.
+- The Home AURA wordmark uses a small 3D tilt/lift/glow only when its persisted preference is on. Do not keep an infinite transition composed when motion is disabled, Reduce Motion is active or Data Saver is active.
+- AURA Pro Equalizer can optionally associate a saved custom profile with the connected output name. The output route is watched through AudioDeviceCallback; profile matching is opt-in and limited to saved profiles with an exact matching device label. Do not auto-apply imported/global profiles to unrelated outputs.
+- AURA Smart Queue reuses the existing persistent queue, auto-load-more, similar-content, duplicate prevention, persistent shuffle and error-skip controls; preserve playback position and manual ordering.
+- Home-screen widgets already include Classic, Modern, Stream, Compact, Showcase, Pill, Vinyl, Aurora Studio, Vintage, Adaptive/Queue, playlist and recognizer layouts. Reuse existing receivers/managers and keep artwork/metadata updates on the existing widget worker path.
+- Android Auto uses MediaLibrarySessionCallback browse/search/voice-search, custom queue actions and an opt-in restored-queue resume setting. Keep auto-resume off by default and never start playback on reconnect without explicit opt-in.
+- Wrapped year-based recaps now include average daily listening minutes. Playlist creation must query the same date range selected in Wrapped (This Year, Last Year or All Time).

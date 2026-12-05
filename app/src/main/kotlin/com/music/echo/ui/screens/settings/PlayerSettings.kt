@@ -39,6 +39,8 @@ import echo.music.iad1tya.constants.AudioQuality
 import echo.music.iad1tya.constants.AudioQualityKey
 import echo.music.iad1tya.constants.AutoDownloadOnLikeKey
 import echo.music.iad1tya.constants.AutoLoadMoreKey
+import echo.music.iad1tya.constants.AuraSmartQueueEnabledKey
+import echo.music.iad1tya.constants.AuraLiveIslandEnabledKey
 import echo.music.iad1tya.constants.AutoSkipNextOnErrorKey
 import echo.music.iad1tya.constants.AutomixCrossfadeKey
 import echo.music.iad1tya.constants.AutomixDebugOverlayKey
@@ -168,6 +170,10 @@ fun PlayerSettings(
 
   val (autoLoadMore, onAutoLoadMoreChange) =
     rememberPreference(AutoLoadMoreKey, defaultValue = true)
+  val (auraSmartQueueEnabled, onAuraSmartQueueEnabledChange) =
+    rememberPreference(AuraSmartQueueEnabledKey, defaultValue = true)
+  val (auraLiveIslandEnabled, onAuraLiveIslandEnabledChange) =
+    rememberPreference(AuraLiveIslandEnabledKey, defaultValue = true)
   val (disableLoadMoreWhenRepeatAll, onDisableLoadMoreWhenRepeatAllChange) =
     rememberPreference(DisableLoadMoreWhenRepeatAllKey, defaultValue = false)
   val (autoDownloadOnLike, onAutoDownloadOnLikeChange) =
@@ -1068,9 +1074,9 @@ fun PlayerSettings(
           )
           add(
             Material3SettingsItem(
-              isHighlighted = (highlightKey == stringResource(R.string.echo_equalizer)),
+              isHighlighted = (highlightKey == stringResource(R.string.aura_pro_equalizer)),
               icon = painterResource(R.drawable.echoequlizer),
-              title = { Text(stringResource(R.string.echo_equalizer)) },
+              title = { Text(stringResource(R.string.aura_pro_equalizer)) },
               description = { Text(stringResource(R.string.echo_equalizer_desc)) },
               onClick = { navController.navigate("settings/equalizer") },
             ),
@@ -1082,9 +1088,62 @@ fun PlayerSettings(
 
     Material3SettingsGroup(
       scrollState = scrollState,
-      title = stringResource(R.string.queue),
+      title = stringResource(R.string.aura_live_island),
       items =
         listOf(
+          Material3SettingsItem(
+            isHighlighted = (highlightKey == stringResource(R.string.aura_live_island_enabled)),
+            icon = painterResource(R.drawable.music_note),
+            title = { Text(stringResource(R.string.aura_live_island_enabled)) },
+            description = { Text(stringResource(R.string.aura_live_island_enabled_desc)) },
+            trailingContent = {
+              Switch(
+                checked = auraLiveIslandEnabled,
+                onCheckedChange = onAuraLiveIslandEnabledChange,
+                thumbContent = {
+                  Icon(
+                    painter =
+                      painterResource(
+                        if (auraLiveIslandEnabled) R.drawable.check else R.drawable.close,
+                      ),
+                    contentDescription = null,
+                    modifier = Modifier.size(SwitchDefaults.IconSize),
+                  )
+                },
+              )
+            },
+            onClick = { onAuraLiveIslandEnabledChange(!auraLiveIslandEnabled) },
+          ),
+        ),
+    )
+
+    Spacer(modifier = Modifier.height(16.dp))
+
+    Material3SettingsGroup(
+      scrollState = scrollState,
+      title = stringResource(R.string.aura_smart_queue),
+      items =
+        listOf(
+          Material3SettingsItem(
+            isHighlighted = (highlightKey == stringResource(R.string.aura_smart_queue_enabled)),
+            icon = painterResource(R.drawable.similar),
+            title = { Text(stringResource(R.string.aura_smart_queue_enabled)) },
+            description = { Text(stringResource(R.string.aura_smart_queue_enabled_desc)) },
+            trailingContent = {
+              Switch(
+                checked = auraSmartQueueEnabled,
+                onCheckedChange = onAuraSmartQueueEnabledChange,
+                thumbContent = {
+                  Icon(
+                    painter = painterResource(if (auraSmartQueueEnabled) R.drawable.check else R.drawable.close),
+                    contentDescription = null,
+                    modifier = Modifier.size(SwitchDefaults.IconSize),
+                  )
+                },
+              )
+            },
+            onClick = { onAuraSmartQueueEnabledChange(!auraSmartQueueEnabled) },
+          ),
           Material3SettingsItem(
             isHighlighted = (highlightKey == stringResource(R.string.persistent_queue)),
             icon = painterResource(R.drawable.queue_music),

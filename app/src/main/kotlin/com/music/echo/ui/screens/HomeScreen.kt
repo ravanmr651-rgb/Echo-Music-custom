@@ -4,6 +4,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.focusable
@@ -39,6 +40,9 @@ import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.PageSize
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
@@ -51,8 +55,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
-import androidx.compose.material3.carousel.HorizontalCenteredHeroCarousel
-import androidx.compose.material3.carousel.rememberCarouselState
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
@@ -72,8 +74,12 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
@@ -106,6 +112,10 @@ import echo.music.iad1tya.LocalPlayerAwareWindowInsets
 import echo.music.iad1tya.LocalPlayerConnection
 import echo.music.iad1tya.R
 import echo.music.iad1tya.constants.GridItemSize
+import echo.music.iad1tya.constants.AuraCarouselAnimationKey
+import echo.music.iad1tya.constants.AuraLowEndModeKey
+import echo.music.iad1tya.constants.DataSaverEnabledKey
+import echo.music.iad1tya.constants.ReduceMotionKey
 import echo.music.iad1tya.constants.GridItemsSizeKey
 import echo.music.iad1tya.constants.GridThumbnailHeight
 import echo.music.iad1tya.constants.InnerTubeCookieKey
@@ -831,6 +841,7 @@ fun HomeScreen(
         if (isPodcastPage) podcastsViewModel.loadNewEpisodes()
       }
 
+      // This continuously paginated feed avoids item-placement animations to protect fling performance.
       LazyColumn(
         state = lazylistState,
         modifier = Modifier.hapticScrollEdge(lazylistState),
@@ -917,7 +928,7 @@ fun HomeScreen(
                         WindowInsets.systemBars.only(WindowInsetsSides.Horizontal),
                       )
                       .padding(horizontal = 12.dp, vertical = 8.dp)
-                      .animateItem(),
+                      ,
                 ) {
                   speedDialItems.take(HomeShortcutCount).chunked(columns).forEach { rowItems ->
                     Row(
@@ -967,14 +978,14 @@ fun HomeScreen(
                         )
                       }
                     } else null,
-                  modifier = Modifier.animateItem(),
+                  modifier = Modifier,
                 )
               }
               item(key = "made_for_you_list") {
                 LazyRow(
                   contentPadding =
                     WindowInsets.systemBars.only(WindowInsetsSides.Horizontal).asPaddingValues(),
-                  modifier = Modifier.animateItem(),
+                  modifier = Modifier,
                 ) {
                   tastePlaylist?.let { playlist ->
                     item(key = "taste_playlist_${playlist.id}") {
@@ -1000,31 +1011,98 @@ fun HomeScreen(
                     val heroWidth = configuration.screenWidthDp.dp - 32.dp
 
                     val currentSongs by rememberUpdatedState(songs)
-                    val carouselState = rememberCarouselState { currentSongs.size }
+                    val carouselState =
+                      rememberPagerState(initialPage = 0, pageCount = { currentSongs.size })
                     val songIds = remember(songs) { songs.map { it.id } }
-                    LaunchedEffect(carouselState, songIds) {
-                      if (carouselState.currentItem >= currentSongs.size) {
-                        carouselState.scrollToItem(0)
+                    val carouselAnimation by rememberPreference(AuraCarouselAnimationKey, true)
+                    val lowEndPerformance by rememberPreference(AuraLowEndModeKey, false)
+                    val reduceMotion by rememberPreference(ReduceMotionKey, false)
+                    val dataSaverEnabled by rememberPreference(DataSaverEnabledKey, false)
+                    val foldSwipeEnabled = carouselAnimation && !reduceMotion && !dataSaverEnabled
+
+                    LaunchedEffect(carouselState, songIds, reduceMotion, dataSaverEnabled) {
+                      // Respect accessibility and Data Saver without coupling carousel paging
+                      // to the optional 3D fold treatment.
+                      if (reduceMotion || dataSaverEnabled) return@LaunchedEffect
+                      if (carouselState.currentPage >= currentSongs.size) {
+                        carouselState.scrollToPage(0)
                       }
                       while (true) {
-                        delay(5000)
+                        delay(8000)
                         val size = currentSongs.size
-                        if (size > 1 && !carouselState.isScrollInProgress) {
-                          val nextIndex = (carouselState.currentItem + 1) % size
-                          carouselState.animateScrollToItem(nextIndex)
+                        if (size > 1 && !carouselState.isScrollInProgress && !lazylistState.isScrollInProgress) {
+                          val nextIndex = (carouselState.currentPage + 1) % size
+                          carouselState.animateScrollToPage(nextIndex)
                         }
                       }
                     }
 
-                    HorizontalCenteredHeroCarousel(
+                    HorizontalPager(
                       state = carouselState,
-                      maxItemWidth = heroWidth,
-                      itemSpacing = 8.dp,
+                      pageSize = PageSize.Fixed(heroWidth),
+                      pageSpacing = 8.dp,
                       contentPadding = PaddingValues(horizontal = 16.dp),
-                      modifier = Modifier.fillMaxWidth().height(360.dp).animateItem(),
+                      beyondViewportPageCount = 0, // Avoid composing extra full-size artwork during vertical feed scroll.
+                      key = { page -> songs.getOrNull(page)?.id ?: page },
+                      modifier = Modifier.fillMaxWidth().height(360.dp),
                     ) { index ->
+                      // Read the pager offset inside graphics/draw lambdas. This keeps
+                      // drag frames on the render layer instead of recomposing the song cards.
+                      val foldModifier =
+                        if (foldSwipeEnabled) {
+                          Modifier
+                            .graphicsLayer {
+                              val pageOffset =
+                                ((carouselState.currentPage - index) +
+                                  carouselState.currentPageOffsetFraction).coerceIn(-1.25f, 1.25f)
+                              val distance = kotlin.math.abs(pageOffset).coerceIn(0f, 1f)
+                              val focus = 1f - distance
+                              // Soft 3D cover-flow: keep the focused card lifted, while neighbours
+                              // tilt and recede without the harsh hinge fold of the previous build.
+                              rotationY = -pageOffset * (if (lowEndPerformance) 7f else 16f)
+                              rotationX = if (lowEndPerformance) 0f else distance * 1.8f
+                              rotationZ = if (lowEndPerformance) -pageOffset * 0.12f else -pageOffset * 0.35f
+                              scaleX = 1f - distance * (if (lowEndPerformance) 0.025f else 0.065f)
+                              scaleY = 1f - distance * (if (lowEndPerformance) 0.020f else 0.045f)
+                              translationX = -pageOffset * (if (lowEndPerformance) 2.dp.toPx() else 4.dp.toPx())
+                              translationY = distance * (if (lowEndPerformance) 4.dp.toPx() else 8.dp.toPx()) -
+                                focus * (if (lowEndPerformance) 1.dp.toPx() else 3.dp.toPx())
+                              cameraDistance = if (lowEndPerformance) 48f * density else 24f * density
+                              // Keep elevation stable while dragging: animated shadow rasters
+                              // can be expensive on mid-range GPUs.
+                              shadowElevation = if (lowEndPerformance) 2.dp.toPx() else 7.dp.toPx()
+                              transformOrigin =
+                                TransformOrigin(if (pageOffset < 0f) 0f else 1f, 0.5f)
+                              alpha = 1f - distance * (if (lowEndPerformance) 0.07f else 0.16f)
+                            }
+                            .then(
+                              if (lowEndPerformance) {
+                                Modifier
+                              } else {
+                                Modifier.drawWithContent {
+                                  drawContent()
+                                  val pageOffset =
+                                    ((carouselState.currentPage - index) +
+                                      carouselState.currentPageOffsetFraction).coerceIn(-1.5f, 1.5f)
+                                  val distance = kotlin.math.abs(pageOffset).coerceIn(0f, 1f)
+                                  if (distance > 0.025f) {
+                                    val edgeX = if (pageOffset < 0f) 0f else size.width
+                                    drawRect(Color.Black.copy(alpha = distance * 0.055f))
+                                    drawLine(
+                                      color = Color.White.copy(alpha = distance * 0.28f),
+                                      start = Offset(edgeX, 0f),
+                                      end = Offset(edgeX, size.height),
+                                      strokeWidth = 1.5.dp.toPx(),
+                                    )
+                                  }
+                                }
+                              },
+                            )
+                        } else {
+                          Modifier
+                        }
                       val originalSong =
-                        songs.getOrNull(index) ?: return@HorizontalCenteredHeroCarousel
+                        songs.getOrNull(index) ?: return@HorizontalPager
                       val localSong by database.song(originalSong.id).collectAsState(initial = null)
                       val song = localSong?.toMediaMetadata() ?: originalSong.toMediaMetadata()
                       val isActive = song.id == mediaMetadata?.id
@@ -1032,8 +1110,9 @@ fun HomeScreen(
                       Box(
                         modifier =
                           Modifier.fillMaxSize()
-                            .maskClip(MaterialTheme.shapes.extraLarge)
-                            .maskBorder(
+                            .then(foldModifier)
+                            .clip(MaterialTheme.shapes.extraLarge)
+                            .border(
                               BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                               MaterialTheme.shapes.extraLarge,
                             )
@@ -1149,7 +1228,7 @@ fun HomeScreen(
                   item(key = "community_playlists_title") {
                     NavigationTitle(
                       title = stringResource(R.string.from_the_community),
-                      modifier = Modifier.animateItem(),
+                      modifier = Modifier,
                     )
                   }
 
@@ -1157,7 +1236,7 @@ fun HomeScreen(
                     LazyRow(
                       contentPadding = PaddingValues(horizontal = 16.dp),
                       horizontalArrangement = Arrangement.spacedBy(16.dp),
-                      modifier = Modifier.animateItem(),
+                      modifier = Modifier,
                     ) {
                       items(playlists.distinctBy { it.playlist.id }, key = { it.playlist.id }) {
                         item ->
@@ -1213,7 +1292,7 @@ fun HomeScreen(
                         }
                       },
                       onClick = { navController.navigate("account") },
-                      modifier = Modifier.animateItem(),
+                      modifier = Modifier,
                     )
                   }
 
@@ -1223,7 +1302,7 @@ fun HomeScreen(
                         WindowInsets.systemBars
                           .only(WindowInsetsSides.Horizontal)
                           .asPaddingValues(),
-                      modifier = Modifier.animateItem(),
+                      modifier = Modifier,
                     ) {
                       items(
                         items = accountPlaylists.distinctBy { it.id },
@@ -1243,7 +1322,7 @@ fun HomeScreen(
                     val forgottenFavoritesTitle = stringResource(R.string.forgotten_favorites)
                     NavigationTitle(
                       title = forgottenFavoritesTitle,
-                      modifier = Modifier.animateItem(),
+                      modifier = Modifier,
                       onPlayAllClick = {
                         playerConnection.playQueue(
                           ListQueue(
@@ -1268,7 +1347,7 @@ fun HomeScreen(
                       flingBehavior =
                         rememberSnapFlingBehavior(forgottenFavoritesSnapLayoutInfoProvider),
                       modifier =
-                        Modifier.fillMaxWidth().height(ListItemHeight * rows).animateItem(),
+                        Modifier.fillMaxWidth().height(ListItemHeight * rows),
                     ) {
                       itemsIndexed(
                         items = forgottenFavorites.distinctBy { it.id },
@@ -1360,7 +1439,7 @@ fun HomeScreen(
                         is Playlist -> {}
                       }
                     },
-                    modifier = Modifier.animateItem(),
+                    modifier = Modifier,
                   )
                 }
 
@@ -1368,7 +1447,7 @@ fun HomeScreen(
                   LazyRow(
                     contentPadding =
                       WindowInsets.systemBars.only(WindowInsetsSides.Horizontal).asPaddingValues(),
-                    modifier = Modifier.animateItem(),
+                    modifier = Modifier,
                   ) {
                     items(recommendation.items.distinctBy { it.id }, key = { it.id }) { item ->
                       ytGridItem(item)
@@ -1448,7 +1527,7 @@ fun HomeScreen(
                           )
                         }
                       } else null,
-                    modifier = Modifier.animateItem(),
+                    modifier = Modifier,
                   )
                 }
 
@@ -1467,7 +1546,7 @@ fun HomeScreen(
                         Modifier.fillMaxWidth()
                           .height(ListItemHeight * rowCount)
                           .padding(bottom = 4.dp)
-                          .animateItem(),
+                          ,
                     ) {
                       itemsIndexed(
                         items = sectionSongs.distinctBy { it.id },
@@ -1535,7 +1614,7 @@ fun HomeScreen(
                         WindowInsets.systemBars
                           .only(WindowInsetsSides.Horizontal)
                           .asPaddingValues(),
-                      modifier = Modifier.animateItem(),
+                      modifier = Modifier,
                     ) {
                       items(rawItems.distinctBy { it.id }, key = { it.id }) { item ->
                         ytGridItem(item)
@@ -1551,7 +1630,7 @@ fun HomeScreen(
                   NavigationTitle(
                     title = stringResource(R.string.mood_and_genres),
                     onClick = { navController.navigate("mood_and_genres") },
-                    modifier = Modifier.animateItem(),
+                    modifier = Modifier,
                   )
                 }
                 item(key = "mood_and_genres_list") {
@@ -1560,7 +1639,7 @@ fun HomeScreen(
                     contentPadding = PaddingValues(6.dp),
                     modifier =
                       Modifier.height((MoodAndGenresButtonHeight + 12.dp) * 2 + 12.dp)
-                        .animateItem(),
+                        ,
                   ) {
                     items(moodAndGenres.distinctBy { it.title }, key = { it.title }) {
                       MoodAndGenresButton(
@@ -1584,7 +1663,7 @@ fun HomeScreen(
           isLoading || homePage?.continuation != null && homePage?.sections?.isNotEmpty() == true
         ) {
           item(key = "loading_shimmer") {
-            ShimmerHost(modifier = Modifier.animateItem()) {
+            ShimmerHost(modifier = Modifier) {
               // 1. Quick Picks Skeleton
               Row(
                 modifier =

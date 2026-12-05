@@ -208,6 +208,7 @@ import echo.music.iad1tya.ui.component.floatingtabbar.rememberFloatingTabBarScro
 import echo.music.iad1tya.ui.component.shimmer.getShimmerTheme
 import echo.music.iad1tya.ui.menu.YouTubeSongMenu
 import echo.music.iad1tya.ui.player.BottomSheetPlayer
+import echo.music.iad1tya.ui.player.AuraLiveIsland
 import echo.music.iad1tya.ui.screens.Screens
 import echo.music.iad1tya.ui.screens.SettingDialoge
 import echo.music.iad1tya.ui.screens.WelcomeDialog
@@ -223,6 +224,7 @@ import echo.music.iad1tya.ui.utils.appBarScrollBehavior
 import echo.music.iad1tya.ui.utils.resetHeightOffset
 import echo.music.iad1tya.utils.SyncUtils
 import echo.music.iad1tya.utils.dataStore
+import echo.music.iad1tya.ui.component.AuraHomeBrandTitle
 import echo.music.iad1tya.utils.get
 import echo.music.iad1tya.utils.onlinePlaylistRoute
 import echo.music.iad1tya.utils.rememberEnumPreference
@@ -671,7 +673,20 @@ class MainActivity : ComponentActivity() {
       if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
         val layoutParams = window.attributes
         if (enableHighRefreshRate) {
-          layoutParams.preferredDisplayModeId = 0
+          val display = window.windowManager.defaultDisplay
+          val currentMode = display.mode
+          val sameResolutionModes =
+            display.supportedModes.filter {
+              it.physicalWidth == currentMode.physicalWidth &&
+                it.physicalHeight == currentMode.physicalHeight
+            }
+          val highRefreshMode =
+            sameResolutionModes
+              .filter { it.refreshRate <= 120.5f }
+              .maxByOrNull { it.refreshRate }
+              ?: sameResolutionModes.maxByOrNull { it.refreshRate }
+
+          layoutParams.preferredDisplayModeId = highRefreshMode?.modeId ?: 0
         } else {
           val modes = window.windowManager.defaultDisplay.supportedModes
           val mode60 =
@@ -932,12 +947,10 @@ class MainActivity : ComponentActivity() {
 
         val (useFloatingNavBar) = rememberPreference(UseFloatingNavBarKey, defaultValue = false)
         val floatingNavBarScrollConnection =
-          rememberFloatingTabBarScrollConnection(scrollThreshold = 20.dp)
-        val isDefaultNavCollapsed =
-          !useFloatingNavBar &&
-            !showRail &&
-            shouldShowNavigationBar &&
-            floatingNavBarScrollConnection.isInline
+          rememberFloatingTabBarScrollConnection(scrollThreshold = 72.dp)
+        // Keep the classic full navigation toolbar expanded. The old scroll-to-orb morph
+        // caused repeated layout/graphics work on lower-end devices.
+        val isDefaultNavCollapsed = false
 
         val playerBottomSheetState =
           rememberBottomSheetState(
@@ -1232,6 +1245,21 @@ class MainActivity : ComponentActivity() {
           rememberPreference(LiquidGlassMiniPlayerEnabledKey, defaultValue = true)
         val (liquidGlassNavBarEnabled) =
           rememberPreference(LiquidGlassNavBarEnabledKey, defaultValue = true)
+        val (miniPlayerBackgroundStyle) =
+          rememberEnumPreference(
+            MiniPlayerBackgroundStyleKey,
+            defaultValue = PlayerBackgroundStyle.DEFAULT,
+          )
+
+        // The Home feed is a tall, image-heavy LazyColumn. Recording the complete
+        // navigation tree into a backdrop on every fling frame adds avoidable GPU work.
+        // Keep the glossy material fallback on Home and preserve live backdrop glass elsewhere.
+        val isHomeFeed = navBackStackEntry?.destination?.route == Screens.Home.route
+        val shouldCaptureGlassBackdrop =
+          !isHomeFeed &&
+            ((liquidGlassGlobalEnabled &&
+              (liquidGlassMiniPlayerEnabled || liquidGlassNavBarEnabled)) ||
+              miniPlayerBackgroundStyle == PlayerBackgroundStyle.LIQUID_GLASS)
 
         val glassEffectConfig =
           remember(
@@ -1272,6 +1300,8 @@ class MainActivity : ComponentActivity() {
           }
 
         val appBackdrop = rememberLayerBackdrop {
+          // Keep the backdrop recording opt-in: normal scrolling must not pay
+          // the off-screen layer cost when no Liquid Glass surface is visible.
           drawRect(baseBg)
           drawContent()
         }
@@ -1326,7 +1356,8 @@ class MainActivity : ComponentActivity() {
           LocalListenTogetherManager provides listenTogetherManager,
           LocalExpandPlayer provides expandPlayer,
         ) {
-          Scaffold(
+          Box(modifier = Modifier.fillMaxSize()) {
+            Scaffold(
             snackbarHost = { SnackbarHost(snackbarHostState) },
             topBar = {
               AnimatedVisibility(
@@ -1334,17 +1365,21 @@ class MainActivity : ComponentActivity() {
                 enter = fadeIn(animationSpec = tween(durationMillis = 300)),
                 exit = fadeOut(animationSpec = tween(durationMillis = 200)),
               ) {
-                Row {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
                   TopAppBar(
                     title = {
-                      Text(
-                        text = currentTitle,
-                        style =
-                          MaterialTheme.typography.titleLarge.copy(
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 24.sp,
-                          ),
-                      )
+                      if (navBackStackEntry?.destination?.route == Screens.Home.route) {
+                        AuraHomeBrandTitle(title = currentTitle)
+                      } else {
+                        Text(
+                          text = currentTitle,
+                          style =
+                            MaterialTheme.typography.titleLarge.copy(
+                              fontWeight = FontWeight.Bold,
+                              fontSize = 24.sp,
+                            ),
+                        )
+                      }
                     },
                     actions = {
                       if (showHistoryButton) {
@@ -1606,10 +1641,7 @@ class MainActivity : ComponentActivity() {
                           navController.navigate("wrapped") { launchSingleTop = true }
                         },
                         onSearchLongClick = onRailSearchLongClick,
-                        isCollapsed =
-                          isDefaultNavCollapsed &&
-                            !playerBottomSheetState.isExpanded &&
-                            playerBottomSheetState.progress < 0.05f,
+                        isCollapsed = false,
                         onExpandClick = { floatingNavBarScrollConnection.expand() },
                         isSelected = { screen ->
                           currentRoute == screen.route ||
@@ -1698,7 +1730,7 @@ class MainActivity : ComponentActivity() {
               Modifier.fillMaxSize()
                 .nestedScroll(topAppBarScrollBehavior.nestedScrollConnection)
                 .then(
-                  if (!showRail && shouldShowNavigationBar) {
+                  if (!showRail && shouldShowNavigationBar && useFloatingNavBar) {
                     Modifier.nestedScroll(floatingNavBarScrollConnection)
                   } else {
                     Modifier
@@ -1840,8 +1872,10 @@ class MainActivity : ComponentActivity() {
                       } + fadeOut(tween(400, easing = EmphasizedEasing))
                   },
                   modifier =
-                    Modifier.layerBackdrop(appBackdrop)
-                      .nestedScroll(topAppBarScrollBehavior.nestedScrollConnection),
+                    Modifier.then(
+                      if (shouldCaptureGlassBackdrop) Modifier.layerBackdrop(appBackdrop)
+                      else Modifier,
+                    ),
                 ) {
                   navigationBuilder(
                     navController = navController,
@@ -1852,6 +1886,8 @@ class MainActivity : ComponentActivity() {
                 }
               }
             }
+          }
+            AuraLiveIsland(modifier = Modifier.fillMaxSize())
           }
 
           BottomSheetMenu(
@@ -1880,7 +1916,7 @@ class MainActivity : ComponentActivity() {
                     androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp),
                 ) {
                   Text(
-                    "Enter the 6-digit Echo Connect code shown on ${pairReq.peer.name} to bind devices and sync.",
+                    "Enter the 6-digit AURA Connect code shown on ${pairReq.peer.name} to bind devices and sync.",
                   )
                   androidx.compose.material3.OutlinedTextField(
                     value = codeInput,

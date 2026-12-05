@@ -111,6 +111,11 @@ constructor(
       val uniqueAlbumsCount =
         database.getUniqueAlbumCountInRange(fromTimeStamp, toTimeStamp).first()
 
+      val listeningInsights =
+        calculateWrappedListeningInsights(
+          database.eventsForPeriod(fromTimeStamp, toTimeStamp).first().map { it.event },
+        )
+
       val topSongsStats =
         database
           .mostPlayedSongsStats(
@@ -154,6 +159,14 @@ constructor(
       val topAlbum = topAlbums.firstOrNull()
 
       val totalMinutes = totalPlayTimeMs / 60000L
+      val daysInRange =
+        when (range) {
+          WrappedTimeRange.THIS_YEAR -> now.dayOfYear.toLong().coerceAtLeast(1L)
+          WrappedTimeRange.LAST_YEAR -> now.minusYears(1).toLocalDate().lengthOfYear().toLong()
+          WrappedTimeRange.ALL_TIME -> 0L
+        }
+      val averageDailyMinutes =
+        if (daysInRange > 0L) totalMinutes / daysInRange else 0L
       val dominantVibe =
         when {
           totalMinutes > 5000L -> "Certified Audiophile"
@@ -170,6 +183,7 @@ constructor(
           yearLabel = yearLabel,
           totalPlayTimeMs = totalPlayTimeMs,
           totalMinutes = totalMinutes,
+          averageDailyMinutes = averageDailyMinutes,
           uniqueSongsCount = uniqueSongsCount,
           uniqueArtistsCount = uniqueArtistsCount,
           uniqueAlbumsCount = uniqueAlbumsCount,
@@ -181,6 +195,10 @@ constructor(
           top5Artists = topArtists.take(5),
           topAlbum = topAlbum,
           top5Albums = topAlbums.take(5),
+          activeListeningDays = listeningInsights.activeListeningDays,
+          longestListeningStreakDays = listeningInsights.longestListeningStreakDays,
+          peakListeningHour = listeningInsights.peakListeningHour,
+          peakListeningHourPlayTimeMs = listeningInsights.peakListeningHourPlayTimeMs,
           dominantVibe = dominantVibe,
         )
 
@@ -205,21 +223,35 @@ constructor(
         database.insert(playlistEntity)
         val playlistId = playlistEntity.id
 
+        val now = LocalDateTime.now()
+        val (playlistFrom, playlistTo) =
+          when (data.timeRange) {
+            WrappedTimeRange.THIS_YEAR ->
+              Pair(
+                now.withDayOfYear(1).withHour(0).withMinute(0).withSecond(0)
+                  .toInstant(ZoneOffset.UTC).toEpochMilli(),
+                now.toInstant(ZoneOffset.UTC).toEpochMilli(),
+              )
+            WrappedTimeRange.LAST_YEAR -> {
+              val lastYear = now.minusYears(1)
+              Pair(
+                lastYear.withDayOfYear(1).withHour(0).withMinute(0).withSecond(0)
+                  .toInstant(ZoneOffset.UTC).toEpochMilli(),
+                lastYear.withMonth(12).withDayOfMonth(31).withHour(23).withMinute(59).withSecond(59)
+                  .toInstant(ZoneOffset.UTC).toEpochMilli(),
+              )
+            }
+            WrappedTimeRange.ALL_TIME ->
+              Pair(0L, now.toInstant(ZoneOffset.UTC).toEpochMilli())
+          }
+
         val songsToInsert =
           if (data.top5Songs.isNotEmpty()) {
             database
               .mostPlayedSongs(
-                fromTimeStamp =
-                  if (data.timeRange == WrappedTimeRange.ALL_TIME) 0L
-                  else {
-                    LocalDateTime.now()
-                      .withDayOfYear(1)
-                      .withHour(0)
-                      .withMinute(0)
-                      .toInstant(ZoneOffset.UTC)
-                      .toEpochMilli()
-                  },
+                fromTimeStamp = playlistFrom,
                 limit = 50,
+                toTimeStamp = playlistTo,
               )
               .first()
               .ifEmpty { data.top5Songs }

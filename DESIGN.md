@@ -103,3 +103,44 @@ Vertical swipe discovery, laid out like a Resso-style "For You" page (interactio
 ## Ambient Mode Canvas
 
 Ambient Mode may layer muted Canvas video artwork inside the existing album-art square. Keep the original square size, rounded clipping, and interaction surface unchanged; Canvas is a non-interactive visual layer above the normal album art and follows playback state. The existing glow background remains separate underneath the screen.
+
+
+## AURA v1.5.0 Player Experience Controls
+
+- Place player-effect preferences in the existing Appearance → Player settings group, using `Material3SettingsGroup`, `Material3SettingsItem` and persistent DataStore-backed `rememberPreference` values.
+- Give independently optional visual effects independent switches. The current AURA 3D artwork motion and audio visualizer default to on to preserve the existing release appearance; Reduce Motion defaults to off.
+- Reduce Motion must suppress non-essential continuous player motion. Data Saver must also suppress the Canvas and live visualizer layers.
+- Start infinite motion only while playback is active and the relevant player surface is composed. Remove conditional visual layers entirely when disabled so their effects and resources are disposed.
+- Keep descriptive labels and concise descriptions for every new control; do not hide customization in undocumented gestures.
+
+
+## AURA AI DJ Mood Shortcuts
+
+- The AI playlist creation surface is branded **AURA AI DJ** and presents one horizontal, scrollable row of mood `AssistChip` presets above the existing prompt field.
+- Keep mood presets optional through the persisted `AiDjMoodShortcutsKey` toggle in AI Settings. Tapping a preset appends a descriptive starting prompt; the prompt remains editable.
+- Keep the chips horizontally scrollable rather than wrapping into a tall layout. The existing AI provider settings and Create from Taste offline path remain unchanged.
+
+
+## AURA Wrapped Playback Preference
+
+- Expose a discoverable `Auto-play Wrapped Top Song` switch in Settings and persist it via DataStore.
+- When disabled, opening Wrapped must not change playback.
+- When enabled, stop playback on exit only if Wrapped started it and the currently active track is still Wrapped's top track. Do not pause an unrelated track the user switched to.
+
+## AURA NEBULA — signature motion
+
+- Apply the mini-player fold to both the New Mini Player and Legacy Mini Player so the chosen design does not change swipe behavior. Use drag progress only (no free-running animation), hinge from the leading/trailing edge, clamp perspective, and return to a neutral transform when the gesture settles.
+- Home wordmark motion is subtle 3D rotation, lift and glow. Compose its infinite transition only while the preference is enabled and neither Reduce Motion nor Data Saver is active.
+- The default player and Home experience must remain fully usable with all motion toggles off.
+
+## AURA Pro EQ — output profiles
+
+- Show the detected current output route in the advanced equalizer.
+- Custom presets saved while output-profile switching is used are associated with that route label.
+- Auto-switching is a separate opt-in preference. Match only exact route labels, apply the saved profile through the existing DSP controller, and release the audio-device callback with the ViewModel lifecycle.
+
+## AURA Wrapped — deeper listening summary
+
+- For year-scoped recaps, show average daily listening minutes alongside total listening time.
+- Build a generated Wrapped playlist using the selected recap period's exact start and end timestamps; All Time uses the full available history.
+- Do not upload listening history or statistics unless the user explicitly chooses a share action.

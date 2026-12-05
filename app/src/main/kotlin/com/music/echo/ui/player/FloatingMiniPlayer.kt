@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -36,7 +35,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.isSpecified
 import androidx.compose.ui.graphics.luminance
@@ -45,7 +47,6 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -53,6 +54,10 @@ import coil3.compose.AsyncImage
 import echo.music.iad1tya.LocalListenTogetherManager
 import echo.music.iad1tya.LocalPlayerConnection
 import echo.music.iad1tya.R
+import echo.music.iad1tya.constants.AuraFoldSwipeAnimationKey
+import echo.music.iad1tya.constants.AuraLowEndModeKey
+import echo.music.iad1tya.constants.DataSaverEnabledKey
+import echo.music.iad1tya.constants.ReduceMotionKey
 import echo.music.iad1tya.constants.SwipeSensitivityKey
 import echo.music.iad1tya.constants.SwipeThumbnailKey
 import echo.music.iad1tya.extensions.togglePlayPause
@@ -90,6 +95,11 @@ fun FloatingMiniPlayer(
 
   val swipeSensitivity by rememberPreference(SwipeSensitivityKey, 0.73f)
   val swipeThumbnailPref by rememberPreference(SwipeThumbnailKey, true)
+  val foldSwipeMotion by rememberPreference(AuraFoldSwipeAnimationKey, true)
+  val reduceMotion by rememberPreference(ReduceMotionKey, false)
+  val dataSaverEnabled by rememberPreference(DataSaverEnabledKey, false)
+  val lowEndPerformance by rememberPreference(AuraLowEndModeKey, false)
+  val foldSwipeEnabled = foldSwipeMotion && !reduceMotion && !dataSaverEnabled && !lowEndPerformance
   val listenTogetherManager = LocalListenTogetherManager.current
   val isListenTogetherGuest = listenTogetherManager?.let { it.isInRoom && !it.isHost } ?: false
   val swipeEnabled = swipeThumbnailPref && !isListenTogetherGuest
@@ -154,8 +164,18 @@ fun FloatingMiniPlayer(
     contentAlignment = Alignment.CenterStart,
     modifier =
       Modifier.graphicsLayer {
-          scaleX = pressScale
-          scaleY = pressScale
+          val dragProgress =
+            (offsetXAnimatable.value / size.width.coerceAtLeast(1f)).coerceIn(-0.65f, 0.65f)
+          val foldAmount = if (foldSwipeEnabled) dragProgress else 0f
+          val foldDepth = kotlin.math.abs(foldAmount)
+          translationX = offsetXAnimatable.value
+          rotationY = -foldAmount * 22f
+          rotationX = -foldDepth * 1.0f
+          rotationZ = -foldAmount * 0.7f
+          scaleX = pressScale * (1f - foldDepth * 0.026f)
+          scaleY = pressScale * (1f - foldDepth * 0.012f)
+          cameraDistance = 34f * density
+          transformOrigin = TransformOrigin(if (foldAmount >= 0f) 0f else 1f, 0.5f)
         }
         .then(modifier)
         .clipToBounds()
@@ -218,13 +238,20 @@ fun FloatingMiniPlayer(
           } else {
             Modifier
           },
-        ),
+        )
+        .drawBehind {
+          drawLine(
+            color = Color.White.copy(alpha = 0.18f),
+            start = Offset(size.width * 0.14f, 1.dp.toPx()),
+            end = Offset(size.width * 0.86f, 1.dp.toPx()),
+            strokeWidth = 1.dp.toPx(),
+          )
+        },
   ) {
     Row(
       verticalAlignment = Alignment.CenterVertically,
       modifier =
         Modifier.fillMaxWidth()
-          .offset { IntOffset(offsetXAnimatable.value.roundToInt(), 0) }
           .clickable(
             interactionSource = pressInteractionSource,
             indication = null,

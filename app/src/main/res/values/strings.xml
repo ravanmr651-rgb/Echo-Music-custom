@@ -465,7 +465,7 @@
     <string name="restore_failed">Failed to restore backup</string>
 
     <string name="discord_integration">Discord Integration</string>
-    <string name="discord_information">AURA Music uses the KizzyRPC library to set your Discord account\'s status. This involves using the Discord Gateway connection, which may be considered a violation of Discord\'s TOS. However, there are no known cases of user accounts being suspended for this reason. Use at your own risk.\n\echomusic will only extract your token, and everything else is stored locally.</string>
+    <string name="discord_information">AURA Music uses the KizzyRPC library to set your Discord account\'s status. This involves using the Discord Gateway connection, which may be considered a violation of Discord\'s TOS. However, there are no known cases of user accounts being suspended for this reason. Use at your own risk.\nAURA Music only extracts your token; everything else is stored locally.</string>
     <string name="dismiss">Dismiss</string>
     <string name="options">Options</string>
     <string name="preview">Preview</string>
@@ -559,10 +559,10 @@
     <string name="export_directory_unavailable">Unable to access an export directory on this device. Please set one manually.</string>
     <string name="set_listenbrainz_token">Set ListenBrainz Token</string>
 
-    <!-- Echo Extractor Settings -->
-    <string name="youtube_decryption_settings">Echo Extractor</string>
+    <!-- AURA Extractor Settings -->
+    <string name="youtube_decryption_settings">AURA Extractor</string>
     <string name="youtube_decryption_desc">Configure extractor settings</string>
-    <string name="youtube_decryption_support">Echo Extractor</string>
+    <string name="youtube_decryption_support">AURA Extractor</string>
     <string name="youtube_decryption_support_desc">Automatically extracts YouTube playback configurations. Locked to Active.</string>
     <string name="force_update_cipher">Force Update Configurations</string>
     <string name="force_update_cipher_desc">Download the latest extractor override mappings. Limited to 3 updates per day.</string>
@@ -889,7 +889,7 @@
     <string name="scrobble_delay_minutes_desc">Manage Scrobble delay minutes settings</string>
     <string name="ai_recommendations_refresh_desc">Configure AI settings for Refresh Recommendations</string>
     <string name="last_updated_desc">Manage Last updated settings</string>
-    <string name="youtube_decryption_settings_desc">Manage Echo Extractor settings</string>
+    <string name="youtube_decryption_settings_desc">Manage AURA Extractor settings</string>
     <string name="refresh_desc">Manage refresh settings</string>
     <string name="activity_status_desc">Manage activity_status settings</string>
     <string name="platform_status_desc">Manage platform_status settings</string>
@@ -909,20 +909,20 @@
     <string name="listen_together_logs_desc">Manage Connection logs settings</string>
     <string name="listen_together_choose_server_desc">Manage Choose server settings</string>
 
-    <!-- Echo Brain -->
+    <!-- AURA Brain -->
     <string name="echo_brain_analyzed_artists">Analyzed Artists</string>
     <plurals name="echo_brain_artists_mapped">
         <item quantity="one">%1$d artist mapped</item>
         <item quantity="other">%1$d artists mapped</item>
     </plurals>
-    <string name="echo_brain_beta">Echo Brain (Beta)</string>
+    <string name="echo_brain_beta">AURA Brain (Beta)</string>
     <string name="echo_brain_data_management">Data Management</string>
     <string name="echo_brain_discovered_genres">Discovered Genres</string>
     <plurals name="echo_brain_distinct_genres_identified">
         <item quantity="one">%1$d distinct genre identified</item>
         <item quantity="other">%1$d distinct genres identified</item>
     </plurals>
-    <string name="echo_brain_enable">Enable Echo Brain</string>
+    <string name="echo_brain_enable">Enable AURA Brain</string>
     <string name="echo_brain_enable_desc">Automatically add AI recommendations based on your listening habits</string>
     <string name="echo_brain_export_failed">Export failed</string>
     <string name="echo_brain_export_profile">Export Profile</string>
@@ -1028,4 +1028,37 @@
     <!-- Theme & UI -->
     <string name="theme_mode_monochrome">Monochrome</string>
     <string name="theme_mode_monochrome_desc">Pure neutral grayscale with high contrast</string>
+    <string name="aura_3d_artwork_motion">3D Artwork Motion</string>
+    <string name="aura_3d_artwork_motion_desc">Enable subtle 3D album-art movement while music is playing.</string>
+    <string name="aura_audio_visualizer">AURA Audio Visualizer</string>
+    <string name="aura_audio_visualizer_desc">Show the live audio spectrum in the full-screen player.</string>
+    <string name="reduce_motion">Reduce Motion</string>
+    <string name="reduce_motion_desc">Turn off animated player effects for a calmer, lighter experience.</string>
+    <string name="aura_ai_dj">AURA AI DJ</string>
+    <string name="aura_ai_dj_desc">Build a mix around your mood, activity or the sound you have in mind.</string>
+    <string name="choose_a_vibe">CHOOSE A VIBE</string>
+    <string name="aura_dj_mood_shortcuts">AURA DJ Mood Shortcuts</string>
+    <string name="aura_dj_mood_shortcuts_desc">Show one-tap mood prompts when creating an AI playlist.</string>
+    <string name="wrapped_auto_play_top_song">Auto-play Wrapped Top Song</string>
+    <string name="wrapped_auto_play_top_song_desc">Play your top track while viewing AURA Wrapped. Playback started by Wrapped pauses when you leave.</string>
+    <string name="aura_fold_swipe_animation">3D Fold Swipe Animation</string>
+    <string name="aura_fold_swipe_animation_desc">Add a perspective hinge-fold and edge highlights to the mini-player while swiping. Home carousel motion has its own setting. Reduced automatically with Reduce Motion or Data Saver.</string>
+    <string name="aura_home_title_motion">3D Home Brand Animation</string>
+    <string name="aura_home_title_motion_desc">Add a subtle animated 3D tilt to the AURA Music title on Home.</string>
+    <string name="aura_smart_queue">AURA Smart Queue</string>
+    <string name="aura_smart_queue_enabled">Continue with related tracks</string>
+    <string name="aura_smart_queue_enabled_desc">When a short queue is nearly finished, automatically add a personalized radio based on its last song. Separate from loading more pages in playlists.</string>
+    <string name="aura_smart_mix">AURA Smart Mix</string>
+    <string name="aura_smart_mix_desc">Personalized picks from your music Home feed, ready to play in the car.</string>
+    <string name="aura_low_end_mode">Low-End Performance Mode</string>
+    <string name="aura_low_end_mode_desc">Use lightweight rendering for older phones. Keeps essential transitions and playback controls animated while reducing expensive 3D, blur and continuous effects.</string>
+    <string name="aura_home_carousel_animation">Cinematic Home Carousel</string>
+    <string name="aura_home_carousel_animation_desc">Enable the AURA 3D depth, perspective tilt and glossy edge animation on the Home featured carousel. Low-End Mode switches it to a lighter smooth motion.</string>
+    <string name="aura_live_island">AURA Live Island</string>
+    <string name="aura_live_island_enabled">Enable iPhone-style Live Island</string>
+    <string name="aura_live_island_enabled_desc">Pop in near the camera when music starts, shrink into a compact pill, and tap to open artwork with previous, play/pause and next controls.</string>
+    <string name="aura_live_island_now_playing">NOW PLAYING</string>
+    <string name="aura_live_island_play">Play</string>
+    <string name="aura_live_island_pause">Pause</string>
+    <string name="aura_pro_equalizer">AURA Pro Equalizer</string>
 </resources>

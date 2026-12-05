@@ -186,6 +186,7 @@ import echo.music.iad1tya.canvas.CanvasArtwork
 import echo.music.iad1tya.canvas.TidalCanvasProvider
 import echo.music.iad1tya.constants.AudioQuality
 import echo.music.iad1tya.constants.AudioQualityKey
+import echo.music.iad1tya.constants.Aura3DArtworkEnabledKey
 import echo.music.iad1tya.constants.CanvasThumbnailAnimationKey
 import echo.music.iad1tya.constants.CropAlbumArtKey
 import echo.music.iad1tya.constants.DarkModeKey
@@ -333,7 +334,6 @@ fun BottomSheetPlayer(
   val lanRemoteDuration by lanSync.remoteDurationMs.collectAsState()
   val mediaMetadata =
     if (isLanRemote) (lanRemoteMediaMetadata ?: localMediaMetadata) else localMediaMetadata
-  val audioSessionId by playerConnection.audioSessionId.collectAsState()
   val isEpisode =
     mediaMetadata?.let { metadata ->
       val durationMs = maxOf(playerConnection.player.duration, metadata.duration * 1000L)
@@ -362,8 +362,14 @@ fun BottomSheetPlayer(
 
   val dataSaverEnabled by
     rememberPreference(key = echo.music.iad1tya.constants.DataSaverEnabledKey, defaultValue = false)
+  val lowEndPerformance by rememberPreference(echo.music.iad1tya.constants.AuraLowEndModeKey, defaultValue = true)
+  val aura3DArtworkEnabled by rememberPreference(Aura3DArtworkEnabledKey, defaultValue = true)
+  val reduceMotion by
+    rememberPreference(echo.music.iad1tya.constants.ReduceMotionKey, defaultValue = false)
   val enableCanvasPref by rememberPreference(CanvasThumbnailAnimationKey, defaultValue = false)
-  val enableCanvas = if (dataSaverEnabled || isEpisode) false else enableCanvasPref
+  // Full-screen visual layers should not spend frames while the player sheet is collapsed.
+  val playerVisualsAllowed = state.isExpanded && !dataSaverEnabled && !reduceMotion && !lowEndPerformance
+  val enableCanvas = playerVisualsAllowed && !isEpisode && enableCanvasPref
 
   val shouldUseDarkButtonColors =
     remember(playerBackground, useDarkTheme) {
@@ -1229,7 +1235,7 @@ fun BottomSheetPlayer(
                         .build(),
                     contentDescription = null,
                     contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize().blur(if (useDarkTheme) 150.dp else 100.dp),
+                    modifier = Modifier.fillMaxSize().blur(if (lowEndPerformance) 20.dp else if (useDarkTheme) 48.dp else 36.dp),
                   )
                   Box(modifier = Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.3f)))
                 }
@@ -1430,30 +1436,36 @@ fun BottomSheetPlayer(
               label = "appleMusicBackground",
             ) { thumbnailUrl ->
               if (thumbnailUrl != null) {
-                val auraAppleTransition =
-                  rememberInfiniteTransition(label = "auraAppleMusicImmersive")
-                val auraAppleTiltX by
-                  auraAppleTransition.animateFloat(
-                    initialValue = -2.4f,
-                    targetValue = 2.4f,
-                    animationSpec =
-                      infiniteRepeatable(
-                        animation = tween(5600, easing = LinearEasing),
-                        repeatMode = RepeatMode.Reverse,
-                      ),
-                    label = "auraAppleTiltX",
-                  )
-                val auraAppleTiltY by
-                  auraAppleTransition.animateFloat(
-                    initialValue = 2f,
-                    targetValue = -2f,
-                    animationSpec =
-                      infiniteRepeatable(
-                        animation = tween(6400, easing = LinearEasing),
-                        repeatMode = RepeatMode.Reverse,
-                      ),
-                    label = "auraAppleTiltY",
-                  )
+                val (auraAppleTiltX, auraAppleTiltY) =
+                  if (isPlaying && aura3DArtworkEnabled && playerVisualsAllowed) {
+                    val auraAppleTransition =
+                      rememberInfiniteTransition(label = "auraAppleMusicImmersive")
+                    val tiltX by
+                      auraAppleTransition.animateFloat(
+                        initialValue = -2.4f,
+                        targetValue = 2.4f,
+                        animationSpec =
+                          infiniteRepeatable(
+                            animation = tween(5600, easing = LinearEasing),
+                            repeatMode = RepeatMode.Reverse,
+                          ),
+                        label = "auraAppleTiltX",
+                      )
+                    val tiltY by
+                      auraAppleTransition.animateFloat(
+                        initialValue = 2f,
+                        targetValue = -2f,
+                        animationSpec =
+                          infiniteRepeatable(
+                            animation = tween(6400, easing = LinearEasing),
+                            repeatMode = RepeatMode.Reverse,
+                          ),
+                        label = "auraAppleTiltY",
+                      )
+                    tiltX to tiltY
+                  } else {
+                    0f to 0f
+                  }
                 Box(
                   modifier =
                     Modifier.fillMaxSize().graphicsLayer { alpha = backgroundAlphaProvider() },
@@ -1467,7 +1479,7 @@ fun BottomSheetPlayer(
                         .build(),
                     contentDescription = null,
                     contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize().blur(150.dp),
+                    modifier = Modifier.fillMaxSize().blur(if (lowEndPerformance) 20.dp else 48.dp),
                   )
 
                   val clearArtworkAlpha by
@@ -1511,7 +1523,7 @@ fun BottomSheetPlayer(
                       contentScale = ContentScale.Crop,
                       modifier =
                         Modifier.fillMaxSize().graphicsLayer {
-                          val immersiveActive = isPlaying && !showInlineLyrics
+                          val immersiveActive = isPlaying && aura3DArtworkEnabled && playerVisualsAllowed && !showInlineLyrics
                           rotationX = if (immersiveActive) auraAppleTiltX else 0f
                           rotationY = if (immersiveActive) auraAppleTiltY else 0f
                           cameraDistance = 18f * density
@@ -1531,16 +1543,6 @@ fun BottomSheetPlayer(
                       )
                     }
 
-                    if (!isEpisode) {
-                      AuraAudioVisualizer(
-                        audioSessionId = audioSessionId,
-                        isPlaying = isPlaying,
-                        modifier =
-                          Modifier.align(Alignment.BottomCenter)
-                            .fillMaxWidth()
-                            .padding(horizontal = 22.dp, vertical = 18.dp),
-                      )
-                    }
                   }
 
                   Box(
@@ -1629,46 +1631,50 @@ fun BottomSheetPlayer(
                     contentScale = ContentScale.Crop,
                     colorFilter = colorFilter,
                     modifier =
-                      Modifier.fillMaxSize().blur(100.dp).graphicsLayer {
+                      Modifier.fillMaxSize().blur(if (lowEndPerformance) 18.dp else 32.dp).graphicsLayer {
                         rotationZ = anchorRotation
                       },
                   )
 
-                  AsyncImage(
-                    model =
-                      ImageRequest.Builder(context)
-                        .data(thumbnailUrl)
-                        .size(128, 128)
-                        .allowHardware(false)
-                        .build(),
-                    contentDescription = null,
-                    contentScale = ContentScale.Crop,
-                    colorFilter = colorFilter,
-                    alignment = Alignment.TopStart,
-                    modifier =
-                      Modifier.fillMaxSize().blur(120.dp).graphicsLayer {
-                        rotationZ = fastRotation
-                        alpha = 0.6f
-                      },
-                  )
+                  // The extra rotating blur layers are a premium visual option, not
+                  // required for the mesh background. Skip both in performance mode.
+                  if (!lowEndPerformance) {
+                    AsyncImage(
+                      model =
+                        ImageRequest.Builder(context)
+                          .data(thumbnailUrl)
+                          .size(128, 128)
+                          .allowHardware(false)
+                          .build(),
+                      contentDescription = null,
+                      contentScale = ContentScale.Crop,
+                      colorFilter = colorFilter,
+                      alignment = Alignment.TopStart,
+                      modifier =
+                        Modifier.fillMaxSize().blur(40.dp).graphicsLayer {
+                          rotationZ = fastRotation
+                          alpha = 0.6f
+                        },
+                    )
 
-                  AsyncImage(
-                    model =
-                      ImageRequest.Builder(context)
-                        .data(thumbnailUrl)
-                        .size(128, 128)
-                        .allowHardware(false)
-                        .build(),
-                    contentDescription = null,
-                    contentScale = ContentScale.Crop,
-                    colorFilter = colorFilter,
-                    alignment = Alignment.BottomEnd,
-                    modifier =
-                      Modifier.fillMaxSize().blur(120.dp).graphicsLayer {
-                        rotationZ = slowRotation
-                        alpha = 0.5f
-                      },
-                  )
+                    AsyncImage(
+                      model =
+                        ImageRequest.Builder(context)
+                          .data(thumbnailUrl)
+                          .size(128, 128)
+                          .allowHardware(false)
+                          .build(),
+                      contentDescription = null,
+                      contentScale = ContentScale.Crop,
+                      colorFilter = colorFilter,
+                      alignment = Alignment.BottomEnd,
+                      modifier =
+                        Modifier.fillMaxSize().blur(40.dp).graphicsLayer {
+                          rotationZ = slowRotation
+                          alpha = 0.5f
+                        },
+                    )
+                  }
 
                   Box(modifier = Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.2f)))
                   Box(

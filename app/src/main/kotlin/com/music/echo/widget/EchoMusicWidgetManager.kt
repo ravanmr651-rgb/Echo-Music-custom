@@ -157,7 +157,26 @@ constructor(
       }
     }
 
-    // 3. Echo Compact Glow (2x2)
+    // AURA Aurora Studio (4x2): live artwork, playback, output, queue and lyrics controls.
+    val auroraStudioComponent = ComponentName(context, AuraStudioWidgetReceiver::class.java)
+    val auroraStudioWidgetIds = appWidgetManager.getAppWidgetIds(auroraStudioComponent)
+    if (auroraStudioWidgetIds.isNotEmpty()) {
+      val auroraStudioViews =
+        createAuroraStudioRemoteViews(
+          title,
+          artist,
+          roundedAlbumArt,
+          isPlaying,
+          isLiked,
+          duration,
+          currentPosition,
+        )
+      auroraStudioWidgetIds.forEach { widgetId ->
+        appWidgetManager.updateAppWidget(widgetId, auroraStudioViews)
+      }
+    }
+
+    // 3. AURA Compact Glow (2x2)
     val squareComponent = ComponentName(context, EchoSquareWidgetReceiver::class.java)
     val squareWidgetIds = appWidgetManager.getAppWidgetIds(squareComponent)
     if (squareWidgetIds.isNotEmpty()) {
@@ -1060,6 +1079,49 @@ constructor(
     views.setOnClickPendingIntent(R.id.widget_next_button, getNextIntent())
     views.setOnClickPendingIntent(R.id.widget_queue_button, getQueueIntent())
 
+    return views
+  }
+
+  private fun createAuroraStudioRemoteViews(
+    title: String,
+    artist: String,
+    roundedAlbumArt: Bitmap?,
+    isPlaying: Boolean,
+    isLiked: Boolean,
+    duration: Long,
+    currentPosition: Long,
+  ): RemoteViews {
+    val views = RemoteViews(context.packageName, R.layout.widget_aurora_studio)
+    views.setTextViewText(R.id.widget_song_title, title)
+    views.setTextViewText(R.id.widget_artist_name, artist)
+    views.setTextViewText(R.id.widget_device_name, context.getString(R.string.widget_this_phone))
+    views.setImageViewBitmap(R.id.widget_album_art, roundedAlbumArt ?: getRoundedDefaultIcon(36f))
+
+    val playIcon =
+      if (isPlaying) R.drawable.ic_widget_pause_bold_white else R.drawable.ic_widget_play_bold_white
+    views.setImageViewResource(R.id.widget_play_pause, playIcon)
+    val likeIcon =
+      if (isLiked) R.drawable.ic_widget_heart_filled_clean else R.drawable.ic_widget_heart_clean
+    views.setImageViewResource(R.id.widget_like_icon, likeIcon)
+
+    val progress =
+      if (duration > 0L) ((currentPosition.toDouble() / duration.toDouble()) * 10000.0).toInt().coerceIn(0, 10000)
+      else 0
+    views.setProgressBar(R.id.widget_progress, 10000, progress, false)
+    views.setTextViewText(R.id.widget_time_current, formatDuration(currentPosition))
+    views.setTextViewText(R.id.widget_time_duration, formatDuration(duration))
+
+    views.setOnClickPendingIntent(R.id.widget_album_art, getNowPlayingIntent())
+    views.setOnClickPendingIntent(R.id.widget_song_title, getNowPlayingIntent())
+    views.setOnClickPendingIntent(R.id.widget_artist_name, getNowPlayingIntent())
+    views.setOnClickPendingIntent(R.id.widget_device_badge, getOutputSwitcherIntent())
+    views.setOnClickPendingIntent(R.id.widget_like_button, getLikeIntent())
+    views.setOnClickPendingIntent(R.id.widget_queue_button, getQueueIntent())
+    views.setOnClickPendingIntent(R.id.widget_prev_button, getPreviousIntent())
+    views.setOnClickPendingIntent(R.id.widget_play_pause_container, getPlayPauseIntent())
+    views.setOnClickPendingIntent(R.id.widget_next_button, getNextIntent())
+    views.setOnClickPendingIntent(R.id.widget_cast_button, getOutputSwitcherIntent())
+    views.setOnClickPendingIntent(R.id.widget_lyrics_button, getLyricsIntent())
     return views
   }
 
