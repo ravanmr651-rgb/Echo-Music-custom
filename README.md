@@ -182,7 +182,7 @@ Questions, feedback and suggestions are welcome.
 
 AURA Music is a customized fork built on the work of the **[Echo Music project](https://github.com/EchoMusicApp/Echo-Music)** and the wider open-source Android music ecosystem.
 
-AURA also tracks selected fixes and improvements from the upstream Echo Music releases. Release-specific changes are reviewed and adapted to preserve AURA's own branding, Live Island and player customizations.
+AURA also tracks selected fixes and improvements from the upstream Echo Music releases. Release-specific changes are reviewed and adapted to preserve AURA's own branding, Live Island and player customizations. The Song Editor flow and its local lyrics/artwork helpers are adapted from the upstream Echo Music v1.4.11 implementation.
 
 We are grateful to the original maintainers, contributors, library authors and projects whose work makes this app possible. Please refer to the upstream project and the relevant dependency licenses for their original credits.
 
