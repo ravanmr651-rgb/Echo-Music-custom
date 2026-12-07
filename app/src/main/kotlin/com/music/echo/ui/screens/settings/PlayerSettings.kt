@@ -73,6 +73,7 @@ import echo.music.iad1tya.constants.ResumeOnBluetoothConnectKey
 import echo.music.iad1tya.constants.SeekExtraSeconds
 import echo.music.iad1tya.constants.ShufflePlaylistFirstKey
 import echo.music.iad1tya.constants.SimilarContent
+import echo.music.iad1tya.constants.ScreenOffVolumeKeyControlsKey
 import echo.music.iad1tya.constants.SkipSilenceInstantKey
 import echo.music.iad1tya.constants.SkipSilenceKey
 import echo.music.iad1tya.constants.StopMusicOnTaskClearKey
@@ -132,6 +133,8 @@ fun PlayerSettings(
     runCatching { CrossmixLength.valueOf(crossmixLengthName) }.getOrDefault(CrossmixLength.MEDIUM)
   val (persistentQueue, onPersistentQueueChange) =
     rememberPreference(PersistentQueueKey, defaultValue = true)
+  val (screenOffVolumeKeyControls, onScreenOffVolumeKeyControlsChange) =
+    rememberPreference(ScreenOffVolumeKeyControlsKey, defaultValue = true)
   val (skipSilence, onSkipSilenceChange) = rememberPreference(SkipSilenceKey, defaultValue = false)
   val (skipSilenceInstant, onSkipSilenceInstantChange) =
     rememberPreference(SkipSilenceInstantKey, defaultValue = false)
@@ -853,6 +856,31 @@ fun PlayerSettings(
                 )
               },
               trailingContent = { Text(text = historyDuration.roundToInt().toString()) },
+            ),
+          )
+          add(
+            Material3SettingsItem(
+              title = { Text("Screen-Off Volume Key Controls") },
+              description = {
+                Text("Hold volume keys to change tracks while the screen is off; short presses still adjust volume")
+              },
+              icon = painterResource(R.drawable.volume_up),
+              trailingContent = {
+                Switch(
+                  checked = screenOffVolumeKeyControls,
+                  onCheckedChange = onScreenOffVolumeKeyControlsChange,
+                  thumbContent = {
+                    Icon(
+                      painter = painterResource(
+                        id = if (screenOffVolumeKeyControls) R.drawable.check else R.drawable.close,
+                      ),
+                      contentDescription = null,
+                      modifier = Modifier.size(SwitchDefaults.IconSize),
+                    )
+                  },
+                )
+              },
+              onClick = { onScreenOffVolumeKeyControlsChange(!screenOffVolumeKeyControls) },
             ),
           )
           add(
