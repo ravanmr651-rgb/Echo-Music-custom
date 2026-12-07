@@ -949,7 +949,7 @@ class MainActivity : ComponentActivity() {
 
         val (useFloatingNavBar) = rememberPreference(UseFloatingNavBarKey, defaultValue = false)
         val floatingNavBarScrollConnection =
-          rememberFloatingTabBarScrollConnection(scrollThreshold = 72.dp)
+          rememberFloatingTabBarScrollConnection(scrollThreshold = 40.dp)
         // Keep the classic full navigation toolbar expanded. The old scroll-to-orb morph
         // caused repeated layout/graphics work on lower-end devices.
         val isDefaultNavCollapsed = false
@@ -971,10 +971,9 @@ class MainActivity : ComponentActivity() {
             expandedBound = maxHeight,
             collapsedBoundAnimationSpec =
               if (!useFloatingNavBar && !showRail && shouldShowNavigationBar) {
-                androidx.compose.animation.core.tween(
-                  durationMillis = 220,
-                  delayMillis = if (isDefaultNavCollapsed) 25 else 0,
-                  easing = androidx.compose.animation.core.FastOutSlowInEasing,
+                androidx.compose.animation.core.spring(
+                  stiffness = 500f,
+                  dampingRatio = 0.9f,
                 )
               } else {
                 NavigationBarAnimationSpec
@@ -1556,20 +1555,6 @@ class MainActivity : ComponentActivity() {
                   val navSlideDistance =
                     bottomInset + FloatingToolbarBottomPadding + NavigationBarHeight
 
-                  val navOffsetY =
-                    if (navigationBarHeight == 0.dp) {
-                      navSlideDistance
-                    } else {
-                      val slideOffset =
-                        navSlideDistance * playerBottomSheetState.progress.coerceIn(0f, 1f)
-                      val hideOffset =
-                        navSlideDistance *
-                          (1 -
-                            navigationBarHeight.coerceAtMost(NavigationBarHeight) /
-                              NavigationBarHeight)
-                      slideOffset + hideOffset
-                    }
-
                   if (useFloatingNavBar) {
                     AppFloatingNavBar(
                       navigationItems = navigationItems,
@@ -1617,7 +1602,20 @@ class MainActivity : ComponentActivity() {
                             },
                           )
                           .height(navSlideDistance)
-                          .offset(y = navOffsetY),
+                          .graphicsLayer {
+                            val slidePx = navSlideDistance.toPx()
+                            val navBarHeightPx = navigationBarHeight.toPx()
+                            translationY =
+                              if (navBarHeightPx == 0f) {
+                                slidePx
+                              } else {
+                                val progress = playerBottomSheetState.progress.coerceIn(0f, 1f)
+                                val slideOffset = slidePx * progress
+                                val hideOffset =
+                                  slidePx * (1f - navBarHeightPx / NavigationBarHeight.toPx())
+                                slideOffset + hideOffset
+                              }
+                          },
                     ) {
                       FloatingNavigationToolbar(
                         items = navigationItems,
