@@ -131,6 +131,9 @@ import echo.music.iad1tya.constants.PersistentShuffleAcrossQueuesKey
 import echo.music.iad1tya.constants.PlayerVolumeKey
 import echo.music.iad1tya.constants.PreferExtensionAudioKey
 import echo.music.iad1tya.constants.PreferredAudioAddonIdKey
+import echo.music.iad1tya.constants.MonochromeSourceEnabledKey
+import echo.music.iad1tya.constants.JioSaavnSourceEnabledKey
+import echo.music.iad1tya.data.sources.extra.ExtraAudioSources
 import echo.music.iad1tya.constants.PreloadLyricsEnabledKey
 import echo.music.iad1tya.constants.PreloadNextSongEnabledKey
 import echo.music.iad1tya.constants.PreloadNextSongLimitKey
@@ -4757,7 +4760,13 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
           (preferExtensionAudio || lockedQuality.permitsAddons()) &&
           addonAllowedFor(mediaId) &&
           losslessFitsNetwork(lockedQuality)
-      val hasEnabledAddons = runBlocking(Dispatchers.IO) { extensionManager.hasEnabledAddons() }
+      val hasExtraSources =
+        runBlocking(Dispatchers.IO) {
+          dataStore.get(MonochromeSourceEnabledKey, false) ||
+            dataStore.get(JioSaavnSourceEnabledKey, false)
+        }
+      val hasEnabledAddons =
+        runBlocking(Dispatchers.IO) { extensionManager.hasEnabledAddons() } || hasExtraSources
       val canBypassForAddon = canUseAddon && hasEnabledAddons
       if (hasEnabledAddons && !canUseAddon) {
         // Logged in release builds too: why a song plays from YouTube is otherwise invisible.
@@ -4944,13 +4953,21 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
 
             val extStream =
               if (canUseAddon && hasEnabledAddons) {
-                extensionManager.resolveStream(
-                  knownTitle,
-                  knownArtist,
-                  knownDuration,
-                  mediaId,
-                  dataStore.get(PreferredAudioAddonIdKey, "").takeIf { it.isNotBlank() },
-                )
+                (if (extensionManager.hasEnabledAddons()) {
+                  extensionManager.resolveStream(
+                    knownTitle,
+                    knownArtist,
+                    knownDuration,
+                    mediaId,
+                    dataStore.get(PreferredAudioAddonIdKey, "").takeIf { it.isNotBlank() },
+                  )
+                } else null)
+                  ?: ExtraAudioSources.resolveAsAddonStream(
+                    title = knownTitle,
+                    artist = knownArtist,
+                    enableMonochrome = dataStore.get(MonochromeSourceEnabledKey, false),
+                    enableJioSaavn = dataStore.get(JioSaavnSourceEnabledKey, false),
+                  )
               } else null
             Timber.tag("MusicService")
               .e(
@@ -5654,15 +5671,25 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
           .getOrDefault(false)
         val canUseAddon = !isDataSaver && (preferExtensionAudio || audioQuality.permitsAddons())
 
-        if (canUseAddon && extensionManager.hasEnabledAddons()) {
+        val monoEnabled = dataStore.get(MonochromeSourceEnabledKey, false)
+        val saavnEnabled = dataStore.get(JioSaavnSourceEnabledKey, false)
+        if (canUseAddon && (extensionManager.hasEnabledAddons() || monoEnabled || saavnEnabled)) {
           val extensionStream =
-            extensionManager.resolveStream(
-              knownTitle,
-              knownArtist,
-              knownDuration,
-              mediaId,
-              dataStore.get(PreferredAudioAddonIdKey, "").takeIf { it.isNotBlank() },
-            )
+            (if (extensionManager.hasEnabledAddons()) {
+              extensionManager.resolveStream(
+                knownTitle,
+                knownArtist,
+                knownDuration,
+                mediaId,
+                dataStore.get(PreferredAudioAddonIdKey, "").takeIf { it.isNotBlank() },
+              )
+            } else null)
+              ?: ExtraAudioSources.resolveAsAddonStream(
+                title = knownTitle,
+                artist = knownArtist,
+                enableMonochrome = monoEnabled,
+                enableJioSaavn = saavnEnabled,
+              )
           if (!isPreferredAddonGenerationCurrent(resolutionGeneration)) return@withContext null
           if (extensionStream != null) return@withContext extensionStream.url
         }
@@ -6776,7 +6803,9 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
                   (preferExtensionAudio || effectivePreloadQuality.permitsAddons()) &&
                   addonAllowedFor(mediaId) &&
                   losslessFitsNetwork(effectivePreloadQuality)
-              val hasEnabledAddons = extensionManager.hasEnabledAddons()
+              val monoPreload = dataStore.get(MonochromeSourceEnabledKey, false)
+              val saavnPreload = dataStore.get(JioSaavnSourceEnabledKey, false)
+              val hasEnabledAddons = extensionManager.hasEnabledAddons() || monoPreload || saavnPreload
 
               // Try extension first
               var extStream: com.music.echo.extensions.AddonStreamResponse? = null
@@ -6810,13 +6839,21 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
                     ?: queueMeta?.duration?.takeIf { it > 0 }?.times(1000L)
 
                 extStream =
-                  extensionManager.resolveStream(
-                    addonTitle,
-                    addonArtist,
-                    addonDuration,
-                    mediaId,
-                    dataStore.get(PreferredAudioAddonIdKey, "").takeIf { it.isNotBlank() },
-                  )
+                  (if (extensionManager.hasEnabledAddons()) {
+                    extensionManager.resolveStream(
+                      addonTitle,
+                      addonArtist,
+                      addonDuration,
+                      mediaId,
+                      dataStore.get(PreferredAudioAddonIdKey, "").takeIf { it.isNotBlank() },
+                    )
+                  } else null)
+                    ?: ExtraAudioSources.resolveAsAddonStream(
+                      title = addonTitle,
+                      artist = addonArtist,
+                      enableMonochrome = monoPreload,
+                      enableJioSaavn = saavnPreload,
+                    )
               }
 
               if (extStream != null) {
