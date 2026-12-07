@@ -41,7 +41,8 @@
     "Spotify: resolve login failures and session expiration using Vivi Music's mobile user-agent WebView flow, resilient nuance caching with GitHub Gist API fallback, server-time offset fallback, and automatic anonymous token recovery (#854, #884)",
     "Artist page: the artist's video, or the Apple Music motion art of a top song, plays behind the photo instead of in a small square next to the name, with a chip naming the song; no more stretched YouTube clips, and a lighter fade over the header",
     "Navigation: restore the missing isMorphing state used by the floating toolbar collapse animation to fix Kotlin compilation.",
-    "Player: track-duration polling now validates metadata against the active media ID, preventing a skipped track from inheriting the previous song's duration."
+    "Player: track-duration polling now validates metadata against the active media ID, preventing a skipped track from inheriting the previous song's duration.",
+    "Playback cache: clear stale YouTube cache data when the requested audio-quality tier changes, and cover same-tier, changed-tier and unknown-tier behavior with unit tests."
   ],
   "contributors": [
     "PurveshShinde"
