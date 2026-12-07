@@ -692,8 +692,7 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
         }
       if (
         tier != null &&
-          recordedTier != null &&
-          recordedTier != tier &&
+          isYoutubeCacheStale(recordedTier, tier) &&
           playerCache.getCachedSpans(mediaId).isNotEmpty()
       ) {
         Timber.tag(TAG).i("Dropping $recordedTier cache of $mediaId: quality is now $tier")
@@ -6534,6 +6533,9 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
     private const val CACHE_SOURCE_ADDON = "addon"
     private const val CACHE_SOURCE_YOUTUBE = "youtube"
     private const val CACHE_QUALITY_KEY = "echo-quality"
+    
+    internal fun isYoutubeCacheStale(recordedTier: String?, wantedTier: String): Boolean =
+      recordedTier != null && recordedTier != wantedTier
     /** A saved episode position is applied only while the episode is still at its start. */
     private const val RESUME_START_WINDOW_MS = 5_000L
     private const val PODCAST_SAVE_INTERVAL_MS = 5_000L
