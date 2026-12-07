@@ -921,6 +921,7 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
   override fun onCreate() {
     super.onCreate()
     isRunning = true
+    instanceRef = java.lang.ref.WeakReference(this)
 
     // Workaround for ForegroundServiceStartNotAllowedException
     setListener(
@@ -5436,6 +5437,7 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
 
   override fun onDestroy() {
     isRunning = false
+    if (instanceRef?.get() === this) instanceRef = null
     savePodcastPosition()
     crossfadeTriggerJob?.cancel()
     crossfadeJob?.cancel()
@@ -6712,6 +6714,14 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
     @Volatile
     var isRunning = false
       private set
+
+    @Volatile private var instanceRef: java.lang.ref.WeakReference<MusicService>? = null
+
+    fun canHandleMediaButton(): Boolean {
+      if (!isRunning) return false
+      val service = instanceRef?.get() ?: return false
+      return runCatching { service.player.mediaItemCount > 0 }.getOrDefault(false)
+    }
   }
 
   private var preloadJob: kotlinx.coroutines.Job? = null
