@@ -362,7 +362,7 @@ fun BottomSheetPlayer(
 
   val dataSaverEnabled by
     rememberPreference(key = echo.music.iad1tya.constants.DataSaverEnabledKey, defaultValue = false)
-  val lowEndPerformance by rememberPreference(echo.music.iad1tya.constants.AuraLowEndModeKey, defaultValue = true)
+  val lowEndPerformance by rememberPreference(echo.music.iad1tya.constants.AuraLowEndModeKey, defaultValue = false)
   val aura3DArtworkEnabled by rememberPreference(Aura3DArtworkEnabledKey, defaultValue = true)
   val reduceMotion by
     rememberPreference(echo.music.iad1tya.constants.ReduceMotionKey, defaultValue = false)
