@@ -108,8 +108,9 @@ Ambient Mode may layer muted Canvas video artwork inside the existing album-art 
 ## AURA v1.5.0 Player Experience Controls
 
 - Place player-effect preferences in the existing Appearance → Player settings group, using `Material3SettingsGroup`, `Material3SettingsItem` and persistent DataStore-backed `rememberPreference` values.
-- Give independently optional visual effects independent switches. The current AURA 3D artwork motion and audio visualizer default to on to preserve the existing release appearance; Reduce Motion defaults to off.
+- Give independently optional visual effects independent switches. AURA 3D artwork motion defaults to on; the AURA audio visualizer is opt-in and defaults to off; Reduce Motion defaults to off.
 - Reduce Motion must suppress non-essential continuous player motion. Data Saver must also suppress the Canvas and live visualizer layers.
+- Do not present the audio visualizer as complete until its renderer is connected to the player and conditionally removed from composition when disabled.
 - Start infinite motion only while playback is active and the relevant player surface is composed. Remove conditional visual layers entirely when disabled so their effects and resources are disposed.
 - Keep descriptive labels and concise descriptions for every new control; do not hide customization in undocumented gestures.
 
