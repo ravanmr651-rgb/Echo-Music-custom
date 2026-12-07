@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="aura_live_island">AURA Live Island</string>
+    <string name="aura_live_island_enabled">Enable iPhone-style Live Island</string>
+    <string name="aura_live_island_enabled_desc">Appears near the camera when music starts, shrinks into a pill, and expands with album art and playback controls when tapped.</string>
+    <string name="aura_live_island_now_playing">NOW PLAYING</string>
+    <string name="aura_live_island_play">Play</string>
+    <string name="aura_live_island_pause">Pause</string>
+</resources>

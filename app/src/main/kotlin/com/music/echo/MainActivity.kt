@@ -209,6 +209,7 @@ import echo.music.iad1tya.ui.component.floatingtabbar.rememberFloatingTabBarScro
 import echo.music.iad1tya.ui.component.shimmer.getShimmerTheme
 import echo.music.iad1tya.ui.menu.YouTubeSongMenu
 import echo.music.iad1tya.ui.player.BottomSheetPlayer
+import echo.music.iad1tya.ui.player.AuraLiveIsland
 import echo.music.iad1tya.ui.screens.Screens
 import echo.music.iad1tya.ui.screens.SettingDialoge
 import echo.music.iad1tya.ui.screens.WelcomeDialog
@@ -1878,6 +1879,8 @@ class MainActivity : ComponentActivity() {
               }
             }
           }
+
+          AuraLiveIsland(modifier = Modifier.fillMaxSize())
 
           BottomSheetMenu(
             state = LocalMenuState.current,

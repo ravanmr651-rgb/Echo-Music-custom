@@ -37,6 +37,7 @@ import echo.music.iad1tya.constants.AudioNormalizationKey
 import echo.music.iad1tya.constants.AudioOffload
 import echo.music.iad1tya.constants.AudioQuality
 import echo.music.iad1tya.constants.AudioQualityKey
+import echo.music.iad1tya.constants.AuraLiveIslandEnabledKey
 import echo.music.iad1tya.constants.AutoDownloadOnListenKey
 import echo.music.iad1tya.constants.AutoDownloadOnLikeKey
 import echo.music.iad1tya.constants.AutoDownloadLimitKey
@@ -184,6 +185,8 @@ fun PlayerSettings(
   val (seekExtraSeconds, onSeekExtraSeconds) =
     rememberPreference(SeekExtraSeconds, defaultValue = false)
 
+  val (auraLiveIslandEnabled, onAuraLiveIslandEnabledChange) =
+    rememberPreference(AuraLiveIslandEnabledKey, defaultValue = true)
   val (autoLoadMore, onAutoLoadMoreChange) =
     rememberPreference(AutoLoadMoreKey, defaultValue = true)
   val (disableLoadMoreWhenRepeatAll, onDisableLoadMoreWhenRepeatAllChange) =
@@ -1202,6 +1205,36 @@ fun PlayerSettings(
             ),
           )
         },
+    )
+
+    Spacer(modifier = Modifier.height(16.dp))
+
+    Material3SettingsGroup(
+      scrollState = scrollState,
+      title = stringResource(R.string.aura_live_island),
+      items =
+        listOf(
+          Material3SettingsItem(
+            isHighlighted = (highlightKey == stringResource(R.string.aura_live_island_enabled)),
+            icon = painterResource(R.drawable.music_note),
+            title = { Text(stringResource(R.string.aura_live_island_enabled)) },
+            description = { Text(stringResource(R.string.aura_live_island_enabled_desc)) },
+            trailingContent = {
+              Switch(
+                checked = auraLiveIslandEnabled,
+                onCheckedChange = onAuraLiveIslandEnabledChange,
+                thumbContent = {
+                  Icon(
+                    painter = painterResource(if (auraLiveIslandEnabled) R.drawable.check else R.drawable.close),
+                    contentDescription = null,
+                    modifier = Modifier.size(SwitchDefaults.IconSize),
+                  )
+                },
+              )
+            },
+            onClick = { onAuraLiveIslandEnabledChange(!auraLiveIslandEnabled) },
+          ),
+        ),
     )
 
     Spacer(modifier = Modifier.height(16.dp))

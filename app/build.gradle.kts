@@ -25,6 +25,17 @@ val vivoIslandPackage = project.findProperty("vivoIslandPackage")?.toString()?.t
 // google-services.json only matches the default package, so skip Firebase for vivo builds.
 val hasGoogleServicesConfig = file("google-services.json").exists() && vivoIslandPackage == null
 
+ 
+// AURA uses its own persistent signing identity and remains separately installable.
+val releaseKeystoreFile =
+  rootProject.file("keystore.jks").takeIf { it.isFile } ?: file("keystore/release.keystore")
+val releaseStorePassword =
+  System.getenv("STORE_PASSWORD") ?: localProperties.getProperty("STORE_PASSWORD")
+val releaseKeyAlias =
+  System.getenv("KEY_ALIAS") ?: localProperties.getProperty("KEY_ALIAS")
+val releaseKeyPassword =
+  System.getenv("KEY_PASSWORD") ?: localProperties.getProperty("KEY_PASSWORD")
+
 if (hasGoogleServicesConfig) {
   apply(plugin = "com.google.gms.google-services")
   apply(plugin = "com.google.firebase.crashlytics")
@@ -36,11 +47,11 @@ android {
   ndkVersion = "28.2.13676358"
 
   defaultConfig {
-    applicationId = vivoIslandPackage ?: "echo.music.iad1tya"
+    applicationId = vivoIslandPackage ?: "com.luv.auramusic"
     minSdk = 26
     targetSdk = 36
-    versionCode = 172
-    versionName = "1.4.11"
+    versionCode = 174
+    versionName = "1.5.0"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     vectorDrawables.useSupportLibrary = true
@@ -135,16 +146,10 @@ android {
       keyPassword = "android"
     }
     create("release") {
-      val keystoreFile = rootProject.file("keystore.jks")
-      if (keystoreFile.exists()) {
-        storeFile = keystoreFile
-      } else {
-        val localKeystore = file("keystore/release.keystore")
-        if (localKeystore.exists()) storeFile = localKeystore
-      }
-      storePassword = System.getenv("STORE_PASSWORD")
-      keyAlias = System.getenv("KEY_ALIAS")
-      keyPassword = System.getenv("KEY_PASSWORD")
+      storeFile = releaseKeystoreFile
+      storePassword = releaseStorePassword
+      keyAlias = releaseKeyAlias
+      keyPassword = releaseKeyPassword
     }
     getByName("debug") {
       keyAlias = "androiddebugkey"
@@ -160,14 +165,7 @@ android {
       isShrinkResources = true
       isCrunchPngs = false
       isDebuggable = false
-      signingConfig =
-        if (
-          rootProject.file("keystore.jks").exists() || file("keystore/release.keystore").exists()
-        ) {
-          signingConfigs.getByName("release")
-        } else {
-          signingConfigs.getByName("debug")
-        }
+      signingConfig = signingConfigs.getByName("release")
       proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
       buildConfigField("String", "ARCHITECTURE", "\"release\"")
     }
@@ -228,6 +226,24 @@ android {
       excludes += "META-INF/io.netty.versions.properties"
       excludes += "META-INF/DEPENDENCIES"
     }
+  }
+}
+
+ 
+// Do not generate a distributable AURA release without its persistent signing key.
+gradle.taskGraph.whenReady {
+  val releasePackagingRequested = allTasks.any { task ->
+    task.project == project &&
+      (task.name.startsWith("assemble") || task.name.startsWith("bundle")) &&
+      task.name.contains("Release", ignoreCase = true)
+  }
+  if (releasePackagingRequested) {
+    check(releaseKeystoreFile.isFile) {
+      "AURA release keystore is missing. Add keystore.jks at the repository root."
+    }
+    check(!releaseStorePassword.isNullOrBlank()) { "STORE_PASSWORD is required for release signing." }
+    check(!releaseKeyAlias.isNullOrBlank()) { "KEY_ALIAS is required for release signing." }
+    check(!releaseKeyPassword.isNullOrBlank()) { "KEY_PASSWORD is required for release signing." }
   }
 }
 
