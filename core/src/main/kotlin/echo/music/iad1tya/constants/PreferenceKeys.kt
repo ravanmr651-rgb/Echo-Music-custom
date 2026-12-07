@@ -163,6 +163,7 @@ val AudioOffload = booleanPreferencesKey("enableOffload")
 val SpatialAudioKey = booleanPreferencesKey("spatialAudio")
 val MonochromeSourceEnabledKey = booleanPreferencesKey("monochromeSourceEnabled")
 val JioSaavnSourceEnabledKey = booleanPreferencesKey("jioSaavnSourceEnabled")
+val ScreenOffVolumeKeyControlsKey = booleanPreferencesKey("screenOffVolumeKeyControls")
 
 // Audio Lab DSP preferences
 val DspReverbPresetKey = stringPreferencesKey("dspReverbPreset")
