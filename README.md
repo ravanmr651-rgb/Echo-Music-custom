@@ -186,6 +186,12 @@ AURA also tracks selected fixes and improvements from the upstream Echo Music re
 
 We are grateful to the original maintainers, contributors, library authors and projects whose work makes this app possible. Please refer to the upstream project and the relevant dependency licenses for their original credits.
 
+### Special Thanks
+
+| Project | Adapted work |
+| --- | --- |
+| [Echo Music](https://github.com/EchoMusicApp/Echo-Music) | Upstream v1.4.11 Song Editor and lyrics/artwork helpers, Smart Crossmix planner, Audio Lab DSP and Spatial Reverb, optional Monochrome/JioSaavn source integration, screen-off volume-key controller and media-button startup guard. |
+
 ## 📄 License
 
 This project is distributed under the **GNU General Public License v3.0**. See the [LICENSE](LICENSE) file for the full license text.
