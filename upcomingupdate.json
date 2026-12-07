@@ -17,7 +17,8 @@
     "AURA launcher icon: the supplied AURA Music logo is the default icon for adaptive, round and legacy launcher resources.",
     "AURA Home: removed the title-motion control and kept the AURA brand title static.",
     "AURA Live Island: retain the existing camera-area mini pill and expanded now-playing controls.",
-    "AURA Performance Mode: Low-End Performance Mode remains optional and defaults OFF for fresh installs."
+    "AURA Performance Mode: Low-End Performance Mode remains optional and defaults OFF for fresh installs.",
+    "AURA Song Editor: edit song title, artist, album and year; choose and save custom cover artwork locally; import or edit synced lyrics from LRC, SRT, VTT, TTML and TXT files."
   ],
   "bug_fixes": [
     "Queue: fix snackbar saying a song was removed from the playlist when swiping it out of the playback queue (#866)",
