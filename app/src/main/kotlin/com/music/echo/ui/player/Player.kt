@@ -1096,6 +1096,15 @@ fun BottomSheetPlayer(
     }
   }
 
+  // Keep the metadata reference current while the playback-position polling loop is running.
+  // This prevents a skipped track from inheriting the previous track's duration.
+  val latestMediaMetadata by rememberUpdatedState(mediaMetadata)
+
+  fun currentTrackMetadataDuration(): Int? =
+    latestMediaMetadata
+      ?.takeIf { it.id == playerConnection.player.currentMediaItem?.mediaId }
+      ?.duration
+
   LaunchedEffect(isPlaying, isCasting, isLanRemote) {
     if (!isCasting && !isLanRemote && isPlaying) {
       while (isActive) {
@@ -1104,7 +1113,7 @@ fun BottomSheetPlayer(
           position = playerConnection.player.currentPosition
           duration =
             echo.music.iad1tya.playback.PlaybackCutoffGuard.computeEffectiveDuration(
-              mediaMetadata?.duration,
+              currentTrackMetadataDuration(),
               playerConnection.player.duration,
             )
         }
@@ -1117,7 +1126,7 @@ fun BottomSheetPlayer(
       position = playerConnection.player.currentPosition
       duration =
         echo.music.iad1tya.playback.PlaybackCutoffGuard.computeEffectiveDuration(
-          mediaMetadata?.duration,
+          currentTrackMetadataDuration(),
           playerConnection.player.duration,
         )
     }
