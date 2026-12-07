@@ -437,3 +437,14 @@ The `feature/aura-v1.5-nebula` branch develops AURA Music v1.5.0 separately from
 
 
 - AURA Song Editor is opened from the song context menu and edits title, artist, album/year, local cover artwork and local lyrics. Its helpers live under `app/src/main/kotlin/com/music/echo/songedit/`; keep file IO and image decoding off the main thread.
+
+
+## AURA Echo v1.4.11 integration notes (December 2026)
+
+- AURA tracks upstream Echo Music v1.4.11. Non-conflicting upstream files were merged from tag `v1.4.11`; overlapping AURA-customized files must be reconciled selectively, not wholesale overwritten.
+- Smart Crossmix lives in `:app` playback service and `:core` preference keys. Style, length and DJ-stunts preferences are exposed in Player Settings and are applied by the crossfade loop through `CrossmixPlanner`.
+- Audio Lab is reachable at `settings/audio_lab`. Reverb and Spatial 8D DataStore preferences are applied to one `SpatialReverbAudioProcessor` per ExoPlayer; remove the processor from `DspController` whenever that player is released.
+- Built-in Monochrome and JioSaavn sources are optional, OFF by default, and configured in Extension Sources. Keep Data Saver, quality eligibility, addon-fallback and preloading checks intact; resolve the external source only after user-enabled extensions fail.
+- Screen-off volume-key controls are controlled by `ScreenOffVolumeKeyControlsKey` (default ON). `ScreenOffVolumeKeyController` must be updated from player events/screen-state changes and released on service destroy. The custom `EchoMediaButtonReceiver` must guard starts through `MusicService.canHandleMediaButton()`.
+- The default app launcher uses the supplied AURA logo in legacy and adaptive icon resources. Do not restore Echo artwork as the default icon.
+- AURA's visualizer is not present in the player UI and its unused Appearance toggle was removed. Home brand title is static. Low-End Performance Mode's fresh-install default is OFF.
