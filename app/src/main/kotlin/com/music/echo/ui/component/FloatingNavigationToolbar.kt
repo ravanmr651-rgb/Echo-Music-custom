@@ -185,6 +185,8 @@ fun FloatingNavigationToolbar(
       if (measuredFullWidth > 0.dp) measuredFullWidth.coerceAtMost(maxAvailableWidth)
       else maxAvailableWidth
 
+    val isMorphing = collapseProgress > 0f
+
     val currentWidth = lerp(effectiveFullWidth, MiniPlayerHeight, collapseProgress)
     val currentHeight = lerp(NavigationBarHeight, MiniPlayerHeight, collapseProgress)
     val expandedXOffset = ((maxWidth - effectiveFullWidth) / 2f).coerceAtLeast(0.dp)
