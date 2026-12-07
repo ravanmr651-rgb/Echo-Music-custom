@@ -272,6 +272,22 @@ fun SettingsScreen(
       val musicFlowText = stringResource(R.string.music_flow)
       val musicFlowDesc = stringResource(R.string.music_flow_settings_description)
       if (
+        "audio lab".contains(searchLower) ||
+          "signal path".contains(searchLower) ||
+          "spatial reverb".contains(searchLower) ||
+          "spatial 8d".contains(searchLower)
+      ) {
+        add(
+          Material3SettingsItem(
+            icon = painterResource(R.drawable.graphic_eq),
+            title = { Text("Audio Lab & Signal Path") },
+            description = { Text("Studio reverb, Spatial 8D and live DSP controls") },
+            onClick = { navController.navigate("settings/audio_lab") },
+          ),
+        )
+      }
+
+      if (
         musicFlowText.lowercase().contains(searchLower) ||
           musicFlowDesc.lowercase().contains(searchLower)
       ) {
