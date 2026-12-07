@@ -152,3 +152,13 @@ Ambient Mode may layer muted Canvas video artwork inside the existing album-art 
 - Use the supplied AURA Music logo as the default launcher artwork on both legacy and adaptive launchers.
 - Adaptive icon foreground uses a density-independent bitmap with safe padding and a white background; keep the wordmark and the MUSIC line within the central safe region.
 - Keep optional alternate icon choices separate from the default icon resource.
+
+
+## AURA v1.5 — Echo v1.4.11 settings additions
+
+- Keep Smart Crossmix settings inside the existing Player Settings grouped list. Show transition style, length and DJ-stunts preferences only when crossfade or Automix is enabled.
+- The Audio Lab entry belongs in Settings and opens the dedicated Audio Lab & Signal Path screen. Reverb and Spatial 8D are opt-in DSP effects; when disabled the processor must take its fast passthrough path.
+- Built-in audio providers appear as separate switches under Extension Sources. Monochrome FLAC and JioSaavn default OFF, so neither provider can change the stream selection until enabled.
+- Screen-Off Volume Key Controls are an explicit Player Settings switch. Explain that a long press changes tracks while the display is off and a short press adjusts volume.
+- Keep AURA's launcher icon artwork as the default for both adaptive and legacy launchers. Keep the logo centered within the Android adaptive-icon safe area.
+- Low-End Performance Mode defaults OFF. Preserve the baseline scrolling and mini-player performance optimizations independently of this optional mode.
