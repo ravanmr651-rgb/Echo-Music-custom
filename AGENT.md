@@ -434,3 +434,6 @@ The `feature/aura-v1.5-nebula` branch develops AURA Music v1.5.0 separately from
 - Low-End Performance Mode is an optional quality/performance preference and its fresh-install default is **off** (`false`) in Home, Player and Appearance settings.
 - The default launcher icon uses the supplied AURA logo via `mipmap-nodpi/aura_launcher.webp` for legacy launchers and the adaptive icon XML in `mipmap-anydpi-v26/aura_launcher*.xml` for Android 8.0+.
 - Keep expensive backdrop sampling conditional on enabled Liquid Glass surfaces. Mini-player blur uses a small album-art request; avoid increasing the sampled image size without profiling.
+
+
+- AURA Song Editor is opened from the song context menu and edits title, artist, album/year, local cover artwork and local lyrics. Its helpers live under `app/src/main/kotlin/com/music/echo/songedit/`; keep file IO and image decoding off the main thread.
