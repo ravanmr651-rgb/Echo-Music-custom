@@ -65,9 +65,7 @@ import echo.music.iad1tya.LocalPlayerAwareWindowInsets
 import echo.music.iad1tya.R
 import echo.music.iad1tya.constants.AlbumArtThemeRecoloringKey
 import echo.music.iad1tya.constants.Aura3DArtworkEnabledKey
-import echo.music.iad1tya.constants.AuraAudioVisualizerEnabledKey
 import echo.music.iad1tya.constants.AuraFoldSwipeAnimationKey
-import echo.music.iad1tya.constants.AuraHomeTitleMotionKey
 import echo.music.iad1tya.constants.AuraLowEndModeKey
 import echo.music.iad1tya.constants.AuraCarouselAnimationKey
 import echo.music.iad1tya.constants.ReduceMotionKey
@@ -287,8 +285,6 @@ fun AppearanceSettings(
     rememberPreference(CanvasThumbnailAnimationKey, defaultValue = false)
   val (aura3DArtworkEnabled, onAura3DArtworkEnabledChange) =
     rememberPreference(Aura3DArtworkEnabledKey, defaultValue = true)
-  val (auraAudioVisualizerEnabled, onAuraAudioVisualizerEnabledChange) =
-    rememberPreference(AuraAudioVisualizerEnabledKey, defaultValue = false)
   val (reduceMotion, onReduceMotionChange) =
     rememberPreference(ReduceMotionKey, defaultValue = false)
   val (foldSwipeAnimation, onFoldSwipeAnimationChange) =
@@ -297,8 +293,6 @@ fun AppearanceSettings(
     rememberPreference(AuraLowEndModeKey, defaultValue = false)
   val (carouselAnimation, onCarouselAnimationChange) =
     rememberPreference(AuraCarouselAnimationKey, defaultValue = true)
-  val (homeTitleMotion, onHomeTitleMotionChange) =
-    rememberPreference(AuraHomeTitleMotionKey, defaultValue = true)
   val (rotatingThumbnail, onRotatingThumbnailChange) =
     rememberPreference(RotatingThumbnailKey, defaultValue = false)
   val (gridItemSize, onGridItemSizeChange) =
@@ -1517,19 +1511,6 @@ fun AppearanceSettings(
             onClick = { onAura3DArtworkEnabledChange(!aura3DArtworkEnabled) },
           ),
           Material3SettingsItem(
-            isHighlighted = (highlightKey == stringResource(R.string.aura_audio_visualizer)),
-            icon = painterResource(R.drawable.echoequlizer),
-            title = { Text(stringResource(R.string.aura_audio_visualizer)) },
-            description = { Text(stringResource(R.string.aura_audio_visualizer_desc)) },
-            trailingContent = {
-              Switch(
-                checked = auraAudioVisualizerEnabled,
-                onCheckedChange = onAuraAudioVisualizerEnabledChange,
-              )
-            },
-            onClick = { onAuraAudioVisualizerEnabledChange(!auraAudioVisualizerEnabled) },
-          ),
-          Material3SettingsItem(
             isHighlighted = (highlightKey == stringResource(R.string.aura_low_end_mode)),
             icon = painterResource(R.drawable.settings),
             title = { Text(stringResource(R.string.aura_low_end_mode)) },
@@ -1580,19 +1561,6 @@ fun AppearanceSettings(
               )
             },
             onClick = { onFoldSwipeAnimationChange(!foldSwipeAnimation) },
-          ),
-          Material3SettingsItem(
-            isHighlighted = (highlightKey == stringResource(R.string.aura_home_title_motion)),
-            icon = painterResource(R.drawable.ic_widget_music_note),
-            title = { Text(stringResource(R.string.aura_home_title_motion)) },
-            description = { Text(stringResource(R.string.aura_home_title_motion_desc)) },
-            trailingContent = {
-              Switch(
-                checked = homeTitleMotion,
-                onCheckedChange = onHomeTitleMotionChange,
-              )
-            },
-            onClick = { onHomeTitleMotionChange(!homeTitleMotion) },
           ),
           Material3SettingsItem(
             isHighlighted = (highlightKey == stringResource(R.string.echomusic_canvas)),
