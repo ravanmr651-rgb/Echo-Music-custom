@@ -75,6 +75,8 @@ import com.music.innertube.pages.PodcastPage
 import dagger.hilt.android.AndroidEntryPoint
 import echo.music.dsp.audio.AutomixDuckAudioProcessor
 import echo.music.dsp.audio.CustomEqualizerAudioProcessor
+import echo.music.dsp.audio.ReverbPreset
+import echo.music.dsp.audio.SpatialReverbAudioProcessor
 import echo.music.dsp.audio.StereoWidenerAudioProcessor
 import echo.music.dsp.controller.DspController
 import echo.music.dsp.data.EQProfileRepository
@@ -83,6 +85,12 @@ import echo.music.iad1tya.R
 import echo.music.iad1tya.constants.AudioNormalizationKey
 import echo.music.iad1tya.constants.AudioOffload
 import echo.music.iad1tya.constants.AudioQuality
+import echo.music.iad1tya.constants.DspReverbPresetKey
+import echo.music.iad1tya.constants.DspReverbRoomSizeKey
+import echo.music.iad1tya.constants.DspReverbWetKey
+import echo.music.iad1tya.constants.DspSpatial8dEnabledKey
+import echo.music.iad1tya.constants.DspSpatial8dSpeedKey
+import echo.music.iad1tya.constants.DspSpatial8dDepthKey
 import echo.music.iad1tya.constants.AutoDownloadOnLikeKey
 import echo.music.iad1tya.constants.AutoLoadMoreKey
 import echo.music.iad1tya.constants.AuraSmartQueueEnabledKey
@@ -532,6 +540,7 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
   private val playerSilenceProcessors = HashMap<Player, SilenceDetectorAudioProcessor>()
   private val playerDuckProcessors = HashMap<Player, AutomixDuckAudioProcessor>()
   private val playerStereoWideners = HashMap<Player, StereoWidenerAudioProcessor>()
+  private val playerSpatialReverbs = HashMap<Player, SpatialReverbAudioProcessor>()
   private val playerEqProcessors = HashMap<Player, CustomEqualizerAudioProcessor>()
   private val cutoffGuard = PlaybackCutoffGuard()
 
@@ -1971,19 +1980,31 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
     val silenceProcessor = SilenceDetectorAudioProcessor { handleLongSilenceDetected() }
 
     val stereoWidener = StereoWidenerAudioProcessor()
+    val spatialReverb = SpatialReverbAudioProcessor()
 
     runBlocking {
       val skipSilence = dataStore.get(SkipSilenceKey, false)
       val instantSkip = dataStore.get(SkipSilenceInstantKey, false)
       silenceProcessor.instantModeEnabled = skipSilence && instantSkip
       stereoWidener.width = if (dataStore.get(SpatialAudioKey, false)) SPATIAL_AUDIO_WIDTH else 1f
+      val preset =
+        runCatching { ReverbPreset.valueOf(dataStore.get(DspReverbPresetKey, ReverbPreset.OFF.name)) }
+          .getOrDefault(ReverbPreset.OFF)
+      val roomSize = dataStore.get(DspReverbRoomSizeKey, preset.defaultRoomSize)
+      val wet = dataStore.get(DspReverbWetKey, preset.defaultWet)
+      val spatial8d = dataStore.get(DspSpatial8dEnabledKey, false)
+      val speed8d = dataStore.get(DspSpatial8dSpeedKey, 0.14f)
+      val depth8d = dataStore.get(DspSpatial8dDepthKey, 0.75f)
+      dspController.setReverb(preset, roomSize, wet)
+      dspController.setSpatial8d(spatial8d, speed8d, depth8d)
     }
+    dspController.addSpatialReverb(spatialReverb)
 
     val player =
       ExoPlayer.Builder(this)
         .setMediaSourceFactory(createMediaSourceFactory())
         .setRenderersFactory(
-          createRenderersFactory(eqProcessor, silenceProcessor, duckProcessor, stereoWidener),
+          createRenderersFactory(eqProcessor, silenceProcessor, duckProcessor, stereoWidener, spatialReverb),
         )
         .setLoadControl(
           DefaultLoadControl.Builder()
@@ -2013,6 +2034,7 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
     playerSilenceProcessors[player] = silenceProcessor
     playerDuckProcessors[player] = duckProcessor
     playerStereoWideners[player] = stereoWidener
+    playerSpatialReverbs[player] = spatialReverb
     playerEqProcessors[player] = eqProcessor
 
     player.apply {
@@ -5120,6 +5142,7 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
     silenceProcessor: SilenceDetectorAudioProcessor,
     duckProcessor: AutomixDuckAudioProcessor,
     stereoWidener: StereoWidenerAudioProcessor,
+    spatialReverb: SpatialReverbAudioProcessor,
   ) =
     object : DefaultRenderersFactory(this) {
         override fun buildAudioSink(
@@ -5138,6 +5161,7 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
                     duckProcessor,
                     silenceProcessor,
                     stereoWidener,
+                    spatialReverb,
                   ),
                   SilenceSkippingAudioProcessor(2_000_000, 20_000, 256),
                   SonicAudioProcessor(),
@@ -5370,6 +5394,7 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
     player.removeListener(sleepTimer)
     playerSilenceProcessors.remove(player)
     playerStereoWideners.remove(player)
+    playerSpatialReverbs.remove(player)?.let { dspController.removeSpatialReverb(it) }
     playerEqProcessors.remove(player)?.let { dspController.removeAudioProcessor(it) }
 
     player.release()
@@ -6123,6 +6148,7 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
     playerDuckProcessors.remove(pb.player)
     playerSilenceProcessors.remove(pb.player)
     playerStereoWideners.remove(pb.player)
+    playerSpatialReverbs.remove(pb.player)?.let { dspController.removeSpatialReverb(it) }
     playerEqProcessors.remove(pb.player)?.let { dspController.removeAudioProcessor(it) }
     try {
       pb.player.removeListener(secondaryPlayerListener)
@@ -6489,6 +6515,7 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
     }
     fadingPlayer?.let { playerDuckProcessors.remove(it) }
     fadingPlayer?.let { playerStereoWideners.remove(it) }
+    fadingPlayer?.let { playerSpatialReverbs.remove(it)?.let(dspController::removeSpatialReverb) }
     fadingPlayer?.let {
       playerEqProcessors.remove(it)?.let { eq -> dspController.removeAudioProcessor(eq) }
     }
