@@ -378,3 +378,33 @@ dependencies {
   testImplementation(libs.kotlinx.coroutines.test)
   testImplementation(libs.robolectric)
 }
+
+// Keep the user-supplied AURA launcher artwork as the canonical source asset.
+// The base64 source is decoded before Android resource processing so local and CI
+// builds both generate the same adaptive and legacy launcher images.
+val prepareAuraLauncherIcon by tasks.registering {
+  val encodedIcon = rootProject.file("assets/aura_launcher.webp.b64")
+  val generatedIcons =
+    listOf(
+      file("src/main/res/drawable-nodpi/aura_launcher_layer.webp"),
+      file("src/main/res/mipmap-nodpi/aura_launcher.webp"),
+    )
+
+  inputs.file(encodedIcon)
+  outputs.files(generatedIcons)
+
+  doLast {
+    if (!encodedIcon.isFile) {
+      throw GradleException("Missing AURA launcher icon source: ${encodedIcon.path}")
+    }
+    val imageBytes = java.util.Base64.getMimeDecoder().decode(encodedIcon.readText())
+    generatedIcons.forEach { output ->
+      output.parentFile.mkdirs()
+      output.writeBytes(imageBytes)
+    }
+  }
+}
+
+tasks.named("preBuild").configure {
+  dependsOn(prepareAuraLauncherIcon)
+}
