@@ -424,3 +424,13 @@ The `feature/aura-v1.5-nebula` branch develops AURA Music v1.5.0 separately from
 - Home-screen widgets already include Classic, Modern, Stream, Compact, Showcase, Pill, Vinyl, Aurora Studio, Vintage, Adaptive/Queue, playlist and recognizer layouts. Reuse existing receivers/managers and keep artwork/metadata updates on the existing widget worker path.
 - Android Auto uses MediaLibrarySessionCallback browse/search/voice-search, custom queue actions and an opt-in restored-queue resume setting. Keep auto-resume off by default and never start playback on reconnect without explicit opt-in.
 - Wrapped year-based recaps now include average daily listening minutes. Playlist creation must query the same date range selected in Wrapped (This Year, Last Year or All Time).
+
+
+## Current AURA NEBULA implementation notes (December 2026)
+
+- The AURA Home brand title is static. Do not reintroduce a continuously animated title or a title-motion preference.
+- The AURA audio visualizer is not included in the current player UI; its unused Appearance toggle has been removed. Do not describe it as shipped until a renderer is implemented and tested.
+- AURA Live Island is composed from `MainActivity` and is controlled by `AuraLiveIslandEnabledKey`; preserve its existing permission/state handling when editing the player shell.
+- Low-End Performance Mode is an optional quality/performance preference and its fresh-install default is **off** (`false`) in Home, Player and Appearance settings.
+- The default launcher icon uses the supplied AURA logo via `mipmap-nodpi/aura_launcher.webp` for legacy launchers and the adaptive icon XML in `mipmap-anydpi-v26/aura_launcher*.xml` for Android 8.0+.
+- Keep expensive backdrop sampling conditional on enabled Liquid Glass surfaces. Mini-player blur uses a small album-art request; avoid increasing the sampled image size without profiling.
