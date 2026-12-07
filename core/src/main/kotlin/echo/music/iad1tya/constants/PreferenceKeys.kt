@@ -205,6 +205,9 @@ val PreventDuplicateTracksInQueueKey = booleanPreferencesKey("preventDuplicateTr
 val CrossfadeEnabledKey = booleanPreferencesKey("crossfadeEnabled")
 val CrossfadeDurationKey = floatPreferencesKey("crossfadeDuration")
 val CrossfadeGaplessKey = booleanPreferencesKey("crossfadeGapless")
+val CrossmixLengthKey = stringPreferencesKey("crossmixLength")
+val CrossmixStyleKey = stringPreferencesKey("crossmixStyle")
+val CrossmixStuntsKey = booleanPreferencesKey("crossmixStunts")
 val AutomixCrossfadeKey = booleanPreferencesKey("automixCrossfade")
 val AutomixDebugOverlayKey = booleanPreferencesKey("automixDebugOverlay")
 
