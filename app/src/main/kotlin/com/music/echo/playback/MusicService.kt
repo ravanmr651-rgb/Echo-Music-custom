@@ -673,13 +673,44 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
    * bytes came from, and they are dropped when the song now plays from the other. Entries older
    * than the record are judged by the format saved for the song.
    */
-  private fun claimPlayerCache(mediaId: String, fromAddon: Boolean, savedCodec: String?) {
+  private fun claimPlayerCache(
+    mediaId: String,
+    fromAddon: Boolean,
+    savedCodec: String?,
+    quality: AudioQuality? = null,
+  ) {
     val wanted = if (fromAddon) CACHE_SOURCE_ADDON else CACHE_SOURCE_YOUTUBE
     runCatching {
+      // YouTube cache keys are media IDs, regardless of quality. Do not replay bytes that were
+      // cached at a different requested quality after the listener changes quality settings.
+      val tier = if (!fromAddon) quality?.name else null
+      val recordedTier =
+        if (tier != null) {
+          playerCache.getContentMetadata(mediaId).get(CACHE_QUALITY_KEY, null as String?)
+        } else {
+          null
+        }
+      if (
+        tier != null &&
+          recordedTier != null &&
+          recordedTier != tier &&
+          playerCache.getCachedSpans(mediaId).isNotEmpty()
+      ) {
+        Timber.tag(TAG).i("Dropping $recordedTier cache of $mediaId: quality is now $tier")
+        playerCache.removeResource(mediaId)
+      }
+
+      fun recordTier() {
+        if (tier != null && (recordedTier != null || playerCache.getCachedSpans(mediaId).isEmpty())) {
+          playerCache.applyContentMetadataMutations(
+            mediaId,
+            androidx.media3.datasource.cache.ContentMetadataMutations().set(CACHE_QUALITY_KEY, tier),
+          )
+        }
+      }
+
       val recorded = playerCache.getContentMetadata(mediaId).get(CACHE_SOURCE_KEY, null as String?)
       val cached = playerCache.getCachedSpans(mediaId).isNotEmpty()
-      // A FLAC without a seek table can only be seeked when its length is known: cached bytes
-      // stored without it made every seek restart the song.
       if (
         fromAddon &&
           cached &&
@@ -690,6 +721,7 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
         Timber.tag(TAG).i("Dropping cached head of $mediaId: its length is unknown")
         playerCache.removeResource(mediaId)
       } else if (recorded == wanted) {
+        recordTier()
         return
       }
       val previous =
@@ -706,6 +738,7 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
         mediaId,
         androidx.media3.datasource.cache.ContentMetadataMutations().set(CACHE_SOURCE_KEY, wanted),
       )
+      recordTier()
     }
       .onFailure { Timber.tag(TAG).w(it, "Could not mark the cache source of $mediaId") }
   }
@@ -5070,7 +5103,7 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
           )
         }
         if (targetCacheKey == mediaId && !isFullyDownloaded) {
-          claimPlayerCache(mediaId, isAddonStream, dbFormat?.codecs)
+          claimPlayerCache(mediaId, isAddonStream, dbFormat?.codecs, quality = lockedQuality)
         }
         return@Factory stream.resolve(dataSpec.buildUpon().setKey(targetCacheKey).build())
       }
@@ -6500,6 +6533,7 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
     private const val CACHE_SOURCE_KEY = "echo-source"
     private const val CACHE_SOURCE_ADDON = "addon"
     private const val CACHE_SOURCE_YOUTUBE = "youtube"
+    private const val CACHE_QUALITY_KEY = "echo-quality"
     /** A saved episode position is applied only while the episode is still at its start. */
     private const val RESUME_START_WINDOW_MS = 5_000L
     private const val PODCAST_SAVE_INTERVAL_MS = 5_000L
@@ -6810,6 +6844,7 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
                   mediaId,
                   fromAddon = false,
                   database.format(mediaId).firstOrNull()?.codecs,
+                  quality = effectivePreloadQuality,
                 )
                 Timber.tag(TAG).d("Preloaded stream for $mediaId")
 
