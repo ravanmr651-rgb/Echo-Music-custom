@@ -2,7 +2,7 @@ name: Android CI
 
 on:
   push:
-    branches: [ "main", "aura-futuristic-upgrade", "feature/aura-v1.5-nebula" ]
+    branches: [ "main", "aura-futuristic-upgrade", "feature/aura-v1.5-nebula", "feature/aura-echo-latest-island-icon" ]
   pull_request:
     branches: [ "main" ]
   workflow_dispatch:
@@ -63,7 +63,7 @@ jobs:
     # Pull requests can produce an unsigned debug APK for device smoke testing.
     # Never expose the persistent release signing key to pull-request code.
     - name: Prepare Android debug signing key
-      if: ${{ github.event_name == 'pull_request' || github.ref == 'refs/heads/feature/aura-v1.5-nebula' }}
+      if: ${{ github.event_name == 'pull_request' }}
       run: |
         mkdir -p "$HOME/.android"
         if [ ! -f "$HOME/.android/debug.keystore" ]; then
@@ -97,7 +97,7 @@ jobs:
     # Pull requests run tests but never receive or use private signing material.
     - name: Check persistent release signing secrets
       id: signing
-      if: ${{ github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') }}
+      if: ${{ (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/feature/aura-echo-latest-island-icon') && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') }}
       env:
         KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
         STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
@@ -111,7 +111,7 @@ jobs:
           echo "configured=false" >> "$GITHUB_OUTPUT"
           {
             echo "## Release APK not built"
-            echo "The persistent signing key is not configured. Add the four repository Actions secrets described in [docs/RELEASE_SIGNING.md](https://github.com/ravanmr651-rgb/Echo-Music-custom/blob/main/docs/RELEASE_SIGNING.md), then run this workflow on `main`."
+            echo "The persistent signing key is not configured. Add the four repository Actions secrets described in [docs/RELEASE_SIGNING.md](https://github.com/ravanmr651-rgb/Echo-Music-custom/blob/main/docs/RELEASE_SIGNING.md), then run this workflow on `main` or the isolated AURA feature branch."
             echo "No temporary/debug-signed release APK will be produced."
           } >> "$GITHUB_STEP_SUMMARY"
           echo "::warning::Persistent release signing secrets are missing; skipping distributable APK build."
