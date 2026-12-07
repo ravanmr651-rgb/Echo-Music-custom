@@ -108,9 +108,9 @@ Ambient Mode may layer muted Canvas video artwork inside the existing album-art 
 ## AURA v1.5.0 Player Experience Controls
 
 - Place player-effect preferences in the existing Appearance → Player settings group, using `Material3SettingsGroup`, `Material3SettingsItem` and persistent DataStore-backed `rememberPreference` values.
-- Give independently optional visual effects independent switches. AURA 3D artwork motion defaults to on; the AURA audio visualizer is opt-in and defaults to off; Reduce Motion defaults to off.
-- Reduce Motion must suppress non-essential continuous player motion. Data Saver must also suppress the Canvas and live visualizer layers.
-- Do not present the audio visualizer as complete until its renderer is connected to the player and conditionally removed from composition when disabled.
+- Give independently optional visual effects independent switches. AURA 3D artwork motion defaults to on; the AURA audio visualizer is not included in the current player UI; Reduce Motion defaults to off.
+- Reduce Motion must suppress non-essential continuous player motion. Data Saver must also suppress the Canvas layer.
+- The unused AURA visualizer setting has been removed; do not describe a player visualizer as shipped until a renderer exists and is tested.
 - Start infinite motion only while playback is active and the relevant player surface is composed. Remove conditional visual layers entirely when disabled so their effects and resources are disposed.
 - Keep descriptive labels and concise descriptions for every new control; do not hide customization in undocumented gestures.
 
@@ -131,7 +131,7 @@ Ambient Mode may layer muted Canvas video artwork inside the existing album-art 
 ## AURA NEBULA — signature motion
 
 - Apply the mini-player fold to both the New Mini Player and Legacy Mini Player so the chosen design does not change swipe behavior. Use drag progress only (no free-running animation), hinge from the leading/trailing edge, clamp perspective, and return to a neutral transform when the gesture settles.
-- Home wordmark motion is subtle 3D rotation, lift and glow. Compose its infinite transition only while the preference is enabled and neither Reduce Motion nor Data Saver is active.
+- The AURA Home wordmark is static. Do not add continuous 3D tilt, lift or glow to the title.
 - The default player and Home experience must remain fully usable with all motion toggles off.
 
 ## AURA Pro EQ — output profiles
@@ -145,3 +145,10 @@ Ambient Mode may layer muted Canvas video artwork inside the existing album-art 
 - For year-scoped recaps, show average daily listening minutes alongside total listening time.
 - Build a generated Wrapped playlist using the selected recap period's exact start and end timestamps; All Time uses the full available history.
 - Do not upload listening history or statistics unless the user explicitly chooses a share action.
+
+
+## AURA launcher icon
+
+- Use the supplied AURA Music logo as the default launcher artwork on both legacy and adaptive launchers.
+- Adaptive icon foreground uses a density-independent bitmap with safe padding and a white background; keep the wordmark and the MUSIC line within the central safe region.
+- Keep optional alternate icon choices separate from the default icon resource.
