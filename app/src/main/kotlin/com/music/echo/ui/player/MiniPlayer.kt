@@ -1220,12 +1220,11 @@ private fun MiniPlayerBackgroundLayer(
           model =
             ImageRequest.Builder(context)
               .data(mediaMetadata?.thumbnailUrl)
-              .size(128, 128)
-              .allowHardware(false)
+              .size(64, 64)
               .build(),
           contentDescription = null,
           contentScale = ContentScale.Crop,
-          modifier = Modifier.fillMaxSize().blur(if (lowEndPerformance) 7.dp else 30.dp),
+          modifier = Modifier.fillMaxSize().blur(if (lowEndPerformance) 6.dp else 20.dp),
         )
         Box(modifier = Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.45f)))
       }

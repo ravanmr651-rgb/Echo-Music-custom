@@ -418,7 +418,7 @@ class MainActivity : ComponentActivity() {
     }
 
     if (java.io.File(filesDir, "clear_export_state").exists()) {
-      lifecycleScope.launch {
+      lifecycleScope.launch(Dispatchers.IO) {
         dataStore.edit { preferences ->
           preferences.remove(echo.music.iad1tya.constants.ExportingSongIdsKey)
           preferences.remove(echo.music.iad1tya.constants.ExportedSongIdsKey)
@@ -428,7 +428,7 @@ class MainActivity : ComponentActivity() {
       }
     }
 
-    lifecycleScope.launch {
+    lifecycleScope.launch(Dispatchers.IO) {
       dataStore.data
         .map {
           (try {
@@ -438,19 +438,21 @@ class MainActivity : ComponentActivity() {
           }) ?: false
         }
         .distinctUntilChanged()
-        .collectLatest {
-          if (it) {
-            window.setFlags(
-              WindowManager.LayoutParams.FLAG_SECURE,
-              WindowManager.LayoutParams.FLAG_SECURE,
-            )
-          } else {
-            window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        .collectLatest { secure ->
+          withContext(Dispatchers.Main) {
+            if (secure) {
+              window.setFlags(
+                WindowManager.LayoutParams.FLAG_SECURE,
+                WindowManager.LayoutParams.FLAG_SECURE,
+              )
+            } else {
+              window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+            }
           }
         }
     }
 
-    lifecycleScope.launch {
+    lifecycleScope.launch(Dispatchers.IO) {
       val aiRecommendationsEnabled =
         dataStore.data.map { it[AiRecommendationsKey] ?: false }.first()
       if (aiRecommendationsEnabled) {

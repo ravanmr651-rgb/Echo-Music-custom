@@ -781,75 +781,88 @@ constructor(
 
   private suspend fun load() {
     isLoading.value = true
-
-    loadLocalDataPhase()
-
-    loadNetworkDataPhase()
-
-    isLoading.value = false
+    try {
+      // Start the primary YouTube Home request alongside local database preparation.
+      // Previously, slow local Quick Picks / history queries delayed the first network request.
+      coroutineScope {
+        val localPhase = async(Dispatchers.IO) { loadLocalDataPhase() }
+        val networkPhase = async(Dispatchers.IO) { loadNetworkDataPhase() }
+        localPhase.await()
+        networkPhase.await()
+      }
+    } finally {
+      isLoading.value = false
+    }
   }
 
   private val _isLoadingMore = MutableStateFlow(false)
 
   fun loadMoreYouTubeItems(continuation: String?) {
-    if (continuation == null || _isLoadingMore.value) return
-    val hideExplicit = context.dataStore.get(HideExplicitKey, false)
-    val hideVideoSongs = context.dataStore.get(HideVideoSongsKey, false)
-    val hideYoutubeShorts = context.dataStore.get(HideYoutubeShortsKey, false)
+    if (continuation == null || !_isLoadingMore.compareAndSet(false, true)) return
 
     viewModelScope.launch(Dispatchers.IO) {
-      _isLoadingMore.value = true
-      var currentContinuation = continuation
-      var hasNewItems = false
+      try {
+        // Preferences are read on IO too; a fling can call this path repeatedly.
+        val hideExplicit = context.dataStore.get(HideExplicitKey, false)
+        val hideVideoSongs = context.dataStore.get(HideVideoSongsKey, false)
+        val hideYoutubeShorts = context.dataStore.get(HideYoutubeShortsKey, false)
+        var currentContinuation = continuation
+        var hasNewItems = false
 
-      while (currentContinuation != null && !hasNewItems) {
-        val nextSections = YouTube.home(currentContinuation).getOrNull() ?: break
-        currentContinuation = nextSections.continuation
+        while (currentContinuation != null && !hasNewItems) {
+          val nextSections = YouTube.home(currentContinuation).getOrNull() ?: break
+          currentContinuation = nextSections.continuation
 
-        val isMainHome = selectedChip.value == null
-        val isPodcastChip =
-          selectedChip.value?.title?.contains("podcast", ignoreCase = true) == true
-        val newSections =
-          (if (isMainHome) nextSections.sections
-            else
-              PodcastProgress.withoutContinueShelf(
-                nextSections.sections,
-                context.getString(R.string.continue_listening),
-              ))
-            .filterNot { it.isStationListenTogether || isListenAgain(it) }
-            .mapNotNull { section ->
-              val filteredItems =
-                section.items
-                  .let { items ->
-                    if (isMainHome) {
-                      items.filterPodcasts()
-                    } else if (isPodcastChip) {
-                      items.filter {
-                        (it is SongItem && it.isPodcastEpisode) ||
-                          (it is PlaylistItem && it.isPodcast)
+          val isMainHome = selectedChip.value == null
+          val isPodcastChip =
+            selectedChip.value?.title?.contains("podcast", ignoreCase = true) == true
+          val newSections =
+            (if (isMainHome) nextSections.sections
+              else
+                PodcastProgress.withoutContinueShelf(
+                  nextSections.sections,
+                  context.getString(R.string.continue_listening),
+                ))
+              .filterNot { it.isStationListenTogether || isListenAgain(it) }
+              .mapNotNull { section ->
+                val filteredItems =
+                  section.items
+                    .let { items ->
+                      if (isMainHome) {
+                        items.filterPodcasts()
+                      } else if (isPodcastChip) {
+                        items.filter {
+                          (it is SongItem && it.isPodcastEpisode) ||
+                            (it is PlaylistItem && it.isPodcast)
+                        }
+                      } else {
+                        items
                       }
-                    } else {
-                      items
                     }
-                  }
-                  .filterExplicit(hideExplicit)
-                  .filterVideoSongs(hideVideoSongs)
-                  .filterYoutubeShorts(hideYoutubeShorts)
-              if (filteredItems.isEmpty()) null else section.copy(items = filteredItems)
-            }
+                    .filterExplicit(hideExplicit)
+                    .filterVideoSongs(hideVideoSongs)
+                    .filterYoutubeShorts(hideYoutubeShorts)
+                if (filteredItems.isEmpty()) null else section.copy(items = filteredItems)
+              }
 
-        if (newSections.isNotEmpty()) {
-          hasNewItems = true
+          if (newSections.isNotEmpty()) {
+            hasNewItems = true
+          }
+
+          homePage.value =
+            nextSections.copy(
+              chips = homePage.value?.chips,
+              continuation = currentContinuation,
+              sections = homePage.value?.sections.orEmpty() + newSections,
+            )
         }
-
-        homePage.value =
-          nextSections.copy(
-            chips = homePage.value?.chips,
-            continuation = currentContinuation,
-            sections = homePage.value?.sections.orEmpty() + newSections,
-          )
+      } catch (e: kotlinx.coroutines.CancellationException) {
+        throw e
+      } catch (e: Exception) {
+        reportException(e)
+      } finally {
+        _isLoadingMore.value = false
       }
-      _isLoadingMore.value = false
     }
   }
 
