@@ -99,6 +99,13 @@ import echo.music.iad1tya.constants.AutomixCrossfadeKey
 import echo.music.iad1tya.constants.CrossfadeDurationKey
 import echo.music.iad1tya.constants.CrossfadeEnabledKey
 import echo.music.iad1tya.constants.CrossfadeGaplessKey
+import echo.music.iad1tya.constants.CrossmixLengthKey
+import echo.music.iad1tya.constants.CrossmixStyleKey
+import echo.music.iad1tya.constants.CrossmixStuntsKey
+import echo.music.iad1tya.playback.smart.CrossmixLength
+import echo.music.iad1tya.playback.smart.CrossmixPlanner
+import echo.music.iad1tya.playback.smart.CrossmixSettings
+import echo.music.iad1tya.playback.smart.CrossmixStyle
 import echo.music.iad1tya.constants.DisableLoadMoreWhenRepeatAllKey
 import echo.music.iad1tya.constants.DiscordTokenKey
 import echo.music.iad1tya.constants.EnableBitPerfectUsbDacKey
@@ -307,6 +314,8 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
   private var crossfadeEnabled = false
   private var crossfadeDuration = 5000f
   private var crossfadeGapless = true
+  @Volatile private var crossmixStyle = CrossmixStyle.AUTO
+  @Volatile private var crossmixStunts = true
   private var crossfadeTriggerJob: Job? = null
   private val preArmManager by lazy {
     echo.music.iad1tya.playback.crossfade.AdaptivePreArmManager()
@@ -1420,9 +1429,13 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
 
     combine(
         dataStore.data.map { prefs ->
+          val baseDuration = prefs[CrossfadeDurationKey] ?: 5f
+          val lengthName = prefs[CrossmixLengthKey] ?: CrossmixLength.MEDIUM.name
+          val length =
+            runCatching { CrossmixLength.valueOf(lengthName) }.getOrDefault(CrossmixLength.MEDIUM)
           Triple(
             prefs[CrossfadeEnabledKey] ?: false,
-            prefs[CrossfadeDurationKey] ?: 5f,
+            CrossmixPlanner.effectiveDurationMs(baseDuration, length) / 1000f,
             prefs[CrossfadeGaplessKey] ?: true,
           )
         },
@@ -1443,6 +1456,18 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
           crossfadeTriggerJob = null
           automixDebugInfo.value = null
         }
+      }
+
+    dataStore.data
+      .map { prefs ->
+        val styleName = prefs[CrossmixStyleKey] ?: CrossmixStyle.AUTO.name
+        runCatching { CrossmixStyle.valueOf(styleName) }.getOrDefault(CrossmixStyle.AUTO) to
+          (prefs[CrossmixStuntsKey] ?: true)
+      }
+      .distinctUntilChanged()
+      .collect(scope) { (style, stunts) ->
+        crossmixStyle = style
+        crossmixStunts = stunts
       }
 
     dataStore.data
@@ -6420,6 +6445,8 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
     crossfadeJob = scope.launch {
       val djPlan = activeAutomixPlan
       val duration = djPlan?.overlapMs ?: crossfadeDuration.toLong()
+      val transitionStyle =
+        CrossmixPlanner.resolveStyle(CrossmixSettings(style = crossmixStyle, stunts = crossmixStunts))
       // Fine-grained ramp: aim for ~15ms per volume step so each gain increment is
       // below the threshold of audibility. Coarse steps (the old 100ms) make the fade
       // a stepped "zipper"/click; at 15ms the ramp sounds continuous. Volume writes are
@@ -6472,13 +6499,20 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
           }
 
           val progress = (i / steps.toFloat()).coerceIn(0f, 1f)
-          val gains = echo.music.iad1tya.playback.crossfade.EqualPowerCurve.calculateGains(progress)
+          val gains = CrossmixPlanner.sampleEnvelope(transitionStyle, progress)
 
           try {
             player.volume = startVolume * gains.incomingGain
             fadingPlayer?.volume = startVolume * gains.outgoingGain
           } catch (e: Exception) {
             break
+          }
+
+          if (djPlan == null) {
+            // Smart Crossmix styles apply a gentle low-end duck during the overlap even when the
+            // AI DJ analysis plan is unavailable.
+            outDuck?.setMix(gains.duckFactor)
+            inDuck?.setMix(0f)
           }
 
           if (djPlan != null) {
