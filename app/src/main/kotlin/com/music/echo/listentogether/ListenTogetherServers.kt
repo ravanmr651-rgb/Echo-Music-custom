@@ -11,6 +11,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import okhttp3.OkHttpClient
@@ -67,7 +68,7 @@ object ListenTogetherServers {
     return try {
       val jsonObject = Json.parseToJsonElement(json).jsonObject
       fun read(key: String, fallback: String): String =
-        runCatching { jsonObject[key]?.jsonPrimitive?.content?.trim() }
+        runCatching { jsonObject[key]?.takeUnless { it == JsonNull }?.jsonPrimitive?.content?.trim() }
           .getOrNull()
           ?.takeIf { it.isNotEmpty() }
           ?: fallback
