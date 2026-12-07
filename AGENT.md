@@ -404,7 +404,7 @@ The `feature/aura-v1.5-nebula` branch develops AURA Music v1.5.0 separately from
 - Persistent visual preferences live in `core/src/main/kotlin/echo/music/iad1tya/constants/PreferenceKeys.kt`: `Aura3DArtworkEnabledKey`, `AuraAudioVisualizerEnabledKey`, and `ReduceMotionKey`.
 - Controls are exposed in Appearance → Player using the existing grouped settings list and `rememberPreference`.
 - In `ui/player/Player.kt`, 3D artwork tilt is only composed during active playback when enabled and not in Data Saver / Reduce Motion mode.
-- The live audio visualizer is only composed when enabled, playing a non-episode item, and not in Data Saver / Reduce Motion mode. Conditional composition is intentional so its effects/resources can be disposed when disabled.
+- `AuraAudioVisualizerEnabledKey` is a persisted opt-in preference, defaults to off, and is exposed in Appearance → Player. The full-screen audio visualizer renderer is not yet wired into `Player.kt`; do not mark the visualizer feature complete until it is conditionally composed only while enabled, actively playing a non-episode item, and outside Data Saver / Reduce Motion mode.
 - Canvas artwork is disabled for Data Saver and Reduce Motion.
 - New optional player features must have independent persisted user controls when they add continuous animation, consume extra resources, request permissions, or change user-facing behavior.
 - Performance rule: never run infinite visual animations while paused or when their surface is not composed; keep expensive work off the main thread and cancel stale work on track changes.
