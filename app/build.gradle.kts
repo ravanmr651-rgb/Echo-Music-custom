@@ -1,3 +1,4 @@
+import java.util.Base64
 import java.util.Properties
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
@@ -397,7 +398,7 @@ val prepareAuraLauncherIcon by tasks.registering {
     if (!encodedIcon.isFile) {
       throw GradleException("Missing AURA launcher icon source: ${encodedIcon.path}")
     }
-    val imageBytes = java.util.Base64.getMimeDecoder().decode(encodedIcon.readText())
+    val imageBytes = Base64.getMimeDecoder().decode(encodedIcon.readText())
     generatedIcons.forEach { output ->
       output.parentFile.mkdirs()
       output.writeBytes(imageBytes)
