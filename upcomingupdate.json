@@ -18,7 +18,12 @@
     "AURA Home: removed the title-motion control and kept the AURA brand title static.",
     "AURA Live Island: retain the existing camera-area mini pill and expanded now-playing controls.",
     "AURA Performance Mode: Low-End Performance Mode remains optional and defaults OFF for fresh installs.",
-    "AURA Song Editor: edit song title, artist, album and year; choose and save custom cover artwork locally; import or edit synced lyrics from LRC, SRT, VTT, TTML and TXT files."
+    "AURA Song Editor: edit song title, artist, album and year; choose and save custom cover artwork locally; import or edit synced lyrics from LRC, SRT, VTT, TTML and TXT files.",
+    "Echo v1.4.11: Smart Crossmix with selectable transition style and length, plus optional DJ stunts in Player Settings.",
+    "Echo v1.4.11: Audio Lab & Signal Path with persistent Spatial Reverb presets and Spatial 8D controls.",
+    "Echo v1.4.11: optional Monochrome lossless FLAC and JioSaavn AAC audio sources, integrated into playback, Cast and preloading; both default OFF.",
+    "Echo v1.4.11: optional screen-off volume-key long-press track controls; short presses continue to adjust volume.",
+    "Echo v1.4.11: guarded media-button handling avoids starting playback service when there is no queue to resume."
   ],
   "bug_fixes": [
     "Queue: fix snackbar saying a song was removed from the playlist when swiping it out of the playback queue (#866)",
@@ -42,7 +47,9 @@
     "Artist page: the artist's video, or the Apple Music motion art of a top song, plays behind the photo instead of in a small square next to the name, with a chip naming the song; no more stretched YouTube clips, and a lighter fade over the header",
     "Navigation: restore the missing isMorphing state used by the floating toolbar collapse animation to fix Kotlin compilation.",
     "Player: track-duration polling now validates metadata against the active media ID, preventing a skipped track from inheriting the previous song's duration.",
-    "Playback cache: clear stale YouTube cache data when the requested audio-quality tier changes, and cover same-tier, changed-tier and unknown-tier behavior with unit tests."
+    "Playback cache: clear stale YouTube cache data when the requested audio-quality tier changes, and cover same-tier, changed-tier and unknown-tier behavior with unit tests.",
+    "Playback: prevent stale YouTube cache bytes from being reused after the requested audio-quality tier changes; add same-tier, changed-tier and unknown-tier tests.",
+    "Media session: ignore media-button service starts when no queue can resume, preventing a foreground-service start without a foreground notification."
   ],
   "contributors": [
     "PurveshShinde"
