@@ -948,11 +948,16 @@ class MainActivity : ComponentActivity() {
           )
 
         val (useFloatingNavBar) = rememberPreference(UseFloatingNavBarKey, defaultValue = false)
+        val (collapseNavBarOnScroll) =
+          rememberPreference(CollapseNavBarOnScrollKey, defaultValue = true)
         val floatingNavBarScrollConnection =
           rememberFloatingTabBarScrollConnection(scrollThreshold = 40.dp)
-        // Keep the classic full navigation toolbar expanded. The old scroll-to-orb morph
-        // caused repeated layout/graphics work on lower-end devices.
-        val isDefaultNavCollapsed = false
+        val isDefaultNavCollapsed =
+          collapseNavBarOnScroll &&
+            !useFloatingNavBar &&
+            !showRail &&
+            shouldShowNavigationBar &&
+            floatingNavBarScrollConnection.isInline
 
         val playerBottomSheetState =
           rememberBottomSheetState(
@@ -1252,15 +1257,15 @@ class MainActivity : ComponentActivity() {
             defaultValue = PlayerBackgroundStyle.DEFAULT,
           )
 
-        // The Home feed is a tall, image-heavy LazyColumn. Recording the complete
-        // navigation tree into a backdrop on every fling frame adds avoidable GPU work.
-        // Keep the glossy material fallback on Home and preserve live backdrop glass elsewhere.
-        val isHomeFeed = navBackStackEntry?.destination?.route == Screens.Home.route
+        // Record the navigation backdrop only while a Liquid Glass surface needs it.
+        // This keeps normal scrolling free of the off-screen layer cost while allowing
+        // the mini-player to sample the live Home artwork when glass is enabled.
         val shouldCaptureGlassBackdrop =
-          !isHomeFeed &&
-            ((liquidGlassGlobalEnabled &&
-              (liquidGlassMiniPlayerEnabled || liquidGlassNavBarEnabled)) ||
-              miniPlayerBackgroundStyle == PlayerBackgroundStyle.LIQUID_GLASS)
+          (liquidGlassGlobalEnabled &&
+            (liquidGlassPlayerEnabled ||
+              liquidGlassMiniPlayerEnabled ||
+              liquidGlassNavBarEnabled)) ||
+            miniPlayerBackgroundStyle == PlayerBackgroundStyle.LIQUID_GLASS
 
         val glassEffectConfig =
           remember(
@@ -1875,7 +1880,7 @@ class MainActivity : ComponentActivity() {
                     Modifier.then(
                       if (shouldCaptureGlassBackdrop) Modifier.layerBackdrop(appBackdrop)
                       else Modifier,
-                    ),
+                    ).nestedScroll(topAppBarScrollBehavior.nestedScrollConnection),
                 ) {
                   navigationBuilder(
                     navController = navController,
