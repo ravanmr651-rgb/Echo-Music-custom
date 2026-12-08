@@ -1735,7 +1735,7 @@ class MainActivity : ComponentActivity() {
               Modifier.fillMaxSize()
                 .nestedScroll(topAppBarScrollBehavior.nestedScrollConnection)
                 .then(
-                  if (!showRail && shouldShowNavigationBar && useFloatingNavBar) {
+                  if (!showRail && shouldShowNavigationBar) {
                     Modifier.nestedScroll(floatingNavBarScrollConnection)
                   } else {
                     Modifier
@@ -1880,7 +1880,7 @@ class MainActivity : ComponentActivity() {
                     Modifier.then(
                       if (shouldCaptureGlassBackdrop) Modifier.layerBackdrop(appBackdrop)
                       else Modifier,
-                    ).nestedScroll(topAppBarScrollBehavior.nestedScrollConnection),
+                    ),
                 ) {
                   navigationBuilder(
                     navController = navController,
