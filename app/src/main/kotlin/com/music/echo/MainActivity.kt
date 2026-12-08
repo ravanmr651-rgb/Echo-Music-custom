@@ -1646,7 +1646,10 @@ class MainActivity : ComponentActivity() {
                           navController.navigate("wrapped") { launchSingleTop = true }
                         },
                         onSearchLongClick = onRailSearchLongClick,
-                        isCollapsed = false,
+                        isCollapsed =
+                          isDefaultNavCollapsed &&
+                            !playerBottomSheetState.isExpanded &&
+                            playerBottomSheetState.progress < 0.05f,
                         onExpandClick = { floatingNavBarScrollConnection.expand() },
                         isSelected = { screen ->
                           currentRoute == screen.route ||
