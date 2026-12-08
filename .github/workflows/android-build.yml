@@ -2,7 +2,7 @@ name: Android CI
 
 on:
   push:
-    branches: [ "main", "aura-futuristic-upgrade", "feature/aura-v1.5-nebula", "feature/aura-echo-latest-island-icon", "recovery/build203-settings-fix" ]
+    branches: [ "main", "aura-futuristic-upgrade", "feature/aura-v1.5-nebula", "feature/aura-echo-latest-island-icon", "recovery/build203-settings-fix", "feature/aura-liquid-glass-scroll-perf" ]
   pull_request:
     branches: [ "main" ]
   workflow_dispatch:
@@ -97,7 +97,7 @@ jobs:
     # Pull requests run tests but never receive or use private signing material.
     - name: Check persistent release signing secrets
       id: signing
-      if: ${{ (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/feature/aura-echo-latest-island-icon' || github.ref == 'refs/heads/recovery/build203-settings-fix') && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') }}
+      if: ${{ (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/feature/aura-echo-latest-island-icon' || github.ref == 'refs/heads/recovery/build203-settings-fix' || github.ref == 'refs/heads/feature/aura-liquid-glass-scroll-perf') && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') }}
       env:
         KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
         STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
