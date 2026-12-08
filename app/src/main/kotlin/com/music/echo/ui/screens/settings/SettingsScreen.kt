@@ -8,11 +8,8 @@ import android.provider.Settings
 import android.widget.Toast
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -257,6 +254,7 @@ fun SettingsScreen(
     }
   }
 
+  val libraryItems = buildList {
     if (matches(wrappedAutoPlayText, wrappedAutoPlayDescription)) {
       add(
         Material3SettingsItem(
@@ -274,8 +272,6 @@ fun SettingsScreen(
         ),
       )
     }
-
-  val libraryItems = buildList {
     if (matches(contentText, contentDesc, "language", "country", "lyrics")) {
       add(
         Material3SettingsItem(
