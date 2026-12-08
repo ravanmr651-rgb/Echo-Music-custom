@@ -534,7 +534,6 @@ private fun NewMiniPlayer(
             } else {
               m.clip(shape).background(bgTint)
             }.border(1.dp, outlineColor.copy(alpha = 0.3f), shape)
-          }
           },
     ) {
       MiniPlayerBackgroundLayer(
