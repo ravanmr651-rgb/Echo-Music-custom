@@ -46,8 +46,8 @@ android {
     applicationId = "com.luv.auramusic"
     minSdk = 26
     targetSdk = 36
-    versionCode = 175
-    versionName = "1.5.1"
+    versionCode = 176
+    versionName = "1.5.2"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     vectorDrawables.useSupportLibrary = true
