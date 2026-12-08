@@ -230,7 +230,6 @@ fun MiniPlayer(
         Modifier.liquidGlass(
           config = glassConfig,
           shape = RoundedCornerShape(percent = 50),
-          blurRadiusDp = 3f,
         )
       } else {
         Modifier.clip(RoundedCornerShape(percent = 50)).background(bgTint)
@@ -531,20 +530,11 @@ private fun NewMiniPlayer(
               m.clip(shape).liquidGlass(
                 config = glassConfig,
                 shape = shape,
-                blurRadiusDp = 2.5f,
               )
             } else {
               m.clip(shape).background(bgTint)
             }.border(1.dp, outlineColor.copy(alpha = 0.3f), shape)
           }
-          .drawBehind {
-            val sheen = if (useGlass) 0.24f else 0.08f
-            drawLine(
-              color = Color.White.copy(alpha = sheen),
-              start = Offset(size.width * 0.16f, 1.dp.toPx()),
-              end = Offset(size.width * 0.84f, 1.dp.toPx()),
-              strokeWidth = 1.dp.toPx(),
-            )
           },
     ) {
       MiniPlayerBackgroundLayer(
