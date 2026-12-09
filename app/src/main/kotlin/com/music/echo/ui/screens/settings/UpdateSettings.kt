@@ -35,6 +35,7 @@ import echo.music.iad1tya.BuildConfig
 import echo.music.iad1tya.LocalPlayerAwareWindowInsets
 import echo.music.iad1tya.R
 import echo.music.iad1tya.echomusic.component.UpdateInfoDialog
+import echo.music.iad1tya.echomusic.updater.AURA_LATEST_APK_URL
 import echo.music.iad1tya.echomusic.updater.autoClearOldApks
 import echo.music.iad1tya.echomusic.updater.getAutoUpdateCheckSetting
 import echo.music.iad1tya.echomusic.updater.getBetaUpdatesSetting
@@ -77,6 +78,7 @@ fun UpdateSettings(
   var apkCount by remember { mutableStateOf(getDownloadedApkCount(context)) }
   var showInfoDialog by remember { mutableStateOf(false) }
   var releaseNotes by remember { mutableStateOf<String?>(null) }
+  var latestApkUrl by remember { mutableStateOf<String?>(null) }
 
   LaunchedEffect(Unit) {
     autoClearOldApks(context)
@@ -84,11 +86,34 @@ fun UpdateSettings(
 
     kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
       try {
-        val url =
+        val connection =
           java.net.URL("https://api.github.com/repos/ravanmr651-rgb/Echo-Music-custom/releases/latest")
-        val json = url.openStream().bufferedReader().use { it.readText() }
+            .openConnection()
+            .apply {
+              connectTimeout = 10_000
+              readTimeout = 10_000
+            }
+        val json = connection.getInputStream().bufferedReader().use { it.readText() }
         val targetRelease = JSONObject(json)
-        releaseNotes = targetRelease.getString("body")
+        val assets = targetRelease.optJSONArray("assets")
+        var apkUrl: String? = null
+        if (assets != null) {
+          for (index in 0 until assets.length()) {
+            val asset = assets.optJSONObject(index) ?: continue
+            val assetName = asset.optString("name")
+            if (assetName.endsWith(".apk", ignoreCase = true) &&
+                !assetName.contains("debug", ignoreCase = true)
+            ) {
+              apkUrl = asset.optString("browser_download_url").takeIf { it.isNotBlank() }
+              if (apkUrl != null) break
+            }
+          }
+        }
+        val notes = targetRelease.optString("body").takeIf { it.isNotBlank() }
+        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) {
+          releaseNotes = notes
+          latestApkUrl = apkUrl
+        }
       } catch (e: Exception) {
         e.printStackTrace()
       }
@@ -134,7 +159,7 @@ fun UpdateSettings(
               }
             },
             onClick = {
-              context.safeOpenUri("https://github.com/ravanmr651-rgb/Echo-Music-custom/releases/latest")
+              context.safeOpenUri(latestApkUrl?.takeIf { it.isNotBlank() } ?: AURA_LATEST_APK_URL)
             },
           ),
         ),

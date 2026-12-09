@@ -18,11 +18,13 @@ class NetworkConnectivityObserver(context: Context) {
   private val networkCallback =
     object : ConnectivityManager.NetworkCallback() {
       override fun onAvailable(network: Network) {
-        _networkStatus.trySend(true)
+        _networkStatus.trySend(isCurrentlyConnected())
       }
 
       override fun onLost(network: Network) {
-        _networkStatus.trySend(false)
+        // A Wi-Fi/mobile handoff can report the old network as lost after the new one is ready.
+        // Re-check the active network so this callback cannot leave a stale offline state.
+        _networkStatus.trySend(isCurrentlyConnected())
       }
     }
 

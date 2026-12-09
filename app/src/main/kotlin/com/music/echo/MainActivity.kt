@@ -541,6 +541,9 @@ class MainActivity : ComponentActivity() {
     var availableUpdateDescription by remember {
       androidx.compose.runtime.mutableStateOf<String?>(null)
     }
+    var availableUpdateApkUrl by remember {
+      androidx.compose.runtime.mutableStateOf<String?>(null)
+    }
     var whatsNewInfo by remember {
       androidx.compose.runtime.mutableStateOf<echo.music.iad1tya.echomusic.updater.WhatsNewInfo?>(
         null,
@@ -553,10 +556,21 @@ class MainActivity : ComponentActivity() {
         echo.music.iad1tya.echomusic.updater.getLastSeenChangelogVersion(context)
 
       if (lastSeenVersion.isEmpty() || lastSeenVersion != currentVersion) {
-        // Run migrations for fresh installs and updates
+        // Run migrations for fresh installs and updates. Only initialize the Apple-style
+        // player preference when it has never been saved, preserving existing user choices.
+        val installInfo = runCatching {
+          context.packageManager.getPackageInfo(context.packageName, 0)
+        }.getOrNull()
+        val isFreshInstall =
+          installInfo?.let { it.lastUpdateTime <= it.firstInstallTime + 5_000L }
+            ?: lastSeenVersion.isEmpty()
+
         context.dataStore.edit { preferences ->
           preferences[echo.music.iad1tya.constants.ForceOpusKey] = true
           preferences[echo.music.iad1tya.constants.EnableCronetKey] = true
+          if (echo.music.iad1tya.constants.UseNewPlayerDesignKey !in preferences) {
+            preferences[echo.music.iad1tya.constants.UseNewPlayerDesignKey] = !isFreshInstall
+          }
         }
       }
 
@@ -580,7 +594,7 @@ class MainActivity : ComponentActivity() {
         delay(2000L)
         checkForUpdate(
           context = context,
-          onSuccess = { latestVersion, isAvailable, changelog, _, _, description, _, _ ->
+          onSuccess = { latestVersion, isAvailable, changelog, _, _, description, _, apkDownloadUrl ->
             val currentVersion = BuildConfig.VERSION_NAME
             Log.d(
               "UpdateCheck",
@@ -592,12 +606,18 @@ class MainActivity : ComponentActivity() {
               availableUpdateVersion = latestVersion
               availableUpdateChangelog = changelog
               availableUpdateDescription = description
+              availableUpdateApkUrl = apkDownloadUrl
               showUpdateDialog = true
             }
 
             if (isAvailable && getUpdateNotificationsSetting(context)) {
               Log.d("UpdateCheck", "Posting update notification for $latestVersion")
-              UpdateNotificationHelper.showUpdateNotification(context, latestVersion)
+              UpdateNotificationHelper.showUpdateNotification(
+                context,
+                latestVersion,
+                apkDownloadUrl?.takeIf { it.isNotBlank() }
+                  ?: echo.music.iad1tya.echomusic.updater.AURA_LATEST_APK_URL,
+              )
             }
           },
           onError = {
@@ -787,6 +807,7 @@ class MainActivity : ComponentActivity() {
           version = availableUpdateVersion,
           changelog = availableUpdateChangelog,
           description = availableUpdateDescription,
+          apkUrl = availableUpdateApkUrl,
           onDismiss = { showUpdateDialog = false },
         )
       } else {

@@ -51,23 +51,46 @@ class LyricsProviderOrderTest {
   }
 
   @Test
-  fun chooseProviderWaitsWhileAnEarlierProviderHasNoOutcome() {
+  fun chooseProviderUsesAvailableSyncedLyricsEvenIfEarlierProviderIsPending() {
     val choice =
       LyricsProviderRegistry.chooseProvider(
         listOf("Kugou", "LrcLib"),
         mapOf("LrcLib" to ProviderOutcome.SYNCED),
       )
-    assertEquals(ProviderChoice.Pending, choice)
+    assertEquals(ProviderChoice.Selected("LrcLib"), choice)
   }
 
   @Test
-  fun chooseProviderPrefersEarlierUnsyncedOverLaterSynced() {
+  fun chooseProviderPrefersSyncedLyricsOverEarlierUnsyncedLyrics() {
     val choice =
       LyricsProviderRegistry.chooseProvider(
         listOf("Kugou", "LrcLib"),
         mapOf(
           "Kugou" to ProviderOutcome.UNSYNCED,
           "LrcLib" to ProviderOutcome.SYNCED,
+        ),
+      )
+    assertEquals(ProviderChoice.Selected("LrcLib"), choice)
+  }
+
+  @Test
+  fun chooseProviderWaitsBeforeFallingBackToUnsyncedLyrics() {
+    val choice =
+      LyricsProviderRegistry.chooseProvider(
+        listOf("Kugou", "LrcLib"),
+        mapOf("Kugou" to ProviderOutcome.UNSYNCED),
+      )
+    assertEquals(ProviderChoice.Pending, choice)
+  }
+
+  @Test
+  fun chooseProviderFallsBackToFirstUnsyncedWhenNoProvidersRemainPending() {
+    val choice =
+      LyricsProviderRegistry.chooseProvider(
+        listOf("Kugou", "LrcLib"),
+        mapOf(
+          "Kugou" to ProviderOutcome.UNSYNCED,
+          "LrcLib" to ProviderOutcome.FAILED,
         ),
       )
     assertEquals(ProviderChoice.Selected("Kugou"), choice)

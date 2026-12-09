@@ -14,6 +14,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import echo.music.iad1tya.R
+import echo.music.iad1tya.echomusic.updater.AURA_LATEST_APK_URL
 import echo.music.iad1tya.echomusic.updater.ChangelogSection
 import echo.music.iad1tya.ui.utils.parseMarkdownToSections
 import echo.music.iad1tya.ui.utils.parseSimpleMarkdown
@@ -34,6 +35,7 @@ fun UpdateAvailableDialog(
   version: String,
   changelog: List<ChangelogSection>,
   description: String?,
+  apkUrl: String? = null,
   onDismiss: () -> Unit,
 ) {
   val context = LocalContext.current
@@ -196,7 +198,7 @@ fun UpdateAvailableDialog(
           Button(
             onClick = {
               onDismiss()
-              context.safeOpenUri("https://github.com/ravanmr651-rgb/Echo-Music-custom/releases/latest")
+              context.safeOpenUri(apkUrl?.takeIf { it.isNotBlank() } ?: AURA_LATEST_APK_URL)
             },
             shape = actionShape,
           ) {
