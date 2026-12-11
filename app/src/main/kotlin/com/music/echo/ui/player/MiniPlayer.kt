@@ -31,7 +31,6 @@ import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -74,6 +73,7 @@ import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
@@ -89,7 +89,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Density
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -105,6 +104,9 @@ import echo.music.iad1tya.LocalListenTogetherManager
 import echo.music.iad1tya.LocalPlayerConnection
 import echo.music.iad1tya.R
 import echo.music.iad1tya.constants.CropAlbumArtKey
+import echo.music.iad1tya.constants.AuraFoldSwipeAnimationKey
+import echo.music.iad1tya.constants.AuraLowEndModeKey
+import echo.music.iad1tya.constants.ReduceMotionKey
 import echo.music.iad1tya.constants.DarkModeKey
 import echo.music.iad1tya.constants.MiniPlayerBackgroundStyleKey
 import echo.music.iad1tya.constants.MiniPlayerHeight
@@ -223,11 +225,6 @@ fun MiniPlayer(
     val bgTint =
       if (useGlass) Color.Transparent
       else if (pureBlack) Color.Black else MaterialTheme.colorScheme.surfaceContainerHigh
-    android.util.Log.d(
-      "COLOR_MATCH",
-      "MiniPlayer - isFollowTheme: $isFollowTheme, globalPureBlack: $globalPureBlack, pureBlackMini: $pureBlackMini, pureBlack final: $pureBlack, bgTint: $bgTint",
-    )
-
     val tabBarContentModifier =
       if (useGlass) {
         Modifier.liquidGlass(
@@ -273,10 +270,9 @@ fun MiniPlayer(
             0.dp
           },
         animationSpec =
-          tween(
-            durationMillis = 220,
-            delayMillis = if (isInlineWithNav) 25 else 0,
-            easing = androidx.compose.animation.core.FastOutSlowInEasing,
+          androidx.compose.animation.core.spring(
+            stiffness = 500f,
+            dampingRatio = 0.9f,
           ),
         label = "legacyMiniPlayerInlineStartPadding",
       )
@@ -349,6 +345,11 @@ private fun NewMiniPlayer(
 
   val swipeSensitivity by rememberPreference(SwipeSensitivityKey, 0.73f)
   val swipeThumbnailPref by rememberPreference(SwipeThumbnailKey, true)
+  val foldSwipeMotion by rememberPreference(AuraFoldSwipeAnimationKey, true)
+  val reduceMotion by rememberPreference(ReduceMotionKey, false)
+  val dataSaverEnabled by rememberPreference(echo.music.iad1tya.constants.DataSaverEnabledKey, false)
+  val lowEndPerformance by rememberPreference(AuraLowEndModeKey, false)
+  val foldSwipeEnabled = foldSwipeMotion && !reduceMotion && !dataSaverEnabled && !lowEndPerformance
 
   val listenTogetherManager = LocalListenTogetherManager.current
   val isListenTogetherGuest = listenTogetherManager?.let { it.isGuestPlaybackRestricted } ?: false
@@ -369,7 +370,7 @@ private fun NewMiniPlayer(
   var totalDragDistance by remember { mutableFloatStateOf(0f) }
 
   val animationSpec = remember {
-    spring<Float>(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessLow)
+    spring<Float>(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMediumLow)
   }
 
   val autoSwipeThreshold =
@@ -428,10 +429,9 @@ private fun NewMiniPlayer(
           12.dp
         },
       animationSpec =
-        tween(
-          durationMillis = 220,
-          delayMillis = if (isInlineWithNav) 25 else 0,
-          easing = androidx.compose.animation.core.FastOutSlowInEasing,
+        androidx.compose.animation.core.spring(
+          stiffness = 500f,
+          dampingRatio = 0.9f,
         ),
       label = "miniPlayerInlineStartPadding",
     )
@@ -510,15 +510,30 @@ private fun NewMiniPlayer(
             else Modifier.fillMaxWidth(),
           )
           .height(MiniPlayerHeight)
-          .offset { IntOffset(offsetXAnimatable.value.roundToInt(), 0) }
+          .graphicsLayer {
+            val dragProgress =
+              (offsetXAnimatable.value / size.width.coerceAtLeast(1f)).coerceIn(-0.65f, 0.65f)
+            val foldAmount = if (foldSwipeEnabled) dragProgress else 0f
+            val foldDepth = kotlin.math.abs(foldAmount)
+            translationX = offsetXAnimatable.value
+            rotationY = -foldAmount * 24f
+            rotationX = foldDepth * 0.8f
+            rotationZ = -foldAmount * 0.7f
+            scaleX = 1f - foldDepth * 0.035f
+            scaleY = 1f - foldDepth * 0.012f
+            cameraDistance = 34f * density
+            transformOrigin = TransformOrigin(if (foldAmount >= 0f) 0f else 1f, 0.5f)
+          }
           .let { m ->
             val shape = RoundedCornerShape(percent = 50)
             if (useGlass) {
-                m.clip(shape).liquidGlass(config = glassConfig, shape = shape)
-              } else {
-                m.clip(shape).background(bgTint)
-              }
-              .border(1.dp, outlineColor.copy(alpha = 0.3f), shape)
+              m.clip(shape).liquidGlass(
+                config = glassConfig,
+                shape = shape,
+              )
+            } else {
+              m.clip(shape).background(bgTint)
+            }.border(1.dp, outlineColor.copy(alpha = 0.3f), shape)
           },
     ) {
       MiniPlayerBackgroundLayer(
@@ -756,6 +771,11 @@ private fun LegacyMiniPlayer(progressState: ProgressState, modifier: Modifier = 
 
   val swipeSensitivity by rememberPreference(SwipeSensitivityKey, 0.73f)
   val swipeThumbnailPref by rememberPreference(SwipeThumbnailKey, true)
+  val foldSwipeMotion by rememberPreference(AuraFoldSwipeAnimationKey, true)
+  val reduceMotion by rememberPreference(ReduceMotionKey, false)
+  val dataSaverEnabled by rememberPreference(echo.music.iad1tya.constants.DataSaverEnabledKey, false)
+  val lowEndPerformance by rememberPreference(AuraLowEndModeKey, false)
+  val foldSwipeEnabled = foldSwipeMotion && !reduceMotion && !dataSaverEnabled && !lowEndPerformance
 
   val listenTogetherManager = LocalListenTogetherManager.current
   val isListenTogetherGuest = listenTogetherManager?.let { it.isGuestPlaybackRestricted } ?: false
@@ -871,8 +891,29 @@ private fun LegacyMiniPlayer(progressState: ProgressState, modifier: Modifier = 
       verticalAlignment = Alignment.CenterVertically,
       modifier =
         Modifier.fillMaxSize()
-          .offset { IntOffset(offsetXAnimatable.value.roundToInt(), 0) }
-          .padding(end = 12.dp),
+          .graphicsLayer {
+            val dragProgress =
+              (offsetXAnimatable.value / size.width.coerceAtLeast(1f)).coerceIn(-0.65f, 0.65f)
+            val foldAmount = if (foldSwipeEnabled) dragProgress else 0f
+            val foldDepth = kotlin.math.abs(foldAmount)
+            translationX = offsetXAnimatable.value
+            rotationY = -foldAmount * 22f
+            rotationX = foldDepth * 0.8f
+            rotationZ = -foldAmount * 0.6f
+            scaleX = 1f - foldDepth * 0.032f
+            scaleY = 1f - foldDepth * 0.012f
+            cameraDistance = 34f * density
+            transformOrigin = TransformOrigin(if (foldAmount >= 0f) 0f else 1f, 0.5f)
+          }
+          .padding(end = 12.dp)
+          .drawBehind {
+            drawLine(
+              color = Color.White.copy(alpha = if (useGlass) 0.20f else 0.07f),
+              start = Offset(size.width * 0.14f, 1.dp.toPx()),
+              end = Offset(size.width * 0.86f, 1.dp.toPx()),
+              strokeWidth = 1.dp.toPx(),
+            )
+          },
     ) {
       Box(Modifier.weight(1f)) {
         mediaMetadata?.let {
@@ -1157,6 +1198,7 @@ private fun MiniPlayerBackgroundLayer(
   gradientColors: List<Color>,
 ) {
   val context = LocalContext.current
+  val lowEndPerformance by rememberPreference(AuraLowEndModeKey, false)
 
   when (style) {
     PlayerBackgroundStyle.BLUR -> {
@@ -1165,12 +1207,11 @@ private fun MiniPlayerBackgroundLayer(
           model =
             ImageRequest.Builder(context)
               .data(mediaMetadata?.thumbnailUrl)
-              .size(128, 128)
-              .allowHardware(false)
+              .size(64, 64)
               .build(),
           contentDescription = null,
           contentScale = ContentScale.Crop,
-          modifier = Modifier.fillMaxSize().blur(30.dp),
+          modifier = Modifier.fillMaxSize().blur(if (lowEndPerformance) 6.dp else 20.dp),
         )
         Box(modifier = Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.45f)))
       }
@@ -1187,105 +1228,135 @@ private fun MiniPlayerBackgroundLayer(
     }
     PlayerBackgroundStyle.GLOW_ANIMATED -> {
       if (gradientColors.isNotEmpty()) {
-        val infiniteTransition = rememberInfiniteTransition(label = "GlowAnimation")
-        val progress =
-          infiniteTransition.animateFloat(
-            initialValue = 0f,
-            targetValue = 1f,
-            animationSpec =
-              infiniteRepeatable(
-                animation = tween(20000, easing = LinearEasing),
-                repeatMode = RepeatMode.Restart,
-              ),
-            label = "glowProgress",
+        if (lowEndPerformance) {
+          // Keep the album palette but avoid per-frame radial-gradient recalculation.
+          Box(
+            modifier =
+              Modifier.fillMaxSize()
+                .background(Brush.verticalGradient(gradientColors))
+                .background(Color.Black.copy(alpha = 0.24f)),
           )
+        } else {
+          val infiniteTransition = rememberInfiniteTransition(label = "GlowAnimation")
+          val progress =
+            infiniteTransition.animateFloat(
+              initialValue = 0f,
+              targetValue = 1f,
+              animationSpec =
+                infiniteRepeatable(
+                  animation = tween(20000, easing = LinearEasing),
+                  repeatMode = RepeatMode.Restart,
+                ),
+              label = "glowProgress",
+            )
 
-        val colors = gradientColors
-        Box(
-          modifier =
-            Modifier.fillMaxSize().drawBehind {
-              val p = progress.value
-              val width = size.width
-              val height = size.height
+          val colors = gradientColors
+          Box(
+            modifier =
+              Modifier.fillMaxSize().drawBehind {
+                val p = progress.value
+                val width = size.width
+                val height = size.height
 
-              fun rotatedColorAt(index: Int): Color {
-                val size = colors.size
-                val idx = index.toFloat() + p * size
-                val a = kotlin.math.floor(idx).toInt() % size
-                val b = (a + 1) % size
-                val frac = idx - kotlin.math.floor(idx)
-                return lerp(colors[a], colors[b], frac)
-              }
+                fun rotatedColorAt(index: Int): Color {
+                  val size = colors.size
+                  val idx = index.toFloat() + p * size
+                  val a = kotlin.math.floor(idx).toInt() % size
+                  val b = (a + 1) % size
+                  val frac = idx - kotlin.math.floor(idx)
+                  return lerp(colors[a], colors[b], frac)
+                }
 
-              fun oscillate(min: Float, max: Float, phase: Float): Float {
-                val v = kotlin.math.sin(2f * kotlin.math.PI.toFloat() * (p + phase))
-                return min + (max - min) * ((v + 1f) * 0.5f)
-              }
+                fun oscillate(min: Float, max: Float, phase: Float): Float {
+                  val v = kotlin.math.sin(2f * kotlin.math.PI.toFloat() * (p + phase))
+                  return min + (max - min) * ((v + 1f) * 0.5f)
+                }
 
-              val c1 = rotatedColorAt(0)
-              val c2 = rotatedColorAt(1)
+                val c1 = rotatedColorAt(0)
+                val c2 = rotatedColorAt(1)
 
-              val o1x = oscillate(0.0f, 1.0f, 0.0f)
-              val o1y = oscillate(0.0f, 0.5f, 0.1f)
-              val o2x = oscillate(1.0f, 0.0f, 0.2f)
-              val o2y = oscillate(0.5f, 1.0f, 0.3f)
+                val o1x = oscillate(0.0f, 1.0f, 0.0f)
+                val o1y = oscillate(0.0f, 0.5f, 0.1f)
+                val o2x = oscillate(1.0f, 0.0f, 0.2f)
+                val o2y = oscillate(0.5f, 1.0f, 0.3f)
 
-              val b1 =
-                Brush.radialGradient(
-                  colors = listOf(c1.copy(alpha = 0.8f), Color.Transparent),
-                  center = Offset(width * o1x, height * o1y),
-                  radius = width * 1.2f,
-                )
-              val b2 =
-                Brush.radialGradient(
-                  colors = listOf(c2.copy(alpha = 0.7f), Color.Transparent),
-                  center = Offset(width * o2x, height * o2y),
-                  radius = width * 1.0f,
-                )
+                val b1 =
+                  Brush.radialGradient(
+                    colors = listOf(c1.copy(alpha = 0.8f), Color.Transparent),
+                    center = Offset(width * o1x, height * o1y),
+                    radius = width * 1.2f,
+                  )
+                val b2 =
+                  Brush.radialGradient(
+                    colors = listOf(c2.copy(alpha = 0.7f), Color.Transparent),
+                    center = Offset(width * o2x, height * o2y),
+                    radius = width * 1.0f,
+                  )
 
-              drawRect(Color(0xFF050505))
-              drawRect(b1)
-              drawRect(b2)
-            },
-        )
+                drawRect(Color(0xFF050505))
+                drawRect(b1)
+                drawRect(b2)
+              },
+          )
+        }
       }
     }
     PlayerBackgroundStyle.LIVE_MESH -> {
-      val infiniteTransition = rememberInfiniteTransition(label = "liveMesh")
-      val rotation =
-        infiniteTransition.animateFloat(
-          initialValue = 0f,
-          targetValue = 360f,
-          animationSpec =
-            infiniteRepeatable(
-              animation = tween(60000, easing = LinearEasing),
-              repeatMode = RepeatMode.Restart,
-            ),
-          label = "rotation",
-        )
+      val matrix = remember { ColorMatrix().apply { setToSaturation(1.6f) } }
+      if (lowEndPerformance) {
+        // Static artwork preserves the album-color mood without a full-screen blur
+        // and a continuously rotating image layer on entry-level GPUs.
+        Box(modifier = Modifier.fillMaxSize()) {
+          AsyncImage(
+            model =
+              ImageRequest.Builder(context)
+                .data(mediaMetadata?.thumbnailUrl)
+                .size(128, 128)
+                .allowHardware(false)
+                .build(),
+            contentDescription = null,
+            contentScale = ContentScale.Crop,
+            colorFilter = ColorFilter.colorMatrix(matrix),
+            modifier = Modifier.fillMaxSize(),
+          )
+          Box(modifier = Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.48f)))
+        }
+      } else {
+        val infiniteTransition = rememberInfiniteTransition(label = "liveMesh")
+        val rotation =
+          infiniteTransition.animateFloat(
+            initialValue = 0f,
+            targetValue = 360f,
+            animationSpec =
+              infiniteRepeatable(
+                animation = tween(60000, easing = LinearEasing),
+                repeatMode = RepeatMode.Restart,
+              ),
+            label = "rotation",
+          )
 
-      Box(
-        modifier =
-          Modifier.fillMaxSize().graphicsLayer {
-            scaleX = 1.5f
-            scaleY = 1.5f
-          },
-      ) {
-        val matrix = remember { ColorMatrix().apply { setToSaturation(1.6f) } }
-        AsyncImage(
-          model =
-            ImageRequest.Builder(context)
-              .data(mediaMetadata?.thumbnailUrl)
-              .size(128, 128)
-              .allowHardware(false)
-              .build(),
-          contentDescription = null,
-          contentScale = ContentScale.Crop,
-          colorFilter = ColorFilter.colorMatrix(matrix),
+        Box(
           modifier =
-            Modifier.fillMaxSize().blur(40.dp).graphicsLayer { rotationZ = rotation.value },
-        )
-        Box(modifier = Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.3f)))
+            Modifier.fillMaxSize().graphicsLayer {
+              scaleX = 1.5f
+              scaleY = 1.5f
+            },
+        ) {
+          AsyncImage(
+            model =
+              ImageRequest.Builder(context)
+                .data(mediaMetadata?.thumbnailUrl)
+                .size(128, 128)
+                .allowHardware(false)
+                .build(),
+            contentDescription = null,
+            contentScale = ContentScale.Crop,
+            colorFilter = ColorFilter.colorMatrix(matrix),
+            modifier =
+              Modifier.fillMaxSize().blur(40.dp).graphicsLayer { rotationZ = rotation.value },
+          )
+          Box(modifier = Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.3f)))
+        }
       }
     }
     PlayerBackgroundStyle.LIQUID_GLASS -> {

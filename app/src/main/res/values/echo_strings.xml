@@ -315,8 +315,8 @@
     <string name="disable_load_more_when_repeat_all_desc">Don\'t auto load more songs and similar content when repeat all mode is enabled</string>
     <string name="pause_music_when_media_is_muted">Pause music when media is muted</string>
     <string name="resume_on_bluetooth_connect">Resume on Bluetooth connect</string>
-    <string name="autoplay_on_automotive_connect">Autoplay on Android Auto</string>
-    <string name="autoplay_on_automotive_connect_desc">Start last queue automatically when Android Auto connects</string>
+    <string name="autoplay_on_automotive_connect">Android Auto Queue Resume</string>
+    <string name="autoplay_on_automotive_connect_desc">Resume the restored AURA queue when Android Auto reconnects. Disabled by default.</string>
     <string name="keep_screen_on_when_player_is_expanded">Keep screen on when player is expanded</string>
 
     <string name="crossfade">Crossfade</string>
@@ -528,7 +528,7 @@
     <string name="error_eq_apply_failed">Failed to apply EQ profile: %1$s</string>
 
     <!-- Equalizer Strings -->
-    <string name="echo_equalizer">Equalizer</string>
+    <string name="echo_equalizer">AURA Pro Equalizer</string>
     <string name="echo_equalizer_desc">Pro-grade acoustic tuning &amp; effects</string>
     <string name="eq_simple">Simple</string>
     <string name="eq_advanced">Advanced</string>
@@ -555,7 +555,7 @@
     <string name="eq_preset_dirac_game">Dirac Game</string>
     <string name="eq_enable_title">Equalizer</string>
     <string name="eq_enable_summary">Toggle professional audio processing</string>
-    <string name="eq_label_echo">Echo Signature</string>
+    <string name="eq_label_echo">AURA Signature</string>
     <string name="eq_label_dolby">Dolby Atmos</string>
     <string name="eq_label_dirac">Dirac Audio</string>
     <string name="eq_reset">Reset</string>
@@ -602,25 +602,25 @@
     <string name="widget_description">Music player widget with playback controls</string>
     <string name="queue_widget_description">Music player with queue preview</string>
     <string name="turntable_widget_description">Circular music widget with play and like controls</string>
-    <string name="widget_music_player">Echo Classic (4×1)</string>
-    <string name="widget_turntable">Echo Classic Turntable (2×2)</string>
-    <string name="widget_modern_name">Echo Modern (4×2)</string>
+    <string name="widget_music_player">AURA Classic (4×1)</string>
+    <string name="widget_turntable">AURA Classic Turntable (2×2)</string>
+    <string name="widget_modern_name">AURA Modern (4×2)</string>
     <string name="widget_modern_desc">Sleek player with progress bar, favorite, and library controls</string>
-    <string name="widget_device_name">Echo Stream (4×2)</string>
+    <string name="widget_device_name">AURA Stream (4×2)</string>
     <string name="widget_device_desc">Modern card showing active playback device and audio output</string>
-    <string name="widget_square_name">Echo Compact (2×2)</string>
+    <string name="widget_square_name">AURA Compact (2×2)</string>
     <string name="widget_square_desc">Minimal square player with vibrant glowing controls</string>
-    <string name="widget_showcase_name">Echo Showcase (4×4)</string>
+    <string name="widget_showcase_name">AURA Showcase (4×4)</string>
     <string name="widget_showcase_desc">Expanded hero card with full artwork banner and branded header</string>
-    <string name="widget_slim_name">Echo Pill (4×1)</string>
+    <string name="widget_slim_name">AURA Pill (4×1)</string>
     <string name="widget_slim_desc">Ultra-compact horizontal strip with live playback progress</string>
-    <string name="widget_vinyl_name">Echo Vinyl Disc (Square)</string>
+    <string name="widget_vinyl_name">AURA Vinyl Disc (Square)</string>
     <string name="widget_vinyl_desc">Realistic spinning vinyl turntable with tonearm and frosted dark glass</string>
-    <string name="widget_aurora_name">Echo Aurora Studio (4×2)</string>
+    <string name="widget_aurora_name">AURA Aurora Studio (4×2)</string>
     <string name="widget_aurora_desc">Aurora glassmorphism card with synchronized lyrics, device switcher, and glowing controls</string>
-    <string name="widget_vintage_name">Echo Vintage Turntable (4×2)</string>
+    <string name="widget_vintage_name">AURA Vintage Turntable (4×2)</string>
     <string name="widget_vintage_desc">Warm parchment retro turntable with spinning vinyl disc and chocolate accents</string>
-    <string name="widget_adaptive_name">Echo Adaptive Player</string>
+    <string name="widget_adaptive_name">AURA Adaptive Player</string>
     <string name="widget_adaptive_desc">Adaptive 2-in-1 player that expands to show upcoming songs queue</string>
     <string name="widget_queue_empty">No upcoming songs</string>
 

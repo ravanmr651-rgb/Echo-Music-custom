@@ -18,6 +18,7 @@ data class WrappedData(
   val yearLabel: String,
   val totalPlayTimeMs: Long,
   val totalMinutes: Long = totalPlayTimeMs / 60000L,
+  val averageDailyMinutes: Long = 0L,
   val uniqueSongsCount: Int,
   val uniqueArtistsCount: Int,
   val uniqueAlbumsCount: Int,
@@ -29,6 +30,10 @@ data class WrappedData(
   val top5Artists: List<Artist>,
   val topAlbum: Album?,
   val top5Albums: List<Album>,
+  val activeListeningDays: Int = 0,
+  val longestListeningStreakDays: Int = 0,
+  val peakListeningHour: Int? = null,
+  val peakListeningHourPlayTimeMs: Long = 0L,
   val dominantVibe: String = "Diverse Explorer",
 )
 

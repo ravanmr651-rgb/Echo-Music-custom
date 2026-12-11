@@ -208,6 +208,7 @@ import echo.music.iad1tya.ui.component.floatingtabbar.rememberFloatingTabBarScro
 import echo.music.iad1tya.ui.component.shimmer.getShimmerTheme
 import echo.music.iad1tya.ui.menu.YouTubeSongMenu
 import echo.music.iad1tya.ui.player.BottomSheetPlayer
+import echo.music.iad1tya.ui.player.AuraLiveIsland
 import echo.music.iad1tya.ui.screens.Screens
 import echo.music.iad1tya.ui.screens.SettingDialoge
 import echo.music.iad1tya.ui.screens.WelcomeDialog
@@ -223,6 +224,7 @@ import echo.music.iad1tya.ui.utils.appBarScrollBehavior
 import echo.music.iad1tya.ui.utils.resetHeightOffset
 import echo.music.iad1tya.utils.SyncUtils
 import echo.music.iad1tya.utils.dataStore
+import echo.music.iad1tya.ui.component.AuraHomeBrandTitle
 import echo.music.iad1tya.utils.get
 import echo.music.iad1tya.utils.onlinePlaylistRoute
 import echo.music.iad1tya.utils.rememberEnumPreference
@@ -416,7 +418,7 @@ class MainActivity : ComponentActivity() {
     }
 
     if (java.io.File(filesDir, "clear_export_state").exists()) {
-      lifecycleScope.launch {
+      lifecycleScope.launch(Dispatchers.IO) {
         dataStore.edit { preferences ->
           preferences.remove(echo.music.iad1tya.constants.ExportingSongIdsKey)
           preferences.remove(echo.music.iad1tya.constants.ExportedSongIdsKey)
@@ -426,7 +428,7 @@ class MainActivity : ComponentActivity() {
       }
     }
 
-    lifecycleScope.launch {
+    lifecycleScope.launch(Dispatchers.IO) {
       dataStore.data
         .map {
           (try {
@@ -436,19 +438,21 @@ class MainActivity : ComponentActivity() {
           }) ?: false
         }
         .distinctUntilChanged()
-        .collectLatest {
-          if (it) {
-            window.setFlags(
-              WindowManager.LayoutParams.FLAG_SECURE,
-              WindowManager.LayoutParams.FLAG_SECURE,
-            )
-          } else {
-            window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        .collectLatest { secure ->
+          withContext(Dispatchers.Main) {
+            if (secure) {
+              window.setFlags(
+                WindowManager.LayoutParams.FLAG_SECURE,
+                WindowManager.LayoutParams.FLAG_SECURE,
+              )
+            } else {
+              window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+            }
           }
         }
     }
 
-    lifecycleScope.launch {
+    lifecycleScope.launch(Dispatchers.IO) {
       val aiRecommendationsEnabled =
         dataStore.data.map { it[AiRecommendationsKey] ?: false }.first()
       if (aiRecommendationsEnabled) {
@@ -537,6 +541,9 @@ class MainActivity : ComponentActivity() {
     var availableUpdateDescription by remember {
       androidx.compose.runtime.mutableStateOf<String?>(null)
     }
+    var availableUpdateApkUrl by remember {
+      androidx.compose.runtime.mutableStateOf<String?>(null)
+    }
     var whatsNewInfo by remember {
       androidx.compose.runtime.mutableStateOf<echo.music.iad1tya.echomusic.updater.WhatsNewInfo?>(
         null,
@@ -549,10 +556,21 @@ class MainActivity : ComponentActivity() {
         echo.music.iad1tya.echomusic.updater.getLastSeenChangelogVersion(context)
 
       if (lastSeenVersion.isEmpty() || lastSeenVersion != currentVersion) {
-        // Run migrations for fresh installs and updates
+        // Run migrations for fresh installs and updates. Only initialize the Apple-style
+        // player preference when it has never been saved, preserving existing user choices.
+        val installInfo = runCatching {
+          context.packageManager.getPackageInfo(context.packageName, 0)
+        }.getOrNull()
+        val isFreshInstall =
+          installInfo?.let { it.lastUpdateTime <= it.firstInstallTime + 5_000L }
+            ?: lastSeenVersion.isEmpty()
+
         context.dataStore.edit { preferences ->
           preferences[echo.music.iad1tya.constants.ForceOpusKey] = true
           preferences[echo.music.iad1tya.constants.EnableCronetKey] = true
+          if (echo.music.iad1tya.constants.UseNewPlayerDesignKey !in preferences) {
+            preferences[echo.music.iad1tya.constants.UseNewPlayerDesignKey] = !isFreshInstall
+          }
         }
       }
 
@@ -576,7 +594,7 @@ class MainActivity : ComponentActivity() {
         delay(2000L)
         checkForUpdate(
           context = context,
-          onSuccess = { latestVersion, isAvailable, changelog, _, _, description, _, _ ->
+          onSuccess = { latestVersion, isAvailable, changelog, _, _, description, _, apkDownloadUrl ->
             val currentVersion = BuildConfig.VERSION_NAME
             Log.d(
               "UpdateCheck",
@@ -588,12 +606,18 @@ class MainActivity : ComponentActivity() {
               availableUpdateVersion = latestVersion
               availableUpdateChangelog = changelog
               availableUpdateDescription = description
+              availableUpdateApkUrl = apkDownloadUrl
               showUpdateDialog = true
             }
 
             if (isAvailable && getUpdateNotificationsSetting(context)) {
               Log.d("UpdateCheck", "Posting update notification for $latestVersion")
-              UpdateNotificationHelper.showUpdateNotification(context, latestVersion)
+              UpdateNotificationHelper.showUpdateNotification(
+                context,
+                latestVersion,
+                apkDownloadUrl?.takeIf { it.isNotBlank() }
+                  ?: echo.music.iad1tya.echomusic.updater.AURA_LATEST_APK_URL,
+              )
             }
           },
           onError = {
@@ -671,7 +695,20 @@ class MainActivity : ComponentActivity() {
       if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
         val layoutParams = window.attributes
         if (enableHighRefreshRate) {
-          layoutParams.preferredDisplayModeId = 0
+          val display = window.windowManager.defaultDisplay
+          val currentMode = display.mode
+          val sameResolutionModes =
+            display.supportedModes.filter {
+              it.physicalWidth == currentMode.physicalWidth &&
+                it.physicalHeight == currentMode.physicalHeight
+            }
+          val highRefreshMode =
+            sameResolutionModes
+              .filter { it.refreshRate <= 120.5f }
+              .maxByOrNull { it.refreshRate }
+              ?: sameResolutionModes.maxByOrNull { it.refreshRate }
+
+          layoutParams.preferredDisplayModeId = highRefreshMode?.modeId ?: 0
         } else {
           val modes = window.windowManager.defaultDisplay.supportedModes
           val mode60 =
@@ -770,6 +807,7 @@ class MainActivity : ComponentActivity() {
           version = availableUpdateVersion,
           changelog = availableUpdateChangelog,
           description = availableUpdateDescription,
+          apkUrl = availableUpdateApkUrl,
           onDismiss = { showUpdateDialog = false },
         )
       } else {
@@ -931,10 +969,13 @@ class MainActivity : ComponentActivity() {
           )
 
         val (useFloatingNavBar) = rememberPreference(UseFloatingNavBarKey, defaultValue = false)
+        val (collapseNavBarOnScroll) =
+          rememberPreference(CollapseNavBarOnScrollKey, defaultValue = true)
         val floatingNavBarScrollConnection =
-          rememberFloatingTabBarScrollConnection(scrollThreshold = 20.dp)
+          rememberFloatingTabBarScrollConnection(scrollThreshold = 40.dp)
         val isDefaultNavCollapsed =
-          !useFloatingNavBar &&
+          collapseNavBarOnScroll &&
+            !useFloatingNavBar &&
             !showRail &&
             shouldShowNavigationBar &&
             floatingNavBarScrollConnection.isInline
@@ -956,10 +997,9 @@ class MainActivity : ComponentActivity() {
             expandedBound = maxHeight,
             collapsedBoundAnimationSpec =
               if (!useFloatingNavBar && !showRail && shouldShowNavigationBar) {
-                androidx.compose.animation.core.tween(
-                  durationMillis = 220,
-                  delayMillis = if (isDefaultNavCollapsed) 25 else 0,
-                  easing = androidx.compose.animation.core.FastOutSlowInEasing,
+                androidx.compose.animation.core.spring(
+                  stiffness = 500f,
+                  dampingRatio = 0.9f,
                 )
               } else {
                 NavigationBarAnimationSpec
@@ -1232,6 +1272,21 @@ class MainActivity : ComponentActivity() {
           rememberPreference(LiquidGlassMiniPlayerEnabledKey, defaultValue = true)
         val (liquidGlassNavBarEnabled) =
           rememberPreference(LiquidGlassNavBarEnabledKey, defaultValue = true)
+        val (miniPlayerBackgroundStyle) =
+          rememberEnumPreference(
+            MiniPlayerBackgroundStyleKey,
+            defaultValue = PlayerBackgroundStyle.DEFAULT,
+          )
+
+        // Record the navigation backdrop only while a Liquid Glass surface needs it.
+        // This keeps normal scrolling free of the off-screen layer cost while allowing
+        // the mini-player to sample the live Home artwork when glass is enabled.
+        val shouldCaptureGlassBackdrop =
+          (liquidGlassGlobalEnabled &&
+            (liquidGlassPlayerEnabled ||
+              liquidGlassMiniPlayerEnabled ||
+              liquidGlassNavBarEnabled)) ||
+            miniPlayerBackgroundStyle == PlayerBackgroundStyle.LIQUID_GLASS
 
         val glassEffectConfig =
           remember(
@@ -1272,6 +1327,8 @@ class MainActivity : ComponentActivity() {
           }
 
         val appBackdrop = rememberLayerBackdrop {
+          // Keep the backdrop recording opt-in: normal scrolling must not pay
+          // the off-screen layer cost when no Liquid Glass surface is visible.
           drawRect(baseBg)
           drawContent()
         }
@@ -1326,7 +1383,8 @@ class MainActivity : ComponentActivity() {
           LocalListenTogetherManager provides listenTogetherManager,
           LocalExpandPlayer provides expandPlayer,
         ) {
-          Scaffold(
+          Box(modifier = Modifier.fillMaxSize()) {
+            Scaffold(
             snackbarHost = { SnackbarHost(snackbarHostState) },
             topBar = {
               AnimatedVisibility(
@@ -1334,17 +1392,21 @@ class MainActivity : ComponentActivity() {
                 enter = fadeIn(animationSpec = tween(durationMillis = 300)),
                 exit = fadeOut(animationSpec = tween(durationMillis = 200)),
               ) {
-                Row {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
                   TopAppBar(
                     title = {
-                      Text(
-                        text = currentTitle,
-                        style =
-                          MaterialTheme.typography.titleLarge.copy(
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 24.sp,
-                          ),
-                      )
+                      if (navBackStackEntry?.destination?.route == Screens.Home.route) {
+                        AuraHomeBrandTitle(title = currentTitle)
+                      } else {
+                        Text(
+                          text = currentTitle,
+                          style =
+                            MaterialTheme.typography.titleLarge.copy(
+                              fontWeight = FontWeight.Bold,
+                              fontSize = 24.sp,
+                            ),
+                        )
+                      }
                     },
                     actions = {
                       if (showHistoryButton) {
@@ -1519,20 +1581,6 @@ class MainActivity : ComponentActivity() {
                   val navSlideDistance =
                     bottomInset + FloatingToolbarBottomPadding + NavigationBarHeight
 
-                  val navOffsetY =
-                    if (navigationBarHeight == 0.dp) {
-                      navSlideDistance
-                    } else {
-                      val slideOffset =
-                        navSlideDistance * playerBottomSheetState.progress.coerceIn(0f, 1f)
-                      val hideOffset =
-                        navSlideDistance *
-                          (1 -
-                            navigationBarHeight.coerceAtMost(NavigationBarHeight) /
-                              NavigationBarHeight)
-                      slideOffset + hideOffset
-                    }
-
                   if (useFloatingNavBar) {
                     AppFloatingNavBar(
                       navigationItems = navigationItems,
@@ -1580,7 +1628,20 @@ class MainActivity : ComponentActivity() {
                             },
                           )
                           .height(navSlideDistance)
-                          .offset(y = navOffsetY),
+                          .graphicsLayer {
+                            val slidePx = navSlideDistance.toPx()
+                            val navBarHeightPx = navigationBarHeight.toPx()
+                            translationY =
+                              if (navBarHeightPx == 0f) {
+                                slidePx
+                              } else {
+                                val progress = playerBottomSheetState.progress.coerceIn(0f, 1f)
+                                val slideOffset = slidePx * progress
+                                val hideOffset =
+                                  slidePx * (1f - navBarHeightPx / NavigationBarHeight.toPx())
+                                slideOffset + hideOffset
+                              }
+                          },
                     ) {
                       FloatingNavigationToolbar(
                         items = navigationItems,
@@ -1840,8 +1901,10 @@ class MainActivity : ComponentActivity() {
                       } + fadeOut(tween(400, easing = EmphasizedEasing))
                   },
                   modifier =
-                    Modifier.layerBackdrop(appBackdrop)
-                      .nestedScroll(topAppBarScrollBehavior.nestedScrollConnection),
+                    Modifier.then(
+                      if (shouldCaptureGlassBackdrop) Modifier.layerBackdrop(appBackdrop)
+                      else Modifier,
+                    ),
                 ) {
                   navigationBuilder(
                     navController = navController,
@@ -1852,6 +1915,8 @@ class MainActivity : ComponentActivity() {
                 }
               }
             }
+          }
+            AuraLiveIsland(modifier = Modifier.fillMaxSize())
           }
 
           BottomSheetMenu(
@@ -1880,7 +1945,7 @@ class MainActivity : ComponentActivity() {
                     androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp),
                 ) {
                   Text(
-                    "Enter the 6-digit Echo Connect code shown on ${pairReq.peer.name} to bind devices and sync.",
+                    "Enter the 6-digit AURA Connect code shown on ${pairReq.peer.name} to bind devices and sync.",
                   )
                   androidx.compose.material3.OutlinedTextField(
                     value = codeInput,

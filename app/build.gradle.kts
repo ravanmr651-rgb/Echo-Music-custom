@@ -1,3 +1,4 @@
+import java.util.Base64
 import java.util.Properties
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
@@ -45,8 +46,8 @@ android {
     applicationId = "com.luv.auramusic"
     minSdk = 26
     targetSdk = 36
-    versionCode = 173
-    versionName = "1.4.11.1"
+    versionCode = 178
+    versionName = "1.5.0"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     vectorDrawables.useSupportLibrary = true
@@ -377,4 +378,34 @@ dependencies {
   testImplementation(libs.junit)
   testImplementation(libs.kotlinx.coroutines.test)
   testImplementation(libs.robolectric)
+}
+
+// Keep the user-supplied AURA launcher artwork as the canonical source asset.
+// The base64 source is decoded before Android resource processing so local and CI
+// builds both generate the same adaptive and legacy launcher images.
+val prepareAuraLauncherIcon by tasks.registering {
+  val encodedIcon = rootProject.file("assets/aura_launcher.webp.b64")
+  val generatedIcons =
+    listOf(
+      file("src/main/res/drawable-nodpi/aura_launcher_layer.webp"),
+      file("src/main/res/mipmap-nodpi/aura_launcher.webp"),
+    )
+
+  inputs.file(encodedIcon)
+  outputs.files(generatedIcons)
+
+  doLast {
+    if (!encodedIcon.isFile) {
+      throw GradleException("Missing AURA launcher icon source: ${encodedIcon.path}")
+    }
+    val imageBytes = Base64.getMimeDecoder().decode(encodedIcon.readText())
+    generatedIcons.forEach { output ->
+      output.parentFile.mkdirs()
+      output.writeBytes(imageBytes)
+    }
+  }
+}
+
+tasks.named("preBuild").configure {
+  dependsOn(prepareAuraLauncherIcon)
 }

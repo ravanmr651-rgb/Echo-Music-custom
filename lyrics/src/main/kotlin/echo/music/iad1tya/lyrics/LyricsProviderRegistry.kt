@@ -30,13 +30,18 @@ object LyricsProviderRegistry {
     order: List<String>,
     outcomes: Map<String, ProviderOutcome>,
   ): ProviderChoice {
-    for (name in order) {
-      when (outcomes[name]) {
-        null -> return ProviderChoice.Pending
-        ProviderOutcome.FAILED -> continue
-        ProviderOutcome.SYNCED,
-        ProviderOutcome.UNSYNCED -> return ProviderChoice.Selected(name)
-      }
+    // A synced result is more useful than an earlier provider's plain text lyrics.
+    // Since providers run concurrently, use any synced result as soon as one is ready.
+    order.firstOrNull { outcomes[it] == ProviderOutcome.SYNCED }?.let {
+      return ProviderChoice.Selected(it)
+    }
+
+    // Keep waiting while another provider could still return synced lyrics.
+    if (order.any { outcomes[it] == null }) return ProviderChoice.Pending
+
+    // No synced result arrived: fall back to the first provider with usable unsynced lyrics.
+    order.firstOrNull { outcomes[it] == ProviderOutcome.UNSYNCED }?.let {
+      return ProviderChoice.Selected(it)
     }
     return ProviderChoice.None
   }

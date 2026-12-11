@@ -42,6 +42,12 @@ fun AxionEqScreen(onBackClick: () -> Unit, viewModel: AxionEqViewModel = hiltVie
   val enabled by viewModel.enabled.collectAsState()
   val bandGains by viewModel.bandGains.collectAsState()
   val mode by viewModel.mode.collectAsState()
+  val currentOutputDevice by viewModel.currentOutputDevice.collectAsState()
+  val autoDeviceProfilesEnabled by viewModel.autoDeviceProfilesEnabled.collectAsState()
+  val preampDb by viewModel.preampDb.collectAsState()
+  val qFactor by viewModel.qFactor.collectAsState()
+  val stereoWidthEnabled by viewModel.stereoWidthEnabled.collectAsState()
+  val stereoWidth by viewModel.stereoWidth.collectAsState()
 
   Scaffold(
     topBar = {
@@ -91,8 +97,128 @@ fun AxionEqScreen(onBackClick: () -> Unit, viewModel: AxionEqViewModel = hiltVie
               },
               onClick = { viewModel.setEnabled(!enabled) },
             ),
+            Material3SettingsItem(
+              icon = androidx.compose.ui.res.painterResource(R.drawable.bluetooth),
+              title = { Text("Detected audio output") },
+              description = { Text(currentOutputDevice) },
+            ),
+            Material3SettingsItem(
+              icon = androidx.compose.ui.res.painterResource(R.drawable.equalizer),
+              title = { Text("Auto-switch device EQ") },
+              description = {
+                Text("Auto-apply a saved Bluetooth, USB or wired profile. If multiple outputs are connected, AURA keeps the current global tuning instead of guessing.")
+              },
+              trailingContent = {
+                Switch(
+                  checked = autoDeviceProfilesEnabled,
+                  onCheckedChange = viewModel::setAutoDeviceProfilesEnabled,
+                )
+              },
+              onClick = {
+                viewModel.setAutoDeviceProfilesEnabled(!autoDeviceProfilesEnabled)
+              },
+            ),
           ),
       )
+
+      Column(
+        modifier =
+          Modifier.fillMaxWidth()
+            .clip(MaterialTheme.shapes.extraLarge)
+            .background(MaterialTheme.colorScheme.surfaceContainerLow)
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+      ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+          Text("Preamp", style = MaterialTheme.typography.titleSmall)
+          Spacer(modifier = Modifier.weight(1f))
+          Text(
+            text = "%+.1f dB".format(preampDb),
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.primary,
+          )
+        }
+        Slider(
+          value = preampDb,
+          onValueChange = viewModel::setPreampDb,
+          valueRange = -12f..12f,
+          enabled = enabled,
+        )
+        Text(
+          "Set overall gain before the 10-band filters. Lower it to preserve headroom.",
+          style = MaterialTheme.typography.bodySmall,
+          color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Spacer(modifier = Modifier.height(10.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+          Text("Q Factor", style = MaterialTheme.typography.titleSmall)
+          Spacer(modifier = Modifier.weight(1f))
+          Text(
+            text = "%.2f".format(qFactor),
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.primary,
+          )
+        }
+        Slider(
+          value = qFactor,
+          onValueChange = viewModel::setQFactor,
+          valueRange = 0.3f..5f,
+          steps = 46,
+          enabled = enabled,
+        )
+        Text(
+          "Lower Q gives wider, smoother tonal changes. Higher Q targets narrower frequency bands.",
+          style = MaterialTheme.typography.bodySmall,
+          color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+      }
+
+      Material3SettingsGroup(
+        items =
+          listOf(
+            Material3SettingsItem(
+              icon = androidx.compose.ui.res.painterResource(R.drawable.equalizer),
+              title = { Text("AURA Spatial Width") },
+              description = { Text("Expand stereo ambience while keeping the centre image stable.") },
+              trailingContent = {
+                Switch(
+                  checked = stereoWidthEnabled,
+                  onCheckedChange = viewModel::setStereoWidthEnabled,
+                )
+              },
+              onClick = { viewModel.setStereoWidthEnabled(!stereoWidthEnabled) },
+            ),
+          ),
+      )
+      Column(
+        modifier =
+          Modifier.fillMaxWidth()
+            .clip(MaterialTheme.shapes.extraLarge)
+            .background(MaterialTheme.colorScheme.surfaceContainerLow)
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+      ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+          Text("Stereo Width", style = MaterialTheme.typography.titleSmall)
+          Spacer(modifier = Modifier.weight(1f))
+          Text(
+            text = "${(stereoWidth * 100f).toInt()}%",
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.primary,
+          )
+        }
+        Slider(
+          value = stereoWidth,
+          onValueChange = viewModel::setStereoWidth,
+          valueRange = 1f..2f,
+          enabled = stereoWidthEnabled,
+        )
+        Text(
+          "100% is neutral. Use wider settings carefully with headphones.",
+          style = MaterialTheme.typography.bodySmall,
+          color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+      }
 
       var showAutoEqSheet by remember { mutableStateOf(false) }
 

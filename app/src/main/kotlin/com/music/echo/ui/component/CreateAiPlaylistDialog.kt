@@ -10,6 +10,9 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
@@ -29,6 +32,8 @@ import androidx.core.content.ContextCompat
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import echo.music.iad1tya.R
 import echo.music.iad1tya.ai.weather.WeatherUiState
+import echo.music.iad1tya.constants.AiDjMoodShortcutsKey
+import echo.music.iad1tya.utils.rememberPreference
 import echo.music.iad1tya.viewmodels.CreateAiPlaylistViewModel
 
 @Composable
@@ -46,6 +51,18 @@ fun CreateAiPlaylistDialog(
   val isGenerating by viewModel.isGenerating.collectAsState()
   val generationLog by viewModel.generationLog.collectAsState()
   val errorLog by viewModel.errorLog.collectAsState()
+  val (showMoodShortcuts) = rememberPreference(AiDjMoodShortcutsKey, defaultValue = true)
+
+  val moodPresets = remember {
+    listOf(
+      "Chill" to "A relaxed chill mix with mellow beats, warm textures and laid-back vocals",
+      "Focus" to "A focused low-distraction mix with steady rhythms and minimal vocals",
+      "Workout" to "A high-energy workout mix with powerful hooks and driving beats",
+      "Road Trip" to "A wide-open road trip mix with memorable sing-along tracks",
+      "Late Night" to "A late-night mix with atmospheric R&B, synthwave and smooth grooves",
+      "Feel Good" to "An uplifting feel-good mix with bright melodies and positive energy",
+    )
+  }
 
   val locationPermissionLauncher =
     rememberLauncherForActivityResult(
@@ -93,23 +110,52 @@ fun CreateAiPlaylistDialog(
     properties = DialogProperties(usePlatformDefaultWidth = false),
   ) {
     Surface(
-      modifier = Modifier.fillMaxWidth(0.9f).wrapContentHeight(),
+      modifier = Modifier.fillMaxWidth(0.9f).heightIn(max = 600.dp),
       shape = RoundedCornerShape(24.dp),
       color = MaterialTheme.colorScheme.surface,
       tonalElevation = 6.dp,
     ) {
       Column(
-        modifier = Modifier.padding(24.dp),
+        modifier = Modifier.padding(24.dp).verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(16.dp),
       ) {
         Text(
-          text = "Create with AI",
+          text = stringResource(R.string.aura_ai_dj),
           style = MaterialTheme.typography.headlineSmall,
           color = MaterialTheme.colorScheme.onSurface,
           fontWeight = FontWeight.Bold,
         )
+        Text(
+          text = stringResource(R.string.aura_ai_dj_desc),
+          style = MaterialTheme.typography.bodyMedium,
+          color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
 
         if (!isGenerating && errorLog == null) {
+          if (showMoodShortcuts) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+              Text(
+                text = stringResource(R.string.choose_a_vibe),
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+              )
+              Row(
+                modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+              ) {
+                moodPresets.forEach { (label, moodPrompt) ->
+                  AssistChip(
+                    onClick = {
+                      viewModel.onPromptChanged(
+                        if (prompt.isBlank()) moodPrompt else "$prompt, $moodPrompt",
+                      )
+                    },
+                    label = { Text(label) },
+                  )
+                }
+              }
+            }
+          }
           // "Tune into Weather" Switch Row
           Row(
             modifier =

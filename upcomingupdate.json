@@ -6,7 +6,24 @@
     "Music Flow: optional full-screen vertical swipe discovery (Home shortcut) that plays personalized songs through the existing player, with like/playlist/share/lyrics actions, Not interested / Less like this feedback, Restore previous queue, offline downloaded-song fallback and settings under Settings → Music Flow",
     "Android Auto: optional autoplay of the restored queue on automotive connect (Settings → Player, default off) and Home browse node with YouTube Home sections, suggested and recent content alongside local library",
     "Library UI: separate the Library overview into swipeable In App Library and Spotify underlined source tabs with separate sort controls, circular horizontal playlist preview, adaptive grid and inline track search for Spotify playlists, and animated refresh sync status messages (#808)",
-    "Home: simpler layout ordered like YouTube Music: filters first with Surprise me, shortcuts, YouTube Music's top sections, then personal ones; lighter section titles and song rows; community playlists off by default and the featured carousel switchable in Content settings"
+    "Home: simpler layout ordered like YouTube Music: filters first with Surprise me, shortcuts, YouTube Music's top sections, then personal ones; lighter section titles and song rows; community playlists off by default and the featured carousel switchable in Content settings",
+    "AURA AI DJ mood shortcuts: one-tap Chill, Focus, Workout, Road Trip, Late Night and Feel Good prompts with a Settings toggle to show or hide them; prompts remain editable and use the existing configured AI provider.",
+    "AURA Wrapped playback preference: Settings toggle to enable or disable auto-playing the top track; exiting Wrapped only pauses playback that Wrapped started and only if that same track is still active.",
+    "AURA Immersive Player: cinematic perspective-fold animation follows left/right mini-player swipes in both player layouts; independently configurable and suppressed by Reduce Motion and Data Saver",
+    "AURA Pro Equalizer: optional output-device EQ profiles record the connected Bluetooth, USB or wired audio route and can automatically apply a matching saved profile when that route reconnects",
+    "AURA Smart Queue: existing persistent queue, auto-load-more, similar-content continuation, shuffle persistence, duplicate prevention and skip-on-error controls are grouped under AURA branding",
+    "AURA Wrapped: yearly recap adds average daily listening minutes and generated playlists now respect the selected This Year, Last Year or All Time range",
+    "AURA branding refresh: user-facing connection, extractor, AI and equalizer labels use AURA naming; internal package names and resource identifiers remain stable",
+    "AURA launcher icon: the supplied AURA Music logo is the default icon for adaptive, round and legacy launcher resources.",
+    "AURA Home: removed the title-motion control and kept the AURA brand title static.",
+    "AURA Live Island: retain the existing camera-area mini pill and expanded now-playing controls.",
+    "AURA Performance Mode: Low-End Performance Mode remains optional and defaults OFF for fresh installs.",
+    "AURA Song Editor: edit song title, artist, album and year; choose and save custom cover artwork locally; import or edit synced lyrics from LRC, SRT, VTT, TTML and TXT files.",
+    "Echo v1.4.11: Smart Crossmix with selectable transition style and length, plus optional DJ stunts in Player Settings.",
+    "Echo v1.4.11: Audio Lab & Signal Path with persistent Spatial Reverb presets and Spatial 8D controls.",
+    "Echo v1.4.11: optional Monochrome lossless FLAC and JioSaavn AAC audio sources, integrated into playback, Cast and preloading; both default OFF.",
+    "Echo v1.4.11: optional screen-off volume-key long-press track controls; short presses continue to adjust volume.",
+    "Echo v1.4.11: guarded media-button handling avoids starting playback service when there is no queue to resume."
   ],
   "bug_fixes": [
     "Queue: fix snackbar saying a song was removed from the playlist when swiping it out of the playback queue (#866)",
@@ -27,7 +44,12 @@
     "Home: show YouTube Music shelves made of list rows (Quick picks) and podcast episode cards, which were dropped",
     "Home: hide the live 'Listen together' stations in every language, and respect the Show speed dial setting",
     "Spotify: resolve login failures and session expiration using Vivi Music's mobile user-agent WebView flow, resilient nuance caching with GitHub Gist API fallback, server-time offset fallback, and automatic anonymous token recovery (#854, #884)",
-    "Artist page: the artist's video, or the Apple Music motion art of a top song, plays behind the photo instead of in a small square next to the name, with a chip naming the song; no more stretched YouTube clips, and a lighter fade over the header"
+    "Artist page: the artist's video, or the Apple Music motion art of a top song, plays behind the photo instead of in a small square next to the name, with a chip naming the song; no more stretched YouTube clips, and a lighter fade over the header",
+    "Navigation: restore the missing isMorphing state used by the floating toolbar collapse animation to fix Kotlin compilation.",
+    "Player: track-duration polling now validates metadata against the active media ID, preventing a skipped track from inheriting the previous song's duration.",
+    "Playback cache: clear stale YouTube cache data when the requested audio-quality tier changes, and cover same-tier, changed-tier and unknown-tier behavior with unit tests.",
+    "Playback: prevent stale YouTube cache bytes from being reused after the requested audio-quality tier changes; add same-tier, changed-tier and unknown-tier tests.",
+    "Media session: ignore media-button service starts when no queue can resume, preventing a foreground-service start without a foreground notification."
   ],
   "contributors": [
     "PurveshShinde"

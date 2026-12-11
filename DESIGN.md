@@ -103,3 +103,62 @@ Vertical swipe discovery, laid out like a Resso-style "For You" page (interactio
 ## Ambient Mode Canvas
 
 Ambient Mode may layer muted Canvas video artwork inside the existing album-art square. Keep the original square size, rounded clipping, and interaction surface unchanged; Canvas is a non-interactive visual layer above the normal album art and follows playback state. The existing glow background remains separate underneath the screen.
+
+
+## AURA v1.5.0 Player Experience Controls
+
+- Place player-effect preferences in the existing Appearance → Player settings group, using `Material3SettingsGroup`, `Material3SettingsItem` and persistent DataStore-backed `rememberPreference` values.
+- Give independently optional visual effects independent switches. AURA 3D artwork motion defaults to on; the AURA audio visualizer is not included in the current player UI; Reduce Motion defaults to off.
+- Reduce Motion must suppress non-essential continuous player motion. Data Saver must also suppress the Canvas layer.
+- The unused AURA visualizer setting has been removed; do not describe a player visualizer as shipped until a renderer exists and is tested.
+- Start infinite motion only while playback is active and the relevant player surface is composed. Remove conditional visual layers entirely when disabled so their effects and resources are disposed.
+- Keep descriptive labels and concise descriptions for every new control; do not hide customization in undocumented gestures.
+
+
+## AURA AI DJ Mood Shortcuts
+
+- The AI playlist creation surface is branded **AURA AI DJ** and presents one horizontal, scrollable row of mood `AssistChip` presets above the existing prompt field.
+- Keep mood presets optional through the persisted `AiDjMoodShortcutsKey` toggle in AI Settings. Tapping a preset appends a descriptive starting prompt; the prompt remains editable.
+- Keep the chips horizontally scrollable rather than wrapping into a tall layout. The existing AI provider settings and Create from Taste offline path remain unchanged.
+
+
+## AURA Wrapped Playback Preference
+
+- Expose a discoverable `Auto-play Wrapped Top Song` switch in Settings and persist it via DataStore.
+- When disabled, opening Wrapped must not change playback.
+- When enabled, stop playback on exit only if Wrapped started it and the currently active track is still Wrapped's top track. Do not pause an unrelated track the user switched to.
+
+## AURA NEBULA — signature motion
+
+- Apply the mini-player fold to both the New Mini Player and Legacy Mini Player so the chosen design does not change swipe behavior. Use drag progress only (no free-running animation), hinge from the leading/trailing edge, clamp perspective, and return to a neutral transform when the gesture settles.
+- The AURA Home wordmark is static. Do not add continuous 3D tilt, lift or glow to the title.
+- The default player and Home experience must remain fully usable with all motion toggles off.
+
+## AURA Pro EQ — output profiles
+
+- Show the detected current output route in the advanced equalizer.
+- Custom presets saved while output-profile switching is used are associated with that route label.
+- Auto-switching is a separate opt-in preference. Match only exact route labels, apply the saved profile through the existing DSP controller, and release the audio-device callback with the ViewModel lifecycle.
+
+## AURA Wrapped — deeper listening summary
+
+- For year-scoped recaps, show average daily listening minutes alongside total listening time.
+- Build a generated Wrapped playlist using the selected recap period's exact start and end timestamps; All Time uses the full available history.
+- Do not upload listening history or statistics unless the user explicitly chooses a share action.
+
+
+## AURA launcher icon
+
+- Use the supplied AURA Music logo as the default launcher artwork on both legacy and adaptive launchers.
+- Adaptive icon foreground uses a density-independent bitmap with safe padding and a white background; keep the wordmark and the MUSIC line within the central safe region.
+- Keep optional alternate icon choices separate from the default icon resource.
+
+
+## AURA v1.5 — Echo v1.4.11 settings additions
+
+- Keep Smart Crossmix settings inside the existing Player Settings grouped list. Show transition style, length and DJ-stunts preferences only when crossfade or Automix is enabled.
+- The Audio Lab entry belongs in Settings and opens the dedicated Audio Lab & Signal Path screen. Reverb and Spatial 8D are opt-in DSP effects; when disabled the processor must take its fast passthrough path.
+- Built-in audio providers appear as separate switches under Extension Sources. Monochrome FLAC and JioSaavn default OFF, so neither provider can change the stream selection until enabled.
+- Screen-Off Volume Key Controls are an explicit Player Settings switch. Explain that a long press changes tracks while the display is off and a short press adjusts volume.
+- Keep AURA's launcher icon artwork as the default for both adaptive and legacy launchers. Keep the logo centered within the Android adaptive-icon safe area.
+- Low-End Performance Mode defaults OFF. Preserve the baseline scrolling and mini-player performance optimizations independently of this optional mode.

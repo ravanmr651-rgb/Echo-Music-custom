@@ -161,6 +161,17 @@ val DownloadWithMetadataKey = booleanPreferencesKey("downloadWithMetadata")
 val AudioOffload = booleanPreferencesKey("enableOffload")
 
 val SpatialAudioKey = booleanPreferencesKey("spatialAudio")
+val MonochromeSourceEnabledKey = booleanPreferencesKey("monochromeSourceEnabled")
+val JioSaavnSourceEnabledKey = booleanPreferencesKey("jioSaavnSourceEnabled")
+val ScreenOffVolumeKeyControlsKey = booleanPreferencesKey("screenOffVolumeKeyControls")
+
+// Audio Lab DSP preferences
+val DspReverbPresetKey = stringPreferencesKey("dspReverbPreset")
+val DspReverbWetKey = floatPreferencesKey("dspReverbWet")
+val DspReverbRoomSizeKey = floatPreferencesKey("dspReverbRoomSize")
+val DspSpatial8dEnabledKey = booleanPreferencesKey("dspSpatial8dEnabled")
+val DspSpatial8dSpeedKey = floatPreferencesKey("dspSpatial8dSpeed")
+val DspSpatial8dDepthKey = floatPreferencesKey("dspSpatial8dDepth")
 
 val AudioLoudnessPresetKey = stringPreferencesKey("audioLoudnessPreset")
 
@@ -197,6 +208,9 @@ val PreventDuplicateTracksInQueueKey = booleanPreferencesKey("preventDuplicateTr
 val CrossfadeEnabledKey = booleanPreferencesKey("crossfadeEnabled")
 val CrossfadeDurationKey = floatPreferencesKey("crossfadeDuration")
 val CrossfadeGaplessKey = booleanPreferencesKey("crossfadeGapless")
+val CrossmixLengthKey = stringPreferencesKey("crossmixLength")
+val CrossmixStyleKey = stringPreferencesKey("crossmixStyle")
+val CrossmixStuntsKey = booleanPreferencesKey("crossmixStunts")
 val AutomixCrossfadeKey = booleanPreferencesKey("automixCrossfade")
 val AutomixDebugOverlayKey = booleanPreferencesKey("automixDebugOverlay")
 
@@ -853,6 +867,7 @@ val LiquidGlassMiniPlayerEnabledKey = booleanPreferencesKey("liquidGlassMiniPlay
 val LiquidGlassNavBarEnabledKey = booleanPreferencesKey("liquidGlassNavBarEnabled")
 
 val UseFloatingNavBarKey = booleanPreferencesKey("useFloatingNavBar")
+val CollapseNavBarOnScrollKey = booleanPreferencesKey("collapseNavBarOnScroll")
 val SavedAccountsKey = stringPreferencesKey("savedAccounts")
 val LiveBlurDensityKey = floatPreferencesKey("live_blur_density")
 
@@ -896,3 +911,16 @@ enum class RecommendationSource {
 val RecommendationSourceKey = stringPreferencesKey("recommendation_source")
 val DismissDesktopReleaseBannerKey = booleanPreferencesKey("dismissDesktopReleaseBanner")
 val LanSyncEnabledKey = booleanPreferencesKey("lanSyncEnabled")
+
+// AURA immersive player preferences. Defaults preserve the current visual experience.
+val Aura3DArtworkEnabledKey = booleanPreferencesKey("aura_3d_artwork_enabled")
+val AuraAudioVisualizerEnabledKey = booleanPreferencesKey("aura_audio_visualizer_enabled")
+val ReduceMotionKey = booleanPreferencesKey("reduce_motion")
+val AiDjMoodShortcutsKey = booleanPreferencesKey("ai_dj_mood_shortcuts")
+val WrappedAutoPlayTopSongKey = booleanPreferencesKey("wrapped_auto_play_top_song")
+val AuraSmartQueueEnabledKey = booleanPreferencesKey("aura_smart_queue_enabled")
+val AuraFoldSwipeAnimationKey = booleanPreferencesKey("aura_fold_swipe_animation")
+val AuraHomeTitleMotionKey = booleanPreferencesKey("aura_home_title_motion")
+val AuraLiveIslandEnabledKey = booleanPreferencesKey("aura_live_island_enabled")
+val AuraLowEndModeKey = booleanPreferencesKey("aura_low_end_performance_mode")
+val AuraCarouselAnimationKey = booleanPreferencesKey("aura_home_carousel_animation")

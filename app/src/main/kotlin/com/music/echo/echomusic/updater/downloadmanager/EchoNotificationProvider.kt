@@ -2,6 +2,8 @@ package echo.music.iad1tya.echomusic.updater.downloadmanager
 
 import android.app.Notification
 import android.content.Context
+import android.graphics.Color
+import android.os.Build
 import android.os.Bundle
 import androidx.annotation.OptIn
 import androidx.media3.common.Player
@@ -14,7 +16,7 @@ import com.google.common.collect.ImmutableList
 
 @OptIn(UnstableApi::class)
 class EchoNotificationProvider(
-  context: Context,
+  private val context: Context,
   notificationIdProvider: DefaultMediaNotificationProvider.NotificationIdProvider,
   channelId: String,
   channelNameResourceId: Int,
@@ -53,7 +55,19 @@ class EchoNotificationProvider(
         player.playbackState != Player.STATE_IDLE &&
         player.playbackState != Player.STATE_ENDED
 
-    val notification = mediaNotification.notification
+    val baseNotification = mediaNotification.notification
+    // Keep Android's native MediaStyle controls, but provide an AURA violet accent.
+    // The final card layout remains owned by System UI / the device manufacturer.
+    val notification =
+      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+        Notification.Builder.recoverBuilder(context, baseNotification)
+          .setColor(Color.rgb(112, 88, 255))
+          .setColorized(true)
+          .build()
+      } else {
+        baseNotification
+      }
+
     if (shouldBeOngoing) {
       notification.flags = notification.flags or Notification.FLAG_ONGOING_EVENT
     } else {

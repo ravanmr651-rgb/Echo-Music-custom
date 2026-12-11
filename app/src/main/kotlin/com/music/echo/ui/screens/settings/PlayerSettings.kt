@@ -39,6 +39,8 @@ import echo.music.iad1tya.constants.AudioQuality
 import echo.music.iad1tya.constants.AudioQualityKey
 import echo.music.iad1tya.constants.AutoDownloadOnLikeKey
 import echo.music.iad1tya.constants.AutoLoadMoreKey
+import echo.music.iad1tya.constants.AuraSmartQueueEnabledKey
+import echo.music.iad1tya.constants.AuraLiveIslandEnabledKey
 import echo.music.iad1tya.constants.AutoSkipNextOnErrorKey
 import echo.music.iad1tya.constants.AutomixCrossfadeKey
 import echo.music.iad1tya.constants.AutomixDebugOverlayKey
@@ -46,6 +48,11 @@ import echo.music.iad1tya.constants.AutoplayOnAutomotiveConnectKey
 import echo.music.iad1tya.constants.CrossfadeDurationKey
 import echo.music.iad1tya.constants.CrossfadeEnabledKey
 import echo.music.iad1tya.constants.CrossfadeGaplessKey
+import echo.music.iad1tya.constants.CrossmixLengthKey
+import echo.music.iad1tya.constants.CrossmixStuntsKey
+import echo.music.iad1tya.constants.CrossmixStyleKey
+import echo.music.iad1tya.playback.smart.CrossmixLength
+import echo.music.iad1tya.playback.smart.CrossmixStyle
 import echo.music.iad1tya.constants.DisableLoadMoreWhenRepeatAllKey
 import echo.music.iad1tya.constants.DownloadOnWifiOnlyKey
 import echo.music.iad1tya.constants.DownloadWithMetadataKey
@@ -66,6 +73,7 @@ import echo.music.iad1tya.constants.ResumeOnBluetoothConnectKey
 import echo.music.iad1tya.constants.SeekExtraSeconds
 import echo.music.iad1tya.constants.ShufflePlaylistFirstKey
 import echo.music.iad1tya.constants.SimilarContent
+import echo.music.iad1tya.constants.ScreenOffVolumeKeyControlsKey
 import echo.music.iad1tya.constants.SkipSilenceInstantKey
 import echo.music.iad1tya.constants.SkipSilenceKey
 import echo.music.iad1tya.constants.StopMusicOnTaskClearKey
@@ -113,8 +121,20 @@ fun PlayerSettings(
     rememberPreference(AutomixDebugOverlayKey, defaultValue = false)
   val (crossfadeGapless, onCrossfadeGaplessChange) =
     rememberPreference(CrossfadeGaplessKey, defaultValue = true)
+  val (crossmixStyleName, onCrossmixStyleChange) =
+    rememberPreference(CrossmixStyleKey, defaultValue = CrossmixStyle.AUTO.name)
+  val (crossmixLengthName, onCrossmixLengthChange) =
+    rememberPreference(CrossmixLengthKey, defaultValue = CrossmixLength.MEDIUM.name)
+  val (crossmixStunts, onCrossmixStuntsChange) =
+    rememberPreference(CrossmixStuntsKey, defaultValue = true)
+  val crossmixStyle =
+    runCatching { CrossmixStyle.valueOf(crossmixStyleName) }.getOrDefault(CrossmixStyle.AUTO)
+  val crossmixLength =
+    runCatching { CrossmixLength.valueOf(crossmixLengthName) }.getOrDefault(CrossmixLength.MEDIUM)
   val (persistentQueue, onPersistentQueueChange) =
     rememberPreference(PersistentQueueKey, defaultValue = true)
+  val (screenOffVolumeKeyControls, onScreenOffVolumeKeyControlsChange) =
+    rememberPreference(ScreenOffVolumeKeyControlsKey, defaultValue = true)
   val (skipSilence, onSkipSilenceChange) = rememberPreference(SkipSilenceKey, defaultValue = false)
   val (skipSilenceInstant, onSkipSilenceInstantChange) =
     rememberPreference(SkipSilenceInstantKey, defaultValue = false)
@@ -168,6 +188,10 @@ fun PlayerSettings(
 
   val (autoLoadMore, onAutoLoadMoreChange) =
     rememberPreference(AutoLoadMoreKey, defaultValue = true)
+  val (auraSmartQueueEnabled, onAuraSmartQueueEnabledChange) =
+    rememberPreference(AuraSmartQueueEnabledKey, defaultValue = true)
+  val (auraLiveIslandEnabled, onAuraLiveIslandEnabledChange) =
+    rememberPreference(AuraLiveIslandEnabledKey, defaultValue = true)
   val (disableLoadMoreWhenRepeatAll, onDisableLoadMoreWhenRepeatAllChange) =
     rememberPreference(DisableLoadMoreWhenRepeatAllKey, defaultValue = false)
   val (autoDownloadOnLike, onAutoDownloadOnLikeChange) =
@@ -354,6 +378,36 @@ fun PlayerSettings(
       .padding(horizontal = 16.dp),
   ) {
     var showCrossfadeBetaDialog by remember { mutableStateOf(false) }
+    var showCrossmixStyleDialog by remember { mutableStateOf(false) }
+    var showCrossmixLengthDialog by remember { mutableStateOf(false) }
+
+    if (showCrossmixStyleDialog) {
+      EnumDialog(
+        onDismiss = { showCrossmixStyleDialog = false },
+        onSelect = {
+          onCrossmixStyleChange(it.name)
+          showCrossmixStyleDialog = false
+        },
+        title = "Crossmix Transition Style",
+        current = crossmixStyle,
+        values = CrossmixStyle.entries,
+        valueText = { "${it.title} — ${it.subtitle}" },
+      )
+    }
+
+    if (showCrossmixLengthDialog) {
+      EnumDialog(
+        onDismiss = { showCrossmixLengthDialog = false },
+        onSelect = {
+          onCrossmixLengthChange(it.name)
+          showCrossmixLengthDialog = false
+        },
+        title = "Crossmix Length",
+        current = crossmixLength,
+        values = CrossmixLength.entries,
+        valueText = { "${it.label} (${it.defaultSeconds.toInt()}s base)" },
+      )
+    }
 
     if (showCrossfadeBetaDialog) {
       DefaultDialog(
@@ -720,6 +774,47 @@ fun PlayerSettings(
               ),
             )
           }
+          if (crossfadeEnabled || automixCrossfade) {
+            add(
+              Material3SettingsItem(
+                icon = painterResource(R.drawable.graphic_eq),
+                title = { Text("Crossmix transition style") },
+                description = { Text("${crossmixStyle.title} — ${crossmixStyle.subtitle}") },
+                onClick = { showCrossmixStyleDialog = true },
+              ),
+            )
+            add(
+              Material3SettingsItem(
+                icon = painterResource(R.drawable.timer),
+                title = { Text("Crossmix length preset") },
+                description = { Text(crossmixLength.label) },
+                onClick = { showCrossmixLengthDialog = true },
+              ),
+            )
+            add(
+              Material3SettingsItem(
+                icon = painterResource(R.drawable.graphic_eq),
+                title = { Text("Crossmix DJ stunts") },
+                description = { Text("Allow energy lifts, filter sweeps, and tape-stop transitions") },
+                trailingContent = {
+                  Switch(
+                    checked = crossmixStunts,
+                    onCheckedChange = onCrossmixStuntsChange,
+                    thumbContent = {
+                      Icon(
+                        painter = painterResource(
+                          id = if (crossmixStunts) R.drawable.check else R.drawable.close,
+                        ),
+                        contentDescription = null,
+                        modifier = Modifier.size(SwitchDefaults.IconSize),
+                      )
+                    },
+                  )
+                },
+                onClick = { onCrossmixStuntsChange(!crossmixStunts) },
+              ),
+            )
+          }
 
           add(
             Material3SettingsItem(
@@ -761,6 +856,31 @@ fun PlayerSettings(
                 )
               },
               trailingContent = { Text(text = historyDuration.roundToInt().toString()) },
+            ),
+          )
+          add(
+            Material3SettingsItem(
+              title = { Text("Screen-Off Volume Key Controls") },
+              description = {
+                Text("Hold volume keys to change tracks while the screen is off; short presses still adjust volume")
+              },
+              icon = painterResource(R.drawable.volume_up),
+              trailingContent = {
+                Switch(
+                  checked = screenOffVolumeKeyControls,
+                  onCheckedChange = onScreenOffVolumeKeyControlsChange,
+                  thumbContent = {
+                    Icon(
+                      painter = painterResource(
+                        id = if (screenOffVolumeKeyControls) R.drawable.check else R.drawable.close,
+                      ),
+                      contentDescription = null,
+                      modifier = Modifier.size(SwitchDefaults.IconSize),
+                    )
+                  },
+                )
+              },
+              onClick = { onScreenOffVolumeKeyControlsChange(!screenOffVolumeKeyControls) },
             ),
           )
           add(
@@ -1068,9 +1188,9 @@ fun PlayerSettings(
           )
           add(
             Material3SettingsItem(
-              isHighlighted = (highlightKey == stringResource(R.string.echo_equalizer)),
+              isHighlighted = (highlightKey == stringResource(R.string.aura_pro_equalizer)),
               icon = painterResource(R.drawable.echoequlizer),
-              title = { Text(stringResource(R.string.echo_equalizer)) },
+              title = { Text(stringResource(R.string.aura_pro_equalizer)) },
               description = { Text(stringResource(R.string.echo_equalizer_desc)) },
               onClick = { navController.navigate("settings/equalizer") },
             ),
@@ -1082,9 +1202,62 @@ fun PlayerSettings(
 
     Material3SettingsGroup(
       scrollState = scrollState,
-      title = stringResource(R.string.queue),
+      title = stringResource(R.string.aura_live_island),
       items =
         listOf(
+          Material3SettingsItem(
+            isHighlighted = (highlightKey == stringResource(R.string.aura_live_island_enabled)),
+            icon = painterResource(R.drawable.music_note),
+            title = { Text(stringResource(R.string.aura_live_island_enabled)) },
+            description = { Text(stringResource(R.string.aura_live_island_enabled_desc)) },
+            trailingContent = {
+              Switch(
+                checked = auraLiveIslandEnabled,
+                onCheckedChange = onAuraLiveIslandEnabledChange,
+                thumbContent = {
+                  Icon(
+                    painter =
+                      painterResource(
+                        if (auraLiveIslandEnabled) R.drawable.check else R.drawable.close,
+                      ),
+                    contentDescription = null,
+                    modifier = Modifier.size(SwitchDefaults.IconSize),
+                  )
+                },
+              )
+            },
+            onClick = { onAuraLiveIslandEnabledChange(!auraLiveIslandEnabled) },
+          ),
+        ),
+    )
+
+    Spacer(modifier = Modifier.height(16.dp))
+
+    Material3SettingsGroup(
+      scrollState = scrollState,
+      title = stringResource(R.string.aura_smart_queue),
+      items =
+        listOf(
+          Material3SettingsItem(
+            isHighlighted = (highlightKey == stringResource(R.string.aura_smart_queue_enabled)),
+            icon = painterResource(R.drawable.similar),
+            title = { Text(stringResource(R.string.aura_smart_queue_enabled)) },
+            description = { Text(stringResource(R.string.aura_smart_queue_enabled_desc)) },
+            trailingContent = {
+              Switch(
+                checked = auraSmartQueueEnabled,
+                onCheckedChange = onAuraSmartQueueEnabledChange,
+                thumbContent = {
+                  Icon(
+                    painter = painterResource(if (auraSmartQueueEnabled) R.drawable.check else R.drawable.close),
+                    contentDescription = null,
+                    modifier = Modifier.size(SwitchDefaults.IconSize),
+                  )
+                },
+              )
+            },
+            onClick = { onAuraSmartQueueEnabledChange(!auraSmartQueueEnabled) },
+          ),
           Material3SettingsItem(
             isHighlighted = (highlightKey == stringResource(R.string.persistent_queue)),
             icon = painterResource(R.drawable.queue_music),

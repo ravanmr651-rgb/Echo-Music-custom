@@ -104,6 +104,9 @@ import org.json.JSONObject
 
 data class ChangelogSection(val title: String, val items: List<String>)
 
+const val AURA_LATEST_APK_URL =
+  "https://github.com/ravanmr651-rgb/Echo-Music-custom/releases/latest/download/AURA-Music.apk"
+
 sealed class EchoUpdateStatus {
   object Idle : EchoUpdateStatus()
 
@@ -344,36 +347,8 @@ fun UpdateScreen(navController: NavHostController) {
                       }
                     } else {
                       val urlToDownload =
-                        currentStatus.apkUrl
-                          ?: "https://github.com/ravanmr651-rgb/Echo-Music-custom/releases/download/${currentStatus.version}/echomusic.apk"
-
-                      val constraints =
-                        Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()
-
-                      val downloadRequest =
-                        OneTimeWorkRequestBuilder<UpdateDownloadWorker>()
-                          .setInputData(
-                            workDataOf(
-                              "apk_url" to urlToDownload,
-                              "version" to currentStatus.version,
-                              "file_size" to currentStatus.size,
-                            ),
-                          )
-                          .setConstraints(constraints)
-                          .setBackoffCriteria(
-                            BackoffPolicy.EXPONENTIAL,
-                            10,
-                            java.util.concurrent.TimeUnit.SECONDS,
-                          )
-                          .addTag("update_download")
-                          .build()
-                      WorkManager.getInstance(context)
-                        .enqueueUniqueWork(
-                          "update_download",
-                          ExistingWorkPolicy.REPLACE,
-                          downloadRequest,
-                        )
-                      isDownloading = true
+                        currentStatus.apkUrl?.takeIf { it.isNotBlank() } ?: AURA_LATEST_APK_URL
+                      context.safeOpenUri(urlToDownload)
                     }
                   },
                   modifier = Modifier.weight(1f),
@@ -675,7 +650,7 @@ suspend fun checkForUpdate(
   withContext(Dispatchers.IO) {
     try {
       val url = URL("https://api.github.com/repos/ravanmr651-rgb/Echo-Music-custom/releases/latest")
-      val json = url.openStream().bufferedReader().use { it.readText() }
+      val json = openTimedStream(url.toString()).bufferedReader().use { it.readText() }
       val targetRelease = JSONObject(json)
 
       val currentVersion = BuildConfig.VERSION_NAME
@@ -695,7 +670,8 @@ suspend fun checkForUpdate(
             URL(
               "https://github.com/ravanmr651-rgb/Echo-Music-custom/releases/download/$tagWithPrefix/changelog.json"
             )
-          val changelogJson = changelogUrl.openStream().bufferedReader().use { it.readText() }
+          val changelogJson =
+            openTimedStream(changelogUrl.toString()).bufferedReader().use { it.readText() }
           val changelogData = JSONObject(changelogJson)
 
           description = changelogData.optString("description").takeIf { it.isNotEmpty() }

@@ -84,16 +84,16 @@ class InnerTube {
           // Connection pool settings for better connection reuse
           connectionPool(
             okhttp3.ConnectionPool(
-              10, // maxIdleConnections
+              16, // maxIdleConnections
               5, // keepAliveDuration
               java.util.concurrent.TimeUnit.MINUTES,
             ),
           )
 
           // Timeout configurations
-          connectTimeout(30, java.util.concurrent.TimeUnit.SECONDS)
-          readTimeout(60, java.util.concurrent.TimeUnit.SECONDS)
-          writeTimeout(60, java.util.concurrent.TimeUnit.SECONDS)
+          connectTimeout(15, java.util.concurrent.TimeUnit.SECONDS)
+          readTimeout(35, java.util.concurrent.TimeUnit.SECONDS)
+          writeTimeout(35, java.util.concurrent.TimeUnit.SECONDS)
 
           // Enable HTTP/2 for better performance
           protocols(listOf(okhttp3.Protocol.HTTP_2, okhttp3.Protocol.HTTP_1_1))
@@ -123,9 +123,9 @@ class InnerTube {
 
       // Request timeout configuration
       install(HttpTimeout) {
-        requestTimeoutMillis = 60000
-        connectTimeoutMillis = 30000
-        socketTimeoutMillis = 60000
+        requestTimeoutMillis = 45000
+        connectTimeoutMillis = 15000
+        socketTimeoutMillis = 35000
       }
 
       defaultRequest {
@@ -134,7 +134,8 @@ class InnerTube {
         // Use the user's locale instead of hardcoding en-US so region-specific
         // catalogs and language-matched recommendations are returned.
         header("Accept-Language", "${locale.hl},${locale.gl};q=0.9,en;q=0.8")
-        header("Cache-Control", "no-cache")
+        // Do not force no-cache: OkHttp can now respect server-approved freshness
+        // directives for cacheable YouTube responses.
       }
     }
 

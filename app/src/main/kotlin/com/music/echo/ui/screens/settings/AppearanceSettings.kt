@@ -64,6 +64,11 @@ import androidx.navigation.NavController
 import echo.music.iad1tya.LocalPlayerAwareWindowInsets
 import echo.music.iad1tya.R
 import echo.music.iad1tya.constants.AlbumArtThemeRecoloringKey
+import echo.music.iad1tya.constants.Aura3DArtworkEnabledKey
+import echo.music.iad1tya.constants.AuraFoldSwipeAnimationKey
+import echo.music.iad1tya.constants.AuraLowEndModeKey
+import echo.music.iad1tya.constants.AuraCarouselAnimationKey
+import echo.music.iad1tya.constants.ReduceMotionKey
 import echo.music.iad1tya.constants.AppFont
 import echo.music.iad1tya.constants.AppIconTypeKey
 import echo.music.iad1tya.constants.AppleMusicLyricsBlurKey
@@ -222,7 +227,7 @@ fun AppearanceSettings(
   }
 
   val (useNewPlayerDesign, onUseNewPlayerDesignChange) =
-    rememberPreference(UseNewPlayerDesignKey, defaultValue = true)
+    rememberPreference(UseNewPlayerDesignKey, defaultValue = false)
   val (showCodecOnPlayer, onShowCodecOnPlayerChange) =
     rememberPreference(echo.music.iad1tya.constants.ShowCodecOnPlayerKey, defaultValue = false)
   val (hidePlayerSlider, onHidePlayerSliderChange) =
@@ -278,6 +283,16 @@ fun AppearanceSettings(
     rememberPreference(SwipeSensitivityKey, defaultValue = 0.73f)
   val (canvasThumbnailAnimation, onCanvasThumbnailAnimationChange) =
     rememberPreference(CanvasThumbnailAnimationKey, defaultValue = false)
+  val (aura3DArtworkEnabled, onAura3DArtworkEnabledChange) =
+    rememberPreference(Aura3DArtworkEnabledKey, defaultValue = true)
+  val (reduceMotion, onReduceMotionChange) =
+    rememberPreference(ReduceMotionKey, defaultValue = false)
+  val (foldSwipeAnimation, onFoldSwipeAnimationChange) =
+    rememberPreference(AuraFoldSwipeAnimationKey, defaultValue = true)
+  val (lowEndPerformance, onLowEndPerformanceChange) =
+    rememberPreference(AuraLowEndModeKey, defaultValue = false)
+  val (carouselAnimation, onCarouselAnimationChange) =
+    rememberPreference(AuraCarouselAnimationKey, defaultValue = true)
   val (rotatingThumbnail, onRotatingThumbnailChange) =
     rememberPreference(RotatingThumbnailKey, defaultValue = false)
   val (gridItemSize, onGridItemSizeChange) =
@@ -1481,6 +1496,71 @@ fun AppearanceSettings(
               )
             },
             onClick = { onSwipeThumbnailChange(!swipeThumbnail) },
+          ),
+          Material3SettingsItem(
+            isHighlighted = (highlightKey == stringResource(R.string.aura_3d_artwork_motion)),
+            icon = painterResource(R.drawable.image),
+            title = { Text(stringResource(R.string.aura_3d_artwork_motion)) },
+            description = { Text(stringResource(R.string.aura_3d_artwork_motion_desc)) },
+            trailingContent = {
+              Switch(
+                checked = aura3DArtworkEnabled,
+                onCheckedChange = onAura3DArtworkEnabledChange,
+              )
+            },
+            onClick = { onAura3DArtworkEnabledChange(!aura3DArtworkEnabled) },
+          ),
+          Material3SettingsItem(
+            isHighlighted = (highlightKey == stringResource(R.string.aura_low_end_mode)),
+            icon = painterResource(R.drawable.settings),
+            title = { Text(stringResource(R.string.aura_low_end_mode)) },
+            description = { Text(stringResource(R.string.aura_low_end_mode_desc)) },
+            trailingContent = {
+              Switch(
+                checked = lowEndPerformance,
+                onCheckedChange = onLowEndPerformanceChange,
+              )
+            },
+            onClick = { onLowEndPerformanceChange(!lowEndPerformance) },
+          ),
+          Material3SettingsItem(
+            isHighlighted = (highlightKey == stringResource(R.string.aura_home_carousel_animation)),
+            icon = painterResource(R.drawable.swipe),
+            title = { Text(stringResource(R.string.aura_home_carousel_animation)) },
+            description = { Text(stringResource(R.string.aura_home_carousel_animation_desc)) },
+            trailingContent = {
+              Switch(
+                checked = carouselAnimation,
+                onCheckedChange = onCarouselAnimationChange,
+              )
+            },
+            onClick = { onCarouselAnimationChange(!carouselAnimation) },
+          ),
+          Material3SettingsItem(
+            isHighlighted = (highlightKey == stringResource(R.string.reduce_motion)),
+            icon = painterResource(R.drawable.settings),
+            title = { Text(stringResource(R.string.reduce_motion)) },
+            description = { Text(stringResource(R.string.reduce_motion_desc)) },
+            trailingContent = {
+              Switch(
+                checked = reduceMotion,
+                onCheckedChange = onReduceMotionChange,
+              )
+            },
+            onClick = { onReduceMotionChange(!reduceMotion) },
+          ),
+          Material3SettingsItem(
+            isHighlighted = (highlightKey == stringResource(R.string.aura_fold_swipe_animation)),
+            icon = painterResource(R.drawable.swipe),
+            title = { Text(stringResource(R.string.aura_fold_swipe_animation)) },
+            description = { Text(stringResource(R.string.aura_fold_swipe_animation_desc)) },
+            trailingContent = {
+              Switch(
+                checked = foldSwipeAnimation,
+                onCheckedChange = onFoldSwipeAnimationChange,
+              )
+            },
+            onClick = { onFoldSwipeAnimationChange(!foldSwipeAnimation) },
           ),
           Material3SettingsItem(
             isHighlighted = (highlightKey == stringResource(R.string.echomusic_canvas)),

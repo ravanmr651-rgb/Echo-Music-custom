@@ -39,6 +39,7 @@ import echo.music.iad1tya.api.DeepLService
 import echo.music.iad1tya.api.OpenRouterService
 import echo.music.iad1tya.constants.AiProviderKey
 import echo.music.iad1tya.constants.AiRecommendationsKey
+import echo.music.iad1tya.constants.AiDjMoodShortcutsKey
 import echo.music.iad1tya.constants.AutoTranslateKey
 import echo.music.iad1tya.constants.DeeplApiKey
 import echo.music.iad1tya.constants.DeeplFormalityKey
@@ -75,6 +76,7 @@ fun AiSettings(
   var translateMode by rememberPreference(TranslateModeKey, "Literal")
   var autoTranslate by rememberPreference(AutoTranslateKey, false)
   var aiRecommendations by rememberPreference(AiRecommendationsKey, false)
+  var aiDjMoodShortcuts by rememberPreference(AiDjMoodShortcutsKey, true)
   var createFromTasteDaily by
     rememberPreference(echo.music.iad1tya.constants.CreateFromTasteDailyKey, false)
   var deeplApiKey by rememberPreference(DeeplApiKey, "")
@@ -786,6 +788,22 @@ fun AiSettings(
                 Switch(checked = aiRecommendations, onCheckedChange = { aiRecommendations = it })
               },
               onClick = { aiRecommendations = !aiRecommendations },
+            ),
+          )
+          add(
+            Material3SettingsItem(
+              icon = painterResource(R.drawable.ai_pfp),
+              tintIcon = false,
+              iconShape = androidx.compose.foundation.shape.CircleShape,
+              title = { Text(stringResource(R.string.aura_dj_mood_shortcuts)) },
+              description = { Text(stringResource(R.string.aura_dj_mood_shortcuts_desc)) },
+              trailingContent = {
+                Switch(
+                  checked = aiDjMoodShortcuts,
+                  onCheckedChange = { aiDjMoodShortcuts = it },
+                )
+              },
+              onClick = { aiDjMoodShortcuts = !aiDjMoodShortcuts },
             ),
           )
           add(
