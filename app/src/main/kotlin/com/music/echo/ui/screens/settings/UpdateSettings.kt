@@ -38,7 +38,6 @@ import echo.music.iad1tya.R
 import echo.music.iad1tya.echomusic.component.UpdateInfoDialog
 import echo.music.iad1tya.echomusic.updater.AURA_LATEST_APK_URL
 import echo.music.iad1tya.echomusic.updater.enqueueAuraUpdateDownload
-import echo.music.iad1tya.echomusic.updater.downloadmanager.DownloadNotificationManager
 import echo.music.iad1tya.echomusic.updater.autoClearOldApks
 import echo.music.iad1tya.echomusic.updater.getAutoUpdateCheckSetting
 import echo.music.iad1tya.echomusic.updater.getBetaUpdatesSetting
@@ -81,7 +80,7 @@ fun UpdateSettings(
   var showInfoDialog by remember { mutableStateOf(false) }
   var releaseNotes by remember { mutableStateOf<String?>(null) }
   var latestApkUrl by remember { mutableStateOf<String?>(null) }
-  var latestReleaseVersion by remember { mutableStateOf(BuildConfig.VERSION_NAME) }
+  var latestReleaseVersion by remember { mutableStateOf("latest") }
   var latestApkSize by remember { mutableStateOf("") }
 
   LaunchedEffect(Unit) {
@@ -129,7 +128,7 @@ fun UpdateSettings(
                 }
                 ?.optLong("size", 0L)
                 ?.takeIf { it > 0L }
-                ?.let { String.format("%.1f", it / (1024.0 * 1024.0)) } ?: "" 
+                ?.let { String.format("%.1f", it / (1024.0 * 1024.0)) } ?: ""
             } else ""
         }
       } catch (e: Exception) {
@@ -179,7 +178,6 @@ fun UpdateSettings(
             onClick = {
               val downloadUrl =
                 latestApkUrl?.takeIf { it.isNotBlank() } ?: AURA_LATEST_APK_URL
-              DownloadNotificationManager.initialize(context)
               enqueueAuraUpdateDownload(
                 context = context,
                 apkUrl = downloadUrl,
