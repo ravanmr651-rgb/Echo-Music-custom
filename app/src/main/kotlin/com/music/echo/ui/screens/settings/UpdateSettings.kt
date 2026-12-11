@@ -30,12 +30,14 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import android.widget.Toast
 import androidx.navigation.NavController
 import echo.music.iad1tya.BuildConfig
 import echo.music.iad1tya.LocalPlayerAwareWindowInsets
 import echo.music.iad1tya.R
 import echo.music.iad1tya.echomusic.component.UpdateInfoDialog
 import echo.music.iad1tya.echomusic.updater.AURA_LATEST_APK_URL
+import echo.music.iad1tya.echomusic.updater.enqueueAuraUpdateDownload
 import echo.music.iad1tya.echomusic.updater.autoClearOldApks
 import echo.music.iad1tya.echomusic.updater.getAutoUpdateCheckSetting
 import echo.music.iad1tya.echomusic.updater.getBetaUpdatesSetting
@@ -48,7 +50,6 @@ import echo.music.iad1tya.ui.component.Material3SettingsItem
 import echo.music.iad1tya.ui.utils.backToMain
 import echo.music.iad1tya.ui.utils.parseMarkdownToSections
 import echo.music.iad1tya.ui.utils.parseSimpleMarkdown
-import echo.music.iad1tya.ui.utils.safeOpenUri
 import org.json.JSONObject
 
 /**
@@ -79,6 +80,8 @@ fun UpdateSettings(
   var showInfoDialog by remember { mutableStateOf(false) }
   var releaseNotes by remember { mutableStateOf<String?>(null) }
   var latestApkUrl by remember { mutableStateOf<String?>(null) }
+  var latestReleaseVersion by remember { mutableStateOf("latest") }
+  var latestApkSize by remember { mutableStateOf("") }
 
   LaunchedEffect(Unit) {
     autoClearOldApks(context)
@@ -113,6 +116,20 @@ fun UpdateSettings(
         kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) {
           releaseNotes = notes
           latestApkUrl = apkUrl
+          latestReleaseVersion = targetRelease.optString("tag_name", BuildConfig.VERSION_NAME)
+          latestApkSize =
+            if (assets != null) {
+              (0 until assets.length())
+                .mapNotNull { assets.optJSONObject(it) }
+                .firstOrNull {
+                  it.optString("name").equals("AURA-Music.apk", ignoreCase = true) ||
+                    (it.optString("name").endsWith(".apk", ignoreCase = true) &&
+                      !it.optString("name").contains("debug", ignoreCase = true))
+                }
+                ?.optLong("size", 0L)
+                ?.takeIf { it > 0L }
+                ?.let { String.format("%.1f", it / (1024.0 * 1024.0)) } ?: ""
+            } else ""
         }
       } catch (e: Exception) {
         e.printStackTrace()
@@ -159,7 +176,19 @@ fun UpdateSettings(
               }
             },
             onClick = {
-              context.safeOpenUri(latestApkUrl?.takeIf { it.isNotBlank() } ?: AURA_LATEST_APK_URL)
+              val downloadUrl =
+                latestApkUrl?.takeIf { it.isNotBlank() } ?: AURA_LATEST_APK_URL
+              enqueueAuraUpdateDownload(
+                context = context,
+                apkUrl = downloadUrl,
+                version = latestReleaseVersion,
+                fileSize = latestApkSize,
+              )
+              Toast.makeText(
+                context,
+                "AURA Music update download started",
+                Toast.LENGTH_SHORT,
+              ).show()
             },
           ),
         ),
