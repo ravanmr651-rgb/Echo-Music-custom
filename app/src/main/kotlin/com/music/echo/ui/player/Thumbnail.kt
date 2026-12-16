@@ -12,6 +12,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior
 import androidx.compose.foundation.layout.Arrangement
@@ -30,6 +31,7 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyHorizontalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
@@ -96,6 +98,10 @@ import echo.music.iad1tya.constants.ThumbnailCornerRadiusKey
 import echo.music.iad1tya.extensions.metadata
 import echo.music.iad1tya.listentogether.RoomRole
 import echo.music.iad1tya.spotify.Spotify
+import echo.music.iad1tya.ui.component.NothingArtworkFrame
+import echo.music.iad1tya.ui.theme.NothingTextStyles
+import echo.music.iad1tya.ui.theme.isNothingTheme
+import echo.music.iad1tya.ui.theme.nothing
 import echo.music.iad1tya.ui.utils.resize
 import echo.music.iad1tya.ui.utils.ytimgFallbackUrl
 import echo.music.iad1tya.utils.PodcastProgress
@@ -288,12 +294,17 @@ fun Thumbnail(
 
   val thumbnailLazyGridState = rememberLazyGridState()
 
+  // The queue is a key too: songs added after the current one (autoplay, "Play next"), moved or
+  // removed must update the swipeable neighbours, or there is no next song to swipe to until the
+  // current song changes.
+  val queueWindows by playerConnection.queueWindows.collectAsState()
   val mediaItemsData by
     remember(
       playerConnection.player.currentMediaItemIndex,
       playerConnection.player.shuffleModeEnabled,
       swipeThumbnail,
       mediaMetadata,
+      queueWindows,
     ) {
       derivedStateOf { getMediaItems(playerConnection.player, swipeThumbnail) }
     }
@@ -923,6 +934,8 @@ private fun ThumbnailItem(
 
 @Composable
 private fun HiddenThumbnailPlaceholder(textBackgroundColor: Color, modifier: Modifier = Modifier) {
+  val isNothing = MaterialTheme.isNothingTheme
+  val tokens = MaterialTheme.nothing
   Box(
     modifier = modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceVariant),
     contentAlignment = Alignment.Center,
