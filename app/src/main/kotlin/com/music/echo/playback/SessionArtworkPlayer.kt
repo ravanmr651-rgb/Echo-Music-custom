@@ -5,6 +5,7 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import androidx.media3.common.AudioAttributes
+import androidx.media3.common.C
 import androidx.media3.common.DeviceInfo
 import androidx.media3.common.ForwardingPlayer
 import androidx.media3.common.MediaItem
@@ -40,6 +41,10 @@ class SessionArtworkPlayer(
   private val context: Context,
   player: Player,
   private val lyricInfo: SessionLyricInfo? = null,
+  /** Wraps notification/lock-screen/headset skips so they can fade (see MusicService). */
+  private val skipWithFade: ((Boolean, () -> Unit) -> Unit)? = null,
+  /** Runs a skip still waiting on its fade-out right away (see MusicService.settlePendingSkip). */
+  private val settlePendingSkip: (() -> Unit)? = null,
 ) : ForwardingPlayer(player) {
 
   private val listeners = HashMap<Player.Listener, Player.Listener>()
@@ -61,6 +66,18 @@ class SessionArtworkPlayer(
     val mapped = metadata.withAutomotiveArtworkUri(context)
     if (mapped.artworkUri == null || mapped.artworkData == null) return withLyricInfo(mapped)
     return withLyricInfo(mapped.buildUpon().setArtworkData(null, null).build())
+  }
+
+  /**
+   * vivo Origin Player (Atomic Island) reads the cover of a `com.spotify.music` session from this
+   * String extra, an https URL, instead of the bitmap. Media3 copies String extras into the
+   * platform session metadata; other systems ignore the unknown key.
+   */
+  private fun withHttpsArtworkExtra(original: MediaMetadata, mapped: MediaMetadata): MediaMetadata {
+    val url = original.artworkUri?.toString() ?: return mapped
+    if (!url.startsWith("https://")) return mapped
+    val extras = Bundle(mapped.extras ?: Bundle()).apply { putString(SPOTIFY_ART_HTTPS_URI, url) }
+    return mapped.buildUpon().setExtras(extras).build()
   }
 
   /**
@@ -307,4 +324,32 @@ class SessionArtworkPlayer(
 
     override fun hashCode(): Int = delegate.hashCode()
   }
+
+  private companion object {
+    const val SPOTIFY_ART_HTTPS_URI = "com.spotify.music.extra.ART_HTTPS_URI"
+  }
 }
+
+/**
+ * Where the queue entry [windowUid] is now: [expectedIndex] if it is still there, else wherever it
+ * was moved, or [C.INDEX_UNSET] if it was removed. Matching the entry rather than the song keeps
+ * the right copy when the same song is in the queue more than once.
+ */
+internal fun Player.queueIndexOf(windowUid: Any, expectedIndex: Int): Int {
+  val timeline = currentTimeline
+  val window = Timeline.Window()
+  if (
+    expectedIndex in 0 until timeline.windowCount &&
+      timeline.getWindow(expectedIndex, window).uid == windowUid
+  ) {
+    return expectedIndex
+  }
+  for (i in 0 until timeline.windowCount) {
+    if (timeline.getWindow(i, window).uid == windowUid) return i
+  }
+  return C.INDEX_UNSET
+}
+
+/** The identity of the queue entry at [index], stable while the queue is reordered. */
+internal fun Player.windowUidAt(index: Int): Any =
+  currentTimeline.getWindow(index, Timeline.Window()).uid
