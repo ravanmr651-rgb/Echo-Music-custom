@@ -105,8 +105,22 @@ jobs:
     - name: Build Universal FOSS debug APK
       if: ${{ github.event_name == 'pull_request' }}
       run: |
+        set -o pipefail
         chmod +x gradlew
-        ./gradlew :app:assembleUniversalFossDebug
+        ./gradlew :app:assembleUniversalFossDebug --stacktrace --warning-mode all 2>&1 | tee /tmp/aura-apk-build.log
+
+    # Keep the full Gradle failure output available as an artifact so compiler
+    # errors can be fixed from their actual file/line instead of guessed.
+    - name: Upload APK build diagnostics
+      if: ${{ failure() && github.event_name == 'pull_request' }}
+      uses: actions/upload-artifact@v7
+      with:
+        name: AURA-v1.5.1-Build-Diagnostics
+        path: |
+          /tmp/aura-apk-build.log
+          app/build/reports/
+        if-no-files-found: warn
+        retention-days: 7
 
     - name: Upload Universal FOSS debug APK
       if: ${{ github.event_name == 'pull_request' }}
