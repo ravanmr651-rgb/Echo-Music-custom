@@ -1931,11 +1931,16 @@ fun BottomSheetPlayer(
           ) { title ->
             Text(
               text = title,
-              style = MaterialTheme.typography.titleLarge,
+              style =
+                if (isNothing) {
+                  NothingTextStyles.trackTitle.copy(fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                } else {
+                  MaterialTheme.typography.titleLarge
+                },
               fontWeight = FontWeight.Bold,
               maxLines = 1,
               overflow = TextOverflow.Ellipsis,
-              color = TextBackgroundColor,
+              color = if (isNothing) nothingTokens.textPrimary else TextBackgroundColor,
               modifier =
                 Modifier.basicMarquee(iterations = 1, initialDelayMillis = 3000, velocity = 30.dp)
                   .combinedClickable(
@@ -1993,11 +1998,13 @@ fun BottomSheetPlayer(
             if (mediaMetadata.explicit) MIcon.Explicit(tint = TextBackgroundColor)
 
             if (mediaMetadata.artists.any { it.name.isNotBlank() }) {
+              val artistTextColor =
+                if (isNothing) nothingTokens.textSecondary else TextBackgroundColor
               val annotatedString = buildAnnotatedString {
                 mediaMetadata.artists.forEachIndexed { index, artist ->
                   val tag = "artist_${artist.id.orEmpty()}"
                   pushStringAnnotation(tag = tag, annotation = artist.id.orEmpty())
-                  withStyle(SpanStyle(color = TextBackgroundColor, fontSize = 16.sp)) {
+                  withStyle(SpanStyle(color = artistTextColor, fontSize = if (isNothing) 15.sp else 16.sp)) {
                     append(artist.name)
                   }
                   pop()
@@ -2015,7 +2022,7 @@ fun BottomSheetPlayer(
                 var clickOffset by remember { mutableStateOf<Offset?>(null) }
                 Text(
                   text = annotatedString,
-                  style = MaterialTheme.typography.titleMedium.copy(color = TextBackgroundColor),
+                  style = if (isNothing) NothingTextStyles.body.copy(color = artistTextColor) else MaterialTheme.typography.titleMedium.copy(color = artistTextColor),
                   maxLines = 1,
                   overflow = TextOverflow.Ellipsis,
                   onTextLayout = { layoutResult = it },
