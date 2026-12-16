@@ -22,6 +22,7 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.LinearOutSlowInEasing
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
@@ -32,9 +33,11 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
+import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
@@ -133,6 +136,8 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.buildAnnotatedString
@@ -203,6 +208,7 @@ import echo.music.iad1tya.constants.PlayerButtonsStyleKey
 import echo.music.iad1tya.constants.PlayerHorizontalPadding
 import echo.music.iad1tya.constants.QueuePeekHeight
 import echo.music.iad1tya.constants.ShowLyricsOnPlayerKey
+import echo.music.iad1tya.constants.ShowBestPartKey
 import echo.music.iad1tya.constants.SliderStyle
 import echo.music.iad1tya.constants.SliderStyleKey
 import echo.music.iad1tya.constants.SquigglySliderKey
@@ -218,6 +224,7 @@ import echo.music.iad1tya.extensions.SwipeGesture
 import echo.music.iad1tya.extensions.togglePlayPause
 import echo.music.iad1tya.models.MediaMetadata
 import echo.music.iad1tya.playback.ExoDownloadService
+import echo.music.iad1tya.playback.BestParts
 import echo.music.iad1tya.playback.audio.bluetooth.BluetoothAudioTracker
 import echo.music.iad1tya.spotify.Spotify
 import echo.music.iad1tya.ui.component.BottomSheet
@@ -386,6 +393,9 @@ fun BottomSheetPlayer(
   val isPlaying by playerConnection.isPlaying.collectAsState()
   val isCrossfading by playerConnection.isCrossfading.collectAsState()
   val isAutomixing by playerConnection.isAutomixing.collectAsState()
+  val mixOn by playerConnection.service.mixOn.collectAsState()
+  val mixStatus by playerConnection.service.mixStatus.collectAsState()
+  val showBestPart by rememberPreference(ShowBestPartKey, true)
   val automixDebug by playerConnection.automixDebugInfo.collectAsState()
   val automixDebugOverlayEnabled by
     rememberPreference(echo.music.iad1tya.constants.AutomixDebugOverlayKey, false)
@@ -1787,6 +1797,33 @@ fun BottomSheetPlayer(
           label = "playPauseRoundness",
         )
 
+      if (!showInlineLyrics) {
+        Row(
+          verticalAlignment = Alignment.CenterVertically,
+          horizontalArrangement = Arrangement.spacedBy(8.dp),
+          modifier =
+            Modifier.align(Alignment.Start)
+              .padding(horizontal = PlayerHorizontalPadding)
+              .padding(bottom = 10.dp),
+        ) {
+          BestPartPill(
+            songId = mediaMetadata.id,
+            durationMs = maxOf(playerConnection.displayDuration, mediaMetadata.duration * 1000L),
+            isLocal = isLocalMediaId(mediaMetadata.id),
+            enabled = showBestPart && !isEpisode && mixStatus?.blending != true,
+            contentColor = TextBackgroundColor,
+            positionProvider = { effectivePosition },
+            onSeek = { targetMs ->
+              if (isCasting && castHandler != null) {
+                castHandler.seekTo(targetMs)
+              } else {
+                playerConnection.player.seekTo(targetMs)
+              }
+            },
+          )
+        }
+      }
+
       Row(
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
@@ -2351,6 +2388,14 @@ fun BottomSheetPlayer(
       }
 
       Spacer(Modifier.height(if (useNewPlayerDesign) 24.dp else 20.dp))
+      echo.music.iad1tya.ui.component.MixNextLine(
+        status = mixStatus,
+        currentId = mediaMetadata.id,
+        positionMs = sliderPosition ?: effectivePosition,
+        contentColor = TextBackgroundColor,
+        modifier = Modifier.padding(horizontal = PlayerHorizontalPadding + 4.dp),
+      )
+
 
       when (sliderStyle) {
         SliderStyle.DEFAULT -> {
@@ -2640,8 +2685,7 @@ fun BottomSheetPlayer(
 
           val shouldShowCodecBox =
             showCodecOnPlayer && (formatText.isNotEmpty() || isBuffering) ||
-              isCrossfading ||
-              mixCountdownActive ||
+              (isCrossfading && !mixOn && mixStatus == null) ||
               (isLanRemote && lanActivePeer != null)
 
           if (dacDeviceState is DacDeviceState.Connected) {
@@ -2655,6 +2699,14 @@ fun BottomSheetPlayer(
               uacVersion = caps.uacVersion,
             )
           }
+
+          echo.music.iad1tya.ui.component.MixStatusPill(
+            mixOn = mixOn,
+            status = mixStatus,
+            currentId = mediaMetadata.id,
+            positionMs = sliderPosition ?: effectivePosition,
+            contentColor = TextBackgroundColor,
+          )
 
           if (sleepTimerEnabled || shouldShowCodecBox) {
             Box(
@@ -4062,6 +4114,128 @@ private fun PillTabItem(
         ),
       color = if (isSelected) contentColor else unselectedContentColor,
     )
+  }
+}
+
+private const val BEST_PART_AHEAD_SLACK_MS = 400L
+private const val BEST_PART_HEARD_WINDOW_MS = 20_000L
+
+@Composable
+private fun BestPartPill(
+  songId: String,
+  durationMs: Long,
+  isLocal: Boolean,
+  enabled: Boolean,
+  contentColor: Color,
+  positionProvider: () -> Long,
+  onSeek: (Long) -> Unit,
+  modifier: Modifier = Modifier,
+) {
+  if (!enabled || songId.isBlank()) return
+
+  val context = LocalContext.current
+  val database = LocalDatabase.current
+  val haptics = androidx.compose.ui.platform.LocalHapticFeedback.current
+  val pillBorderColor = contentColor.copy(alpha = 0.28f)
+
+  var bestPartMs by remember(songId) { mutableStateOf<Long?>(null) }
+  LaunchedEffect(songId, durationMs, isLocal) {
+    bestPartMs =
+      runCatching {
+          BestParts.startMsFor(
+            context = context.applicationContext,
+            database = database,
+            songId = songId,
+            durationMs = durationMs,
+            isLocal = isLocal,
+          )
+        }
+        .getOrNull()
+  }
+
+  var heard by remember(songId) { mutableStateOf(false) }
+  val at = bestPartMs
+  val ahead by
+    remember(at, positionProvider) {
+      derivedStateOf { at != null && positionProvider() < at - BEST_PART_AHEAD_SLACK_MS }
+    }
+  val reaching by
+    remember(at, positionProvider) {
+      derivedStateOf {
+        at != null &&
+          positionProvider() in (at - BEST_PART_AHEAD_SLACK_MS)..(at + BEST_PART_HEARD_WINDOW_MS)
+      }
+    }
+  LaunchedEffect(reaching) {
+    if (reaching) heard = true
+  }
+
+  AnimatedVisibility(
+    visible = at != null && ahead && !heard,
+    enter =
+      expandHorizontally(
+        expandFrom = Alignment.Start,
+        animationSpec = tween(durationMillis = 180, easing = FastOutSlowInEasing),
+      ) + fadeIn(animationSpec = tween(durationMillis = 140)),
+    exit =
+      fadeOut(animationSpec = tween(durationMillis = 100)) +
+        shrinkHorizontally(
+          shrinkTowards = Alignment.Start,
+          animationSpec = tween(durationMillis = 150, easing = FastOutSlowInEasing),
+        ),
+    modifier = modifier,
+  ) {
+    val label = stringResource(R.string.best_part)
+    val description = stringResource(R.string.best_part_description)
+    Surface(
+      shape = CircleShape,
+      color = Color.Transparent,
+      contentColor = contentColor,
+      border = BorderStroke(1.dp, pillBorderColor),
+    ) {
+      Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier.padding(horizontal = 3.dp, vertical = 3.dp),
+      ) {
+        Row(
+          verticalAlignment = Alignment.CenterVertically,
+          modifier =
+            Modifier.clip(CircleShape)
+              .clickable(
+                role = Role.Button,
+                onClick = {
+                  val target = at ?: return@clickable
+                  haptics.performHapticFeedback(
+                    androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove,
+                  )
+                  heard = true
+                  onSeek(target)
+                },
+              )
+              .padding(horizontal = 11.dp, vertical = 6.dp)
+              .semantics { contentDescription = description },
+        ) {
+          Icon(
+            painter = painterResource(R.drawable.music_note),
+            contentDescription = null,
+            tint = contentColor,
+            modifier = Modifier.size(14.dp),
+          )
+          Spacer(Modifier.width(5.dp))
+          Text(
+            text = label,
+            maxLines = 1,
+            style =
+              MaterialTheme.typography.labelMedium.copy(
+                fontWeight = FontWeight.Medium,
+                fontSize = 12.sp,
+                letterSpacing = 0.15.sp,
+              ),
+            color = contentColor,
+          )
+        }
+      }
+    }
   }
 }
 
