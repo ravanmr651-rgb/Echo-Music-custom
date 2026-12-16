@@ -31,8 +31,12 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import echo.music.dsp.core.models.SavedEQProfile
 import echo.music.iad1tya.R
+import echo.music.iad1tya.ui.component.EchoSwitch
 import echo.music.iad1tya.ui.component.Material3SettingsGroup
 import echo.music.iad1tya.ui.component.Material3SettingsItem
+import echo.music.iad1tya.ui.theme.NothingTextStyles
+import echo.music.iad1tya.ui.theme.isNothingTheme
+import echo.music.iad1tya.ui.theme.nothing
 import kotlin.math.abs
 import racra.compose.smooth_corner_rect_library.AbsoluteSmoothCornerShape
 
@@ -49,7 +53,10 @@ fun AxionEqScreen(onBackClick: () -> Unit, viewModel: AxionEqViewModel = hiltVie
   val stereoWidthEnabled by viewModel.stereoWidthEnabled.collectAsState()
   val stereoWidth by viewModel.stereoWidth.collectAsState()
 
+  val isNothing = MaterialTheme.isNothingTheme
+  val nothingTokens = MaterialTheme.nothing
   Scaffold(
+    containerColor = if (isNothing) nothingTokens.canvas else MaterialTheme.colorScheme.background,
     topBar = {
       TopAppBar(
         title = { Text(stringResource(R.string.echo_equalizer)) },
