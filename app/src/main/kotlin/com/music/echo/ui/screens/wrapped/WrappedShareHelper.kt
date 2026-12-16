@@ -175,6 +175,35 @@ object WrappedShareHelper {
     }
   }
 
+  suspend fun shareWrappedSummary(
+    context: Context,
+    data: WrappedData,
+    posterTheme: WrappedPosterTheme,
+  ) {
+    val summary = buildString {
+      appendLine("My ${data.yearLabel} AURA Music Wrapped")
+      appendLine()
+      appendLine("Listening time: ${data.totalMinutes} minutes")
+      appendLine("Songs discovered: ${data.uniqueSongsCount}")
+      appendLine("Artists explored: ${data.uniqueArtistsCount}")
+      appendLine("Top song: ${data.topSong?.title ?: "—"}")
+      appendLine("Top artist: ${data.topArtist?.title ?: "—"}")
+      appendLine("Top album: ${data.topAlbum?.title ?: "—"}")
+      appendLine("Listening vibe: ${data.dominantVibe}")
+      appendLine()
+      append("Made with AURA Music")
+    }
+    val intent = Intent(Intent.ACTION_SEND).apply {
+      type = "text/plain"
+      putExtra(Intent.EXTRA_SUBJECT, "My ${data.yearLabel} AURA Music Wrapped")
+      putExtra(Intent.EXTRA_TEXT, summary)
+    }
+    context.startActivity(
+      Intent.createChooser(intent, "Share AURA Wrapped")
+        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+    )
+  }
+
   suspend fun shareImage(context: Context, bitmap: Bitmap, data: WrappedData) {
     shareImage(
       context = context,
