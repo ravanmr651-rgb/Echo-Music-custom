@@ -58,7 +58,31 @@ jobs:
         # Google Services plugin with the upstream package configuration.
         rm -f app/google-services.json
         chmod +x gradlew
-        ./gradlew :core:testDebugUnitTest :lyrics:testDebugUnitTest :app:testUniversalFossDebugUnitTest
+
+        # Maven Central occasionally rate-limits Robolectric artifacts (HTTP 429).
+        # Retry only transient repository throttling; fail immediately on source/test errors.
+        for attempt in 1 2 3; do
+          echo "Unit test attempt ${attempt}/3"
+          if ./gradlew :core:testDebugUnitTest :lyrics:testDebugUnitTest :app:testUniversalFossDebugUnitTest 2>&1 | tee /tmp/aura-unit-tests.log; then
+            exit 0
+          else
+            status=${PIPESTATUS[0]}
+          fi
+
+          if ! grep -Eqi 'HTTP 429|status code 429|Too Many Requests' /tmp/aura-unit-tests.log; then
+            echo "Unit tests failed for a non-rate-limit reason; stopping retries."
+            exit "${status}"
+          fi
+
+          if [ "${attempt}" -lt 3 ]; then
+            delay=$((attempt * 20))
+            echo "Maven repository rate limit detected. Retrying in ${delay}s..."
+            sleep "${delay}"
+          fi
+        done
+
+        echo "Unit tests could not complete after 3 attempts because Maven Central kept rate-limiting requests."
+        exit 1
 
     # Pull requests can produce an unsigned debug APK for device smoke testing.
     # Never expose the persistent release signing key to pull-request code.
