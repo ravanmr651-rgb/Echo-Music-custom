@@ -31,6 +31,7 @@ import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -89,6 +90,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -128,10 +130,16 @@ import echo.music.iad1tya.ui.component.GlassComponent
 import echo.music.iad1tya.ui.component.HeartBurstIcon
 import echo.music.iad1tya.ui.component.Icon as MIcon
 import echo.music.iad1tya.ui.component.LocalGlassEffectConfig
+import echo.music.iad1tya.ui.component.NothingCircularProgressArtwork
+import echo.music.iad1tya.ui.component.NothingMiniProgressLine
 import echo.music.iad1tya.ui.component.isGlassSupported
 import echo.music.iad1tya.ui.component.liquidGlass
 import echo.music.iad1tya.ui.screens.settings.DarkMode
+import echo.music.iad1tya.ui.theme.NothingRed
+import echo.music.iad1tya.ui.theme.NothingTextStyles
 import echo.music.iad1tya.ui.theme.PlayerColorExtractor
+import echo.music.iad1tya.ui.theme.isNothingTheme
+import echo.music.iad1tya.ui.theme.nothing
 import echo.music.iad1tya.utils.rememberEnumPreference
 import echo.music.iad1tya.utils.rememberPreference
 import kotlin.math.absoluteValue
@@ -193,6 +201,8 @@ fun MiniPlayer(
   val progressState = remember { ProgressState(positionState, durationState) }
 
   if (useFloatingNavBar) {
+    val isNothing = MaterialTheme.isNothingTheme
+    val tokens = MaterialTheme.nothing
     val miniPlayerBackground by
       rememberEnumPreference(
         MiniPlayerBackgroundStyleKey,
@@ -251,6 +261,7 @@ fun MiniPlayer(
           else if (pureBlack) androidx.compose.ui.graphics.Color.White
           else androidx.compose.material3.MaterialTheme.colorScheme.onSurface,
         onClick = onClick,
+        progress = progressState.progress,
         modifier = Modifier.fillMaxWidth().then(tabBarContentModifier),
       )
     }
@@ -310,6 +321,8 @@ private fun NewMiniPlayer(
   val isFollowTheme = miniPlayerBackground == PlayerBackgroundStyle.DEFAULT
   val pureBlack = if (isFollowTheme) globalPureBlack else pureBlackMini
 
+  val isNothing = MaterialTheme.isNothingTheme
+  val tokens = MaterialTheme.nothing
   val glassConfig = LocalGlassEffectConfig.current
   val useGlass =
     (miniPlayerBackground == PlayerBackgroundStyle.LIQUID_GLASS ||
@@ -611,6 +624,16 @@ private fun NewMiniPlayerThumbnail(
   primaryColor: Color,
   outlineColor: Color,
 ) {
+  if (MaterialTheme.isNothingTheme) {
+    NothingCircularProgressArtwork(
+      progress = progressState.progress,
+      thumbnailUrl = mediaMetadata?.thumbnailUrl,
+      outerSize = 52.dp,
+      artworkSize = 38.dp,
+    )
+    return
+  }
+
   val trackColor = outlineColor.copy(alpha = 0.2f)
   val strokeWidth = 3.dp
 
@@ -678,6 +701,7 @@ private fun NewMiniPlayerSongInfo(
     LocalPlayerConnection.current?.error?.collectAsState() ?: remember { mutableStateOf(null) }
 
   Column(modifier = modifier, verticalArrangement = Arrangement.Center) {
+    val isNothing = MaterialTheme.isNothingTheme
     mediaMetadata?.let { metadata ->
       Text(
         text = metadata.title,
@@ -689,6 +713,9 @@ private fun NewMiniPlayerSongInfo(
         modifier =
           Modifier.basicMarquee(iterations = 1, initialDelayMillis = 3000, velocity = 30.dp),
       )
+      if (isNothing && (metadata.explicit || metadata.artists.any { it.name.isNotBlank() })) {
+        Spacer(modifier = Modifier.height(3.dp))
+      }
       Row(
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
@@ -742,6 +769,8 @@ private fun LegacyMiniPlayer(progressState: ProgressState, modifier: Modifier = 
   val globalPureBlack = pureBlackGlobalPref && useDarkTheme
   val isFollowTheme = miniPlayerBackground == PlayerBackgroundStyle.DEFAULT
   val pureBlack = if (isFollowTheme) globalPureBlack else pureBlackMini
+  val isNothing = MaterialTheme.isNothingTheme
+  val tokens = MaterialTheme.nothing
   val glassConfig = LocalGlassEffectConfig.current
   val useGlass =
     (miniPlayerBackground == PlayerBackgroundStyle.LIQUID_GLASS ||
@@ -1451,6 +1480,7 @@ private fun MiniPlayerControls(
         label = "rotation",
       )
 
+    val isNothing = MaterialTheme.isNothingTheme
     Box(
       contentAlignment = Alignment.Center,
       modifier =
