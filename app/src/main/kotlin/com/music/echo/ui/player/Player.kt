@@ -358,6 +358,9 @@ fun BottomSheetPlayer(
     } == true
   val isLocalMedia = mediaMetadata?.id?.isLocalMediaId() == true
 
+  val isNothing = MaterialTheme.isNothingTheme
+  val nothingTokens = MaterialTheme.nothing
+
   val playerBackgroundPref by
     rememberEnumPreference(
       key = PlayerBackgroundStyleKey,
@@ -369,8 +372,6 @@ fun BottomSheetPlayer(
 
   val isSystemInDarkTheme = isSystemInDarkTheme()
   val darkTheme by rememberEnumPreference(DarkModeKey, defaultValue = DarkMode.AUTO)
-  val isNothing = MaterialTheme.isNothingTheme
-  val nothingTokens = MaterialTheme.nothing
   val useDarkTheme =
     remember(darkTheme, isSystemInDarkTheme, isNothing, nothingTokens.isDark) {
       when {
