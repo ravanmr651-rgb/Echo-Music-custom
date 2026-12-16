@@ -4,7 +4,6 @@ package echo.music.iad1tya.ui.screens.settings
 
 import android.app.Activity
 import android.graphics.BitmapFactory
-import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import android.graphics.Bitmap
@@ -63,11 +62,11 @@ import echo.music.iad1tya.LocalPlayerAwareWindowInsets
 import echo.music.iad1tya.R
 import echo.music.iad1tya.constants.AppIconTypeKey
 import echo.music.iad1tya.utils.AppIconType
-import echo.music.iad1tya.utils.CustomAppIconShortcut
 import echo.music.iad1tya.utils.CustomIconShortcut
 import echo.music.iad1tya.utils.IconUtils
 import echo.music.iad1tya.utils.rememberEnumPreference
 import java.io.File
+import java.io.FileOutputStream
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -89,34 +88,66 @@ fun AppIconSettingsScreen(
       customIconFile?.let { BitmapFactory.decodeFile(it.absolutePath)?.asImageBitmap() }
     }
 
-  val galleryPicker =
-    rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { sourceUri: Uri? ->
-      if (sourceUri != null) {
-        coroutineScope.launch {
-          val savedFile =
-            withContext(Dispatchers.IO) {
-              CustomAppIconShortcut.saveImage(activity, sourceUri)
-            }
-          if (savedFile == null) {
-            snackbarHostState.showSnackbar("Couldn't use this photo. Try another image.")
-          } else {
-            customIconFile = savedFile
-            val shortcutRequested =
-              CustomAppIconShortcut.requestHomeScreenShortcut(activity, savedFile)
-            snackbarHostState.showSnackbar(
-              if (shortcutRequested) {
-                "Photo saved. Confirm the AURA custom icon shortcut on your Home screen."
-              } else {
-                "Photo saved on this device, but this launcher did not accept a pinned shortcut."
-              },
-            )
-          }
+  var customIconSource by remember { mutableStateOf<Bitmap?>(null) }
+  val pickCustomIcon =
+    rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+      if (uri == null) return@rememberLauncherForActivityResult
+      coroutineScope.launch {
+        val bitmap = withContext(Dispatchers.IO) { CustomIconShortcut.decode(activity, uri) }
+        if (bitmap != null) {
+          customIconSource = bitmap
+        } else {
+          snackbarHostState.showSnackbar("Couldn't use this photo. Try another image.")
         }
       }
     }
 
   fun startCustomIcon() {
-    galleryPicker.launch("image/*")
+    if (!CustomIconShortcut.isSupported(activity)) {
+      coroutineScope.launch {
+        snackbarHostState.showSnackbar("This launcher does not support pinned custom shortcuts.")
+      }
+      return
+    }
+    pickCustomIcon.launch(
+      PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly),
+    )
+  }
+
+  fun addCustomIcon(source: Bitmap, zoom: Float, panX: Float, panY: Float, label: String) {
+    coroutineScope.launch {
+      val (savedFile, result) =
+        withContext(Dispatchers.IO) {
+          val icon = CustomIconShortcut.render(source, zoom, panX, panY)
+          val file = File(activity.filesDir, "aura_custom_launcher_icon.png")
+          FileOutputStream(file).use { output ->
+            icon.compress(Bitmap.CompressFormat.PNG, 100, output)
+          }
+          file to CustomIconShortcut.pin(activity, icon, label)
+        }
+      customIconFile = savedFile
+      val message =
+        when (result) {
+          CustomIconShortcut.PinResult.REQUESTED ->
+            "Confirm the AURA custom icon shortcut on your Home screen."
+          CustomIconShortcut.PinResult.UPDATED -> "AURA custom icon shortcut updated."
+          CustomIconShortcut.PinResult.FAILED ->
+            "Couldn't create the custom icon shortcut on this launcher."
+        }
+      snackbarHostState.showSnackbar(message)
+    }
+  }
+
+  customIconSource?.let { source ->
+    CustomIconEditorDialog(
+      source = source,
+      defaultLabel = activity.getString(R.string.app_name),
+      onDismiss = { customIconSource = null },
+      onConfirm = { zoom, panX, panY, label ->
+        customIconSource = null
+        addCustomIcon(source, zoom, panX, panY, label)
+      },
+    )
   }
 
   fun handleIconChange(iconType: AppIconType) {
@@ -313,7 +344,7 @@ fun AppIconSettingsScreen(
       )
 
       Card(
-        modifier = Modifier.fillMaxWidth().clickable { galleryPicker.launch("image/*") },
+        modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(22.dp),
         colors =
           CardDefaults.cardColors(
