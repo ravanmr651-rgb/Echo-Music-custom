@@ -228,6 +228,8 @@ import echo.music.iad1tya.playback.BestParts
 import echo.music.iad1tya.playback.audio.bluetooth.BluetoothAudioTracker
 import echo.music.iad1tya.spotify.Spotify
 import echo.music.iad1tya.ui.component.BottomSheet
+import echo.music.iad1tya.ui.component.NothingCircleTransportButton
+import echo.music.iad1tya.ui.component.NothingDottedSeekbar
 import echo.music.iad1tya.ui.component.BottomSheetState
 import echo.music.iad1tya.ui.component.HeartBurstIcon
 import echo.music.iad1tya.ui.component.Icon as MIcon
@@ -244,6 +246,11 @@ import echo.music.iad1tya.ui.menu.PlayerMenu
 import echo.music.iad1tya.ui.screens.settings.DarkMode
 import echo.music.iad1tya.ui.theme.PlayerColorExtractor
 import echo.music.iad1tya.ui.theme.PlayerSliderColors
+import echo.music.iad1tya.ui.theme.NothingFonts
+import echo.music.iad1tya.ui.theme.NothingRed
+import echo.music.iad1tya.ui.theme.NothingTextStyles
+import echo.music.iad1tya.ui.theme.isNothingTheme
+import echo.music.iad1tya.ui.theme.nothing
 import echo.music.iad1tya.ui.utils.ShowMediaInfo
 import echo.music.iad1tya.ui.utils.ShowOffsetDialog
 import echo.music.iad1tya.utils.PodcastProgress
@@ -356,15 +363,21 @@ fun BottomSheetPlayer(
       key = PlayerBackgroundStyleKey,
       defaultValue = PlayerBackgroundStyle.GRADIENT,
     )
-  val playerBackground = playerBackgroundPref
+  val playerBackground = if (isNothing) PlayerBackgroundStyle.DEFAULT else playerBackgroundPref
   val playerButtonsStyle by
     rememberEnumPreference(key = PlayerButtonsStyleKey, defaultValue = PlayerButtonsStyle.DEFAULT)
 
   val isSystemInDarkTheme = isSystemInDarkTheme()
   val darkTheme by rememberEnumPreference(DarkModeKey, defaultValue = DarkMode.AUTO)
+  val isNothing = MaterialTheme.isNothingTheme
+  val nothingTokens = MaterialTheme.nothing
   val useDarkTheme =
-    remember(darkTheme, isSystemInDarkTheme) {
-      if (darkTheme == DarkMode.AUTO) isSystemInDarkTheme else darkTheme == DarkMode.ON
+    remember(darkTheme, isSystemInDarkTheme, isNothing, nothingTokens.isDark) {
+      when {
+        isNothing -> nothingTokens.isDark
+        darkTheme == DarkMode.AUTO -> isSystemInDarkTheme
+        else -> darkTheme == DarkMode.ON
+      }
     }
 
   val dataSaverEnabled by
@@ -376,18 +389,22 @@ fun BottomSheetPlayer(
   val enableCanvasPref by rememberPreference(CanvasThumbnailAnimationKey, defaultValue = false)
   // Full-screen visual layers should not spend frames while the player sheet is collapsed.
   val playerVisualsAllowed = state.isExpanded && !dataSaverEnabled && !reduceMotion && !lowEndPerformance
-  val enableCanvas = playerVisualsAllowed && !isEpisode && enableCanvasPref
+  val enableCanvas = playerVisualsAllowed && !isEpisode && !isNothing && enableCanvasPref
 
   val shouldUseDarkButtonColors =
-    remember(playerBackground, useDarkTheme) {
-      when (playerBackground) {
-        PlayerBackgroundStyle.BLUR,
-        PlayerBackgroundStyle.GRADIENT,
-        PlayerBackgroundStyle.GLOW_ANIMATED,
-        PlayerBackgroundStyle.APPLE_MUSIC,
-        PlayerBackgroundStyle.LIVE_MESH,
-        PlayerBackgroundStyle.LIQUID_GLASS -> true
-        PlayerBackgroundStyle.DEFAULT -> useDarkTheme
+    remember(playerBackground, useDarkTheme, isNothing, nothingTokens.isDark) {
+      if (isNothing) {
+        nothingTokens.isDark
+      } else {
+        when (playerBackground) {
+          PlayerBackgroundStyle.BLUR,
+          PlayerBackgroundStyle.GRADIENT,
+          PlayerBackgroundStyle.GLOW_ANIMATED,
+          PlayerBackgroundStyle.APPLE_MUSIC,
+          PlayerBackgroundStyle.LIVE_MESH,
+          PlayerBackgroundStyle.LIQUID_GLASS -> true
+          PlayerBackgroundStyle.DEFAULT -> useDarkTheme
+        }
       }
     }
   val isPlaying by playerConnection.isPlaying.collectAsState()
@@ -2397,7 +2414,34 @@ fun BottomSheetPlayer(
       )
 
 
-      when (sliderStyle) {
+      if (isNothing) {
+        NothingDottedSeekbar(
+          value = (sliderPosition ?: effectivePosition).toFloat(),
+          valueRange = 0f..(if (duration == C.TIME_UNSET) 0f else duration.toFloat()),
+          onValueChange = {
+            if (!isListenTogetherGuest) sliderPosition = it.toLong()
+          },
+          onValueChangeFinished = {
+            if (!isListenTogetherGuest) {
+              sliderPosition?.let {
+                if (isCasting) {
+                  castHandler?.seekTo(it)
+                  lastManualSeekTime = System.currentTimeMillis()
+                } else if (isLanRemote) {
+                  lanSync.seekRemote(it)
+                  lastManualSeekTime = System.currentTimeMillis()
+                } else {
+                  playerConnection.player.seekTo(it)
+                }
+                position = it
+              }
+              sliderPosition = null
+            }
+          },
+          enabled = !isListenTogetherGuest,
+          modifier = Modifier.fillMaxWidth().padding(horizontal = PlayerHorizontalPadding),
+        )
+      } else when (sliderStyle) {
         SliderStyle.DEFAULT -> {
           Slider(
             value = (sliderPosition ?: effectivePosition).toFloat(),
@@ -2948,7 +2992,7 @@ fun BottomSheetPlayer(
                 )
               },
             )
-          } else if (showSeekButtons && !useNewPlayerDesign) {
+          } else if (showSeekButtons && !useNewPlayerDesign && !isNothing) {
             SeekButtons(
               enabled =
                 !isListenTogetherGuest &&
@@ -2974,7 +3018,63 @@ fun BottomSheetPlayer(
               },
             )
           }
-          if (useNewPlayerDesign) {
+          if (isNothing) {
+            Row(
+              horizontalArrangement = Arrangement.Center,
+              verticalAlignment = Alignment.CenterVertically,
+              modifier = Modifier.fillMaxWidth().padding(horizontal = PlayerHorizontalPadding),
+            ) {
+              NothingCircleTransportButton(
+                onClick = playerConnection::seekToPrevious,
+                enabled = (canSkipPrevious || isLanRemote) && !isListenTogetherGuest,
+                size = 60.dp,
+              ) {
+                Icon(painter = painterResource(R.drawable.skip_previous), contentDescription = null, modifier = Modifier.size(28.dp))
+              }
+              Spacer(Modifier.width(20.dp))
+              NothingCircleTransportButton(
+                onClick = {
+                  if (isListenTogetherGuest) {
+                    playerConnection.toggleMute()
+                  } else if (isCasting) {
+                    if (castIsPlaying) castHandler?.pause() else castHandler?.play()
+                  } else if (!isLanRemote && playbackState == STATE_ENDED) {
+                    playerConnection.player.seekTo(0, 0)
+                    playerConnection.player.playWhenReady = true
+                  } else {
+                    playerConnection.togglePlayPause()
+                  }
+                },
+                isPrimary = true,
+                isActiveRing = effectiveIsPlaying,
+                size = 78.dp,
+              ) {
+                Icon(
+                  painter = painterResource(
+                    if (isListenTogetherGuest) {
+                      if (isMuted) R.drawable.volume_off else R.drawable.volume_up
+                    } else if (!isLanRemote && playbackState == STATE_ENDED) {
+                      R.drawable.replay
+                    } else if (effectiveIsPlaying) {
+                      R.drawable.pause
+                    } else {
+                      R.drawable.play
+                    },
+                  ),
+                  contentDescription = null,
+                  modifier = Modifier.size(34.dp),
+                )
+              }
+              Spacer(Modifier.width(20.dp))
+              NothingCircleTransportButton(
+                onClick = playerConnection::seekToNext,
+                enabled = (canSkipNext || isLanRemote) && !isListenTogetherGuest,
+                size = 60.dp,
+              ) {
+                Icon(painter = painterResource(R.drawable.skip_next), contentDescription = null, modifier = Modifier.size(28.dp))
+              }
+            }
+          } else if (useNewPlayerDesign) {
             val seekButtonsEnabled =
               !isListenTogetherGuest &&
                 (if (isCasting) castDuration > 0
