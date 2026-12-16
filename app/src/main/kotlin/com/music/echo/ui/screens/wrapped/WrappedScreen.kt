@@ -1,5 +1,6 @@
 package com.music.echo.ui.screens.wrapped
 
+import android.graphics.Bitmap
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.*
@@ -9,7 +10,9 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -19,21 +22,41 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.navigation.NavController
 import coil3.compose.AsyncImage
+import androidx.palette.graphics.Palette
+import coil3.ImageLoader
+import coil3.request.ImageRequest
+import coil3.request.SuccessResult
+import coil3.request.allowHardware
+import coil3.toBitmap
 import com.music.innertube.models.WatchEndpoint
 import echo.music.iad1tya.LocalPlayerConnection
 import echo.music.iad1tya.R
@@ -43,8 +66,10 @@ import echo.music.iad1tya.models.toMediaMetadata
 import echo.music.iad1tya.playback.queues.YouTubeQueue
 import kotlinx.coroutines.delay
 import echo.music.iad1tya.utils.rememberPreference
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 private const val SLIDE_COUNT = 9
 private const val SLIDE_DURATION_MS = 8500L
@@ -651,6 +676,14 @@ private fun IntroSlideSpotify(
         }
       }
     }
+  val dragDownY = remember { Animatable(0f) }
+  val pullRawY = remember { mutableFloatStateOf(0f) }
+  val density = LocalDensity.current
+  val dismissThresholdPx = remember(density) { with(density) { 120.dp.toPx() } }
+  val dragSlopPx = remember(density) { with(density) { 24.dp.toPx() } }
+  val extractedColors = remember { mutableStateMapOf<String, Color>() }
+
+  val activeKind = SLIDES[currentSlide]
 
     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
       Text(
@@ -664,6 +697,56 @@ private fun IntroSlideSpotify(
           ),
         color = theme.bodyText,
       )
+
+  fun openShareForSlide(
+    kind: WrappedSlideKind? = activeKind,
+    tradingCardIndex: Int = activeTradingCardIndex,
+    receiptCategory: ReceiptCategory = activeReceiptSlideCategory,
+  ) {
+    editorSlideKind = kind
+    editorTradingCardIndex = tradingCardIndex
+    editorReceiptCategory = receiptCategory
+    editorOpen = true
+  }
+
+  fun applyVerticalDismissDelta(dragAmount: Float): Boolean {
+    if (dragAmount > 0f || pullRawY.floatValue > 0f) {
+      pullRawY.floatValue = (pullRawY.floatValue + dragAmount).coerceAtLeast(0f)
+      if (pullRawY.floatValue > dragSlopPx) {
+        scope.launch { dragDownY.snapTo((pullRawY.floatValue - dragSlopPx) * 0.45f) }
+        return true
+      }
+      scope.launch { dragDownY.snapTo(0f) }
+    }
+    return false
+  }
+
+  fun finishVerticalDismiss() {
+    val pulled = pullRawY.floatValue
+    pullRawY.floatValue = 0f
+    if (pulled > dismissThresholdPx) {
+      navController.navigateUp()
+    } else {
+      scope.launch { dragDownY.animateTo(0f, spring(dampingRatio = 0.75f)) }
+    }
+  }
+
+  fun handleSaveOrOpenPlaylist() {
+    val existingId = savedPlaylistId
+    if (playlistSaved && existingId != null) {
+      navController.navigate("local_playlist/$existingId")
+      return
+    }
+    viewModel.createWrappedPlaylist(data) { success ->
+      Toast.makeText(
+          context,
+          if (success) "Saved 'My Top Songs ${data.yearLabel}' to your library"
+          else "Couldn't create the playlist",
+          Toast.LENGTH_SHORT,
+        )
+        .show()
+    }
+  }
 
       // Stat Chips
       Row(
@@ -696,6 +779,37 @@ private fun IntroSlideSpotify(
             ),
         )
       }
+    }
+  }
+
+  // Audio playback synchronization per slide unless muted or sampling a specific genre
+  val targetTrackForSlide =
+    when (activeKind) {
+      WrappedSlideKind.INTRO_TRACK -> data.introTrack ?: data.topSong
+      WrappedSlideKind.SONG_STATS,
+      WrappedSlideKind.TOP_SONG_JOURNEY -> data.topSong
+      WrappedSlideKind.ARTIST_STATS,
+      WrappedSlideKind.THANK_YOU ->
+        data.top5ArtistEntries.firstOrNull()?.topSongForArtist ?: data.topSong
+      else -> null
+    }
+
+  LaunchedEffect(data.yearLabel, activeKind, isMuted) {
+    if (isMuted) {
+      playerConnection?.pause()
+      return@LaunchedEffect
+    }
+    if (samplingGenre != null && activeKind == WrappedSlideKind.GENRE_STATS) return@LaunchedEffect
+    val song = targetTrackForSlide ?: return@LaunchedEffect
+    if (playerConnection != null && playerConnection.mediaMetadata.value?.id != song.id) {
+      playerConnection.playQueue(
+        YouTubeQueue(
+          endpoint = WatchEndpoint(song.id),
+          preloadItem = song.toMediaMetadata(),
+        ),
+      )
+    } else if (playerConnection != null && !playerConnection.isPlaying.value && currentSlide == 0) {
+      playerConnection.play()
     }
   }
 }
@@ -1094,6 +1208,7 @@ private fun TopSongSlideSpotify(
       }
     }
 
+    val openCategory = activeReceiptCategory
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
       // Authentic Spotify Editorial Text
       Text(
@@ -1249,6 +1364,8 @@ private fun Top5SongsSlideSpotify(
             )
           }
         }
+      Box(Modifier.weight(1f).height(3.dp).clip(CircleShape).background(tint.copy(alpha = 0.22f))) {
+        Box(Modifier.fillMaxHeight().fillMaxWidth(fill).clip(CircleShape).background(tint))
       }
     }
 
@@ -2205,6 +2322,7 @@ private fun InsufficientDataView(
     contentAlignment = Alignment.Center,
   ) {
     Column(
+      Modifier.fillMaxSize().systemBarsPadding().padding(28.dp),
       horizontalAlignment = Alignment.CenterHorizontally,
       verticalArrangement = Arrangement.Center,
     ) {
