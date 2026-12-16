@@ -118,7 +118,9 @@ class SessionArtworkPlayer(
    * to any existing station) that alternates with every new payload.
    */
   private fun withLyricInfo(metadata: MediaMetadata): MediaMetadata {
-    val info = lyricInfo?.current(super.getCurrentMediaItem()?.mediaId) ?: return metadata
+    val info =
+      lyricInfo?.current(MixDisplay.item?.mediaId ?: super.getCurrentMediaItem()?.mediaId)
+        ?: return metadata
     val extras =
       Bundle(metadata.extras ?: Bundle()).apply {
         putString(OplusLyricInfo.METADATA_KEY, info.json)
@@ -130,13 +132,13 @@ class SessionArtworkPlayer(
       .build()
   }
 
-  private fun playerMediaMetadata(): MediaMetadata = super.getMediaMetadata()
+  private fun playerMediaMetadata(): MediaMetadata = getMediaMetadata()
 
   /** Republishes the session metadata after [SessionLyricInfo] changed. */
   fun onLyricInfoChanged() {
     val dispatch = Runnable {
       val metadata = playerMediaMetadata()
-      listeners.values.toList().forEach { it.onMediaMetadataChanged(metadata) }
+      listeners.keys.toList().forEach { it.onMediaMetadataChanged(metadata) }
     }
     if (Looper.myLooper() == applicationLooper) dispatch.run()
     else Handler(applicationLooper).post(dispatch)
