@@ -470,7 +470,7 @@ private fun NewMiniPlayer(
         .windowInsetsPadding(WindowInsets.systemBars.only(WindowInsetsSides.Horizontal))
         .padding(start = animatedStartPadding, end = 12.dp)
         .wrapContentWidth(Alignment.CenterHorizontally)
-        .widthIn(max = 340.dp)
+        .widthIn(max = if (isTabletLandscape) 480.dp else if (isNothing) 420.dp else 340.dp)
         .height(MiniPlayerHeight)
         .let { baseModifier ->
           if (swipeThumbnail) {
@@ -861,7 +861,7 @@ private fun LegacyMiniPlayer(progressState: ProgressState, modifier: Modifier = 
       modifier
         .fillMaxWidth()
         .wrapContentWidth(Alignment.CenterHorizontally)
-        .widthIn(max = 340.dp)
+        .widthIn(max = if (isTabletLandscape) 480.dp else if (isNothing) 420.dp else 340.dp)
         .height(MiniPlayerHeight)
         .windowInsetsPadding(WindowInsets.systemBars.only(WindowInsetsSides.Horizontal))
         .clip(RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp))
