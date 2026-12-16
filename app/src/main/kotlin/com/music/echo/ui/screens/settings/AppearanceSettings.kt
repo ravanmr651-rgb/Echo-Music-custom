@@ -11,6 +11,22 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.window.Dialog
+import kotlinx.coroutines.delay
+import echo.music.iad1tya.ui.component.PlayerLivePreview
+import echo.music.iad1tya.ui.component.PlayerLivePreviewCard
+import echo.music.iad1tya.ui.component.PlayerPreviewPart
+import echo.music.iad1tya.ui.component.PlayerPreviewState
+import echo.music.iad1tya.ui.component.playerLivePreviewHeight
+import echo.music.iad1tya.ui.component.previewPartTargetName
+import echo.music.iad1tya.ui.utils.LocalHighlightRequest
+import echo.music.iad1tya.ui.utils.LocalHighlightVisibleTop
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -44,6 +60,7 @@ import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -52,7 +69,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
@@ -155,6 +175,7 @@ fun AppearanceSettings(
   activity: Activity,
   snackbarHostState: SnackbarHostState,
   highlightKey: String? = null,
+  section: AppearanceSettingsSection = AppearanceSettingsSection.HUB,
 ) {
   val scrollState = androidx.compose.foundation.rememberScrollState()
 
@@ -1195,6 +1216,10 @@ fun AppearanceSettings(
                   },
                 )
               },
+            ) {
+              Text(stringResource(android.R.string.cancel))
+            }
+            TextButton(
               onClick = {
                 onAlbumArtThemeRecoloringChange(!albumArtThemeRecoloring)
               },
@@ -2270,6 +2295,37 @@ fun AppearanceSettings(
       }
     },
   )
+}
+
+/** The pages that make up Appearance settings. [HUB] is the landing page listing the others. */
+enum class AppearanceSettingsSection(
+  val id: String,
+  @androidx.annotation.StringRes val titleRes: Int,
+) {
+  HUB("", R.string.appearance),
+  PLAYER("player", R.string.appearance_section_player),
+  LYRICS("lyrics", R.string.appearance_section_lyrics),
+  LIBRARY("library", R.string.appearance_section_library),
+  GESTURES("gestures", R.string.appearance_section_gestures);
+
+  val route: String
+    get() = if (id.isEmpty()) "settings/appearance" else "settings/appearance/section/$id"
+
+  companion object {
+    fun fromId(id: String?): AppearanceSettingsSection =
+      entries.firstOrNull { it.id.isNotEmpty() && it.id == id } ?: HUB
+  }
+}
+
+@Composable
+private fun AppearanceSettingsGroup(
+  title: String,
+  scrollState: androidx.compose.foundation.ScrollState,
+  items: List<Material3SettingsItem>,
+) {
+  if (items.isEmpty()) return
+  Material3SettingsGroup(scrollState = scrollState, title = title, items = items)
+  Spacer(modifier = Modifier.height(16.dp))
 }
 
 enum class DarkMode {
