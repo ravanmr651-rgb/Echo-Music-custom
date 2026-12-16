@@ -1003,6 +1003,13 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
       !mediaId.isLocalMediaId()
 
   /** [mediaId] plays from YouTube from now on, for [ADDON_FALLBACK_MS]. */
+  /** Drop every resolved stream URL for a song so a retry resolves a fresh source URL. */
+  private fun invalidateSongUrls(mediaId: String) {
+    songUrlCache.keys
+      .filter { it.startsWith("${mediaId}_") }
+      .forEach { songUrlCache.remove(it) }
+  }
+
   private fun markAddonFailed(mediaId: String, paced: Boolean) {
     addonFallbackUntil[mediaId] = System.currentTimeMillis() + ADDON_FALLBACK_MS
     if (paced) noteAddonPacing()
@@ -1169,12 +1176,6 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
 
   private val audioDeviceCallback =
     object : AudioDeviceCallback() {
-      override fun onAudioDevicesRemoved(removedDevices: Array<out AudioDeviceInfo>?) {
-        super.onAudioDevicesRemoved(removedDevices)
-        removedDevices?.filter { it.isSink }?.forEach { diagLog("route", "output removed: ${deviceText(it)}") }
-        applyDeviceEqProfileForCurrentOutput()
-      }
-
       override fun onAudioDevicesAdded(addedDevices: Array<out AudioDeviceInfo>?) {
         super.onAudioDevicesAdded(addedDevices)
         addedDevices?.filter { it.isSink }?.forEach { diagLog("route", "output added: ${deviceText(it)}") }
@@ -8299,7 +8300,6 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
     sleepTimer.player = player
 
     try {
-      ((mediaSession as MediaSession).player as? SessionArtworkPlayer)?.detachMixDisplay()
       (mediaSession as MediaSession).player =
         SessionArtworkPlayer(
           this,
@@ -8383,61 +8383,23 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
           fadingPlayer?.playbackState == Player.STATE_IDLE
 
       try {
-        run {
-          for (i in 0..steps) {
-            if (!isActive) break
-            while (isActive && waitWhilePaused()) delay(15)
-            if (!isActive || player.playerError != null) break
-            if (outgoingGone()) {
-              player.volume = startVolume
-              break
-            }
-            val gains =
-              echo.music.iad1tya.playback.crossfade.EqualPowerCurve.calculateGains(
-                (i / steps.toFloat()).coerceIn(0f, 1f)
-              )
-            try {
-              player.volume = startVolume * gains.incomingGain
-              fadingPlayer?.volume = startVolume * gains.outgoingGain
-            } catch (e: Exception) {
-              break
-            }
-            delay(stepTime)
-          }
+        for (i in 0..steps) {
+          if (!isActive) break
+          while (isActive && waitWhilePaused()) delay(15)
           if (!isActive || player.playerError != null) break
-
-          if (
-            fadingPlayer?.playbackState == androidx.media3.common.Player.STATE_ENDED ||
-              fadingPlayer?.playbackState == androidx.media3.common.Player.STATE_IDLE
-          ) {
+          if (outgoingGone()) {
             player.volume = startVolume
             break
           }
-
           val progress = (i / steps.toFloat()).coerceIn(0f, 1f)
-          val gains = CrossmixPlanner.sampleEnvelope(transitionStyle, progress)
-
+          val gains =
+            echo.music.iad1tya.playback.crossfade.EqualPowerCurve.calculateGains(progress)
           try {
             player.volume = startVolume * gains.incomingGain
             fadingPlayer?.volume = startVolume * gains.outgoingGain
           } catch (e: Exception) {
             break
           }
-
-          if (djPlan == null) {
-            // Smart Crossmix styles apply a gentle low-end duck during the overlap even when the
-            // AI DJ analysis plan is unavailable.
-            outDuck?.setMix(gains.duckFactor)
-            inDuck?.setMix(0f)
-          }
-
-          if (djPlan != null) {
-            // Outgoing bass cuts through the same 0.45-1.0 window it fades
-            // out in; incoming bass fills back in through 0-0.55.
-            outDuck?.setMix(equalPowerIn(0.45f, 1f, progress))
-            inDuck?.setMix(1f - equalPowerIn(0f, 0.55f, progress))
-          }
-
           delay(stepTime)
         }
       } finally {
