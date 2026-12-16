@@ -132,6 +132,7 @@ fun FloatingMiniPlayer(
       (600 / (1f + exp(-(-11.44748 * swipeSensitivity + 9.04945)))).roundToInt()
     }
 
+  val isNothing = MaterialTheme.isNothingTheme
   val artSize = if (isInline) 32.dp else 44.dp
   val artCornerRadius = if (isInline) 8.dp else 10.dp
   val controlSize = if (isInline) 32.dp else 40.dp
