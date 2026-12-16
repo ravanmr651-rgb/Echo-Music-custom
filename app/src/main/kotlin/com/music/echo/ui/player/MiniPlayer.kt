@@ -537,12 +537,12 @@ private fun NewMiniPlayer(
             else Modifier.fillMaxWidth(),
           )
           .height(MiniPlayerHeight)
+          .offset { IntOffset(offsetXAnimatable.value.roundToInt(), 0) }
           .graphicsLayer {
             val dragProgress =
               (offsetXAnimatable.value / size.width.coerceAtLeast(1f)).coerceIn(-0.65f, 0.65f)
             val foldAmount = if (foldSwipeEnabled) dragProgress else 0f
             val foldDepth = kotlin.math.abs(foldAmount)
-            translationX = offsetXAnimatable.value
             rotationY = -foldAmount * 24f
             rotationX = foldDepth * 0.8f
             rotationZ = -foldAmount * 0.7f
@@ -940,12 +940,12 @@ private fun LegacyMiniPlayer(progressState: ProgressState, modifier: Modifier = 
       verticalAlignment = Alignment.CenterVertically,
       modifier =
         Modifier.fillMaxSize()
+        .offset { IntOffset(offsetXAnimatable.value.roundToInt(), 0) }
           .graphicsLayer {
             val dragProgress =
               (offsetXAnimatable.value / size.width.coerceAtLeast(1f)).coerceIn(-0.65f, 0.65f)
             val foldAmount = if (foldSwipeEnabled) dragProgress else 0f
             val foldDepth = kotlin.math.abs(foldAmount)
-            translationX = offsetXAnimatable.value
             rotationY = -foldAmount * 22f
             rotationX = foldDepth * 0.8f
             rotationZ = -foldAmount * 0.6f
