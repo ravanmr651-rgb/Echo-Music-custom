@@ -1172,6 +1172,7 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
       override fun onAudioDevicesRemoved(removedDevices: Array<out AudioDeviceInfo>?) {
         super.onAudioDevicesRemoved(removedDevices)
         removedDevices?.filter { it.isSink }?.forEach { diagLog("route", "output removed: ${deviceText(it)}") }
+        applyDeviceEqProfileForCurrentOutput()
       }
 
       override fun onAudioDevicesAdded(addedDevices: Array<out AudioDeviceInfo>?) {
@@ -1191,10 +1192,6 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
         applyDeviceEqProfileForCurrentOutput()
       }
 
-      override fun onAudioDevicesRemoved(removedDevices: Array<out AudioDeviceInfo>?) {
-        super.onAudioDevicesRemoved(removedDevices)
-        applyDeviceEqProfileForCurrentOutput()
-      }
     }
 
   /**
