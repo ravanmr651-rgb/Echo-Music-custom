@@ -322,6 +322,67 @@ fun AppearanceSettings(
   val (thumbnailCornerRadius, onThumbnailCornerRadiusChange) =
     rememberPreference(ThumbnailCornerRadiusKey, defaultValue = 3f)
 
+  val (showSeekButtons) =
+    rememberPreference(echo.music.iad1tya.constants.ShowSeekButtonsKey, defaultValue = false)
+  val previewState =
+    PlayerPreviewState(
+      backgroundStyle = playerBackground,
+      buttonStyle = playerButtonsStyle,
+      sliderStyle = sliderStyle,
+      isSquiggly = squigglySlider,
+      wavyPlayPause = wavyPlayPause,
+      thumbnailCornerRadius = thumbnailCornerRadius.dp,
+      cropAlbumArt = cropAlbumArt,
+      hideThumbnail = hidePlayerThumbnail,
+      showSeekButtons = showSeekButtons,
+      appleMusicInspired = !useNewPlayerDesign,
+      fontFamily = activeFontFamily,
+    )
+  var tappedPart by remember { mutableStateOf<PlayerPreviewPart?>(null) }
+  var previewTapRequest by remember { mutableStateOf(0) }
+  var showEnlargedPreview by remember { mutableStateOf(false) }
+  LaunchedEffect(previewTapRequest) {
+    if (tappedPart != null) {
+      kotlinx.coroutines.delay(3500)
+      tappedPart = null
+    }
+  }
+  val tappedSettingName = tappedPart?.let { previewPartTargetName(it, previewState) }
+  val previewScale = 0.34f
+  val previewCard: @Composable () -> Unit = {
+    PlayerLivePreviewCard(
+      state = previewState,
+      highlightedPart = tappedPart,
+      onPartClick = { part ->
+        tappedPart = part
+        previewTapRequest++
+      },
+      scale = previewScale,
+      activeSettingName = tappedSettingName,
+      onEnlarge = { showEnlargedPreview = true },
+    )
+  }
+
+  if (showEnlargedPreview) {
+    Dialog(onDismissRequest = { showEnlargedPreview = false }) {
+      Surface(
+        shape = RoundedCornerShape(24.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+      ) {
+        PlayerLivePreview(
+          state = previewState,
+          highlightedPart = tappedPart,
+          onPartClick = { part ->
+            tappedPart = part
+            previewTapRequest++
+          },
+          scale = 0.72f,
+          modifier = Modifier.padding(16.dp),
+        )
+      }
+    }
+  }
+
   var showSensitivityDialog by rememberSaveable { mutableStateOf(false) }
   var showThumbnailCornerRadiusDialog by rememberSaveable { mutableStateOf(false) }
 
@@ -1145,6 +1206,10 @@ fun AppearanceSettings(
         LocalPlayerAwareWindowInsets.current.only(WindowInsetsSides.Top),
       ),
     )
+
+    Spacer(modifier = Modifier.height(16.dp))
+
+    previewCard()
 
     Spacer(modifier = Modifier.height(16.dp))
 
