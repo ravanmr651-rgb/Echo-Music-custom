@@ -303,6 +303,8 @@ private data class WavyShape(val sides: Int, val indent: Float, val rotationDegr
     return Outline.Generic(path)
   }
 }
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.ChevronRight
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -4124,12 +4126,23 @@ fun PlayerTopPill(
   firstTabTitle: String = "Song",
   firstTabIcon: Int = R.drawable.music_note,
 ) {
-  // Frosted translucent glass styling: optimal blend with background media and maximum readability
-  val pillContentColor = Color.White
-  val pillContainerColor = Color.Black.copy(alpha = if (isLightBackground) 0.38f else 0.34f)
-  val pillBorderColor = Color.White.copy(alpha = 0.18f)
-  val selectedBgColor = Color.White.copy(alpha = 0.22f)
-  val unselectedContentColor = Color.White.copy(alpha = 0.72f)
+  var isExpanded by remember { mutableStateOf(false) }
+  val chevronRotation by
+    animateFloatAsState(
+      targetValue = if (isExpanded) 180f else 0f,
+      animationSpec = tween(durationMillis = 180, easing = FastOutSlowInEasing),
+      label = "playerPillChevronRotation",
+    )
+  val isNothing = MaterialTheme.isNothingTheme
+  val tokens = MaterialTheme.nothing
+  val pillContentColor = if (isNothing) tokens.textPrimary else Color.White
+  val pillContainerColor =
+    if (isNothing) tokens.surface1
+    else Color.Black.copy(alpha = if (isLightBackground) 0.38f else 0.34f)
+  val pillBorderColor = if (isNothing) tokens.border else Color.White.copy(alpha = 0.18f)
+  val selectedBgColor = if (isNothing) tokens.surface2 else Color.White.copy(alpha = 0.22f)
+  val unselectedContentColor =
+    if (isNothing) tokens.textSecondary else Color.White.copy(alpha = 0.72f)
 
   Surface(
     shape = CircleShape,
@@ -4140,7 +4153,7 @@ fun PlayerTopPill(
   ) {
     Row(
       verticalAlignment = Alignment.CenterVertically,
-      modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp),
+      modifier = Modifier.padding(horizontal = 3.dp, vertical = 3.dp),
     ) {
       PillTabItem(
         title = firstTabTitle,
@@ -4149,29 +4162,59 @@ fun PlayerTopPill(
         contentColor = pillContentColor,
         selectedBgColor = selectedBgColor,
         unselectedContentColor = unselectedContentColor,
-        onClick = { onOptionSelected(PlayerPillOption.SONG) },
+        trailingChevronRotation = chevronRotation,
+        onClick = {
+          if (selectedOption == PlayerPillOption.SONG) {
+            isExpanded = !isExpanded
+          } else {
+            isExpanded = false
+            onOptionSelected(PlayerPillOption.SONG)
+          }
+        },
       )
-
-      PillTabItem(
-        title = "Video",
-        icon = R.drawable.ic_smart_display,
-        isSelected = selectedOption == PlayerPillOption.VIDEO,
-        contentColor = pillContentColor,
-        selectedBgColor = selectedBgColor,
-        unselectedContentColor = unselectedContentColor,
-        onClick = { onOptionSelected(PlayerPillOption.VIDEO) },
-      )
-
-      if (musicFlowEnabled) {
-        PillTabItem(
-          title = stringResource(R.string.music_flow),
-          icon = R.drawable.swipe_vertical,
-          isSelected = selectedOption == PlayerPillOption.MUSIC_FLOW,
-          contentColor = pillContentColor,
-          selectedBgColor = selectedBgColor,
-          unselectedContentColor = unselectedContentColor,
-          onClick = { onOptionSelected(PlayerPillOption.MUSIC_FLOW) },
-        )
+      AnimatedVisibility(
+        visible = isExpanded || selectedOption != PlayerPillOption.SONG,
+        enter =
+          expandHorizontally(
+            expandFrom = Alignment.Start,
+            animationSpec = tween(durationMillis = 180, easing = FastOutSlowInEasing),
+          ) + fadeIn(animationSpec = tween(durationMillis = 140)),
+        exit =
+          shrinkHorizontally(
+            shrinkTowards = Alignment.Start,
+            animationSpec = tween(durationMillis = 150, easing = FastOutSlowInEasing),
+          ) + fadeOut(animationSpec = tween(durationMillis = 100)),
+      ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+          Spacer(Modifier.width(2.dp))
+          PillTabItem(
+            title = "Video",
+            icon = R.drawable.ic_smart_display,
+            isSelected = selectedOption == PlayerPillOption.VIDEO,
+            contentColor = pillContentColor,
+            selectedBgColor = selectedBgColor,
+            unselectedContentColor = unselectedContentColor,
+            onClick = {
+              isExpanded = false
+              onOptionSelected(PlayerPillOption.VIDEO)
+            },
+          )
+          if (musicFlowEnabled) {
+            Spacer(Modifier.width(2.dp))
+            PillTabItem(
+              title = stringResource(R.string.music_flow),
+              icon = R.drawable.swipe_vertical,
+              isSelected = selectedOption == PlayerPillOption.MUSIC_FLOW,
+              contentColor = pillContentColor,
+              selectedBgColor = selectedBgColor,
+              unselectedContentColor = unselectedContentColor,
+              onClick = {
+                isExpanded = false
+                onOptionSelected(PlayerPillOption.MUSIC_FLOW)
+              },
+            )
+          }
+        }
       }
     }
   }
@@ -4185,43 +4228,52 @@ private fun PillTabItem(
   contentColor: Color,
   selectedBgColor: Color,
   unselectedContentColor: Color,
+  trailingChevronRotation: Float? = null,
   onClick: () -> Unit,
 ) {
+  val isNothing = MaterialTheme.isNothingTheme
   val backgroundModifier =
-    if (isSelected) {
-      Modifier.background(
-        color = selectedBgColor,
-        shape = CircleShape,
-      )
-    } else {
-      Modifier
-    }
-
+    if (isSelected) Modifier.background(color = selectedBgColor, shape = CircleShape) else Modifier
   Row(
     verticalAlignment = Alignment.CenterVertically,
     modifier =
       Modifier.clip(CircleShape)
         .then(backgroundModifier)
         .clickable(role = Role.Tab, onClick = onClick)
-        .padding(horizontal = 13.dp, vertical = 7.dp),
+        .padding(horizontal = 11.dp, vertical = 6.dp),
   ) {
+    if (isNothing && isSelected) {
+      Box(Modifier.size(5.dp).clip(CircleShape).background(NothingRed))
+      Spacer(Modifier.width(5.dp))
+    }
     Icon(
       painter = painterResource(icon),
       contentDescription = null,
       tint = if (isSelected) contentColor else unselectedContentColor,
-      modifier = Modifier.size(15.dp),
+      modifier = Modifier.size(14.dp),
     )
     Spacer(Modifier.width(5.dp))
     Text(
-      text = title,
+      text = if (isNothing) title.uppercase() else title,
+      maxLines = 1,
       style =
-        MaterialTheme.typography.labelSmall.copy(
-          fontWeight = if (isSelected) FontWeight.Bold else FontWeight.SemiBold,
+        if (isNothing) NothingTextStyles.monoBadge
+        else MaterialTheme.typography.labelMedium.copy(
+          fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
           fontSize = 12.sp,
-          letterSpacing = 0.2.sp,
+          letterSpacing = 0.15.sp,
         ),
       color = if (isSelected) contentColor else unselectedContentColor,
     )
+    if (trailingChevronRotation != null) {
+      Spacer(Modifier.width(2.dp))
+      Icon(
+        imageVector = Icons.Rounded.ChevronRight,
+        contentDescription = null,
+        tint = if (isSelected) contentColor.copy(alpha = 0.8f) else unselectedContentColor,
+        modifier = Modifier.size(14.dp).graphicsLayer { rotationZ = trailingChevronRotation },
+      )
+    }
   }
 }
 
