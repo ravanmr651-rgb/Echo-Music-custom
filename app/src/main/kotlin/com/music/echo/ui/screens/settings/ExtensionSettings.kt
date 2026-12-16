@@ -24,8 +24,6 @@ import echo.music.iad1tya.R
 import echo.music.iad1tya.constants.PreferExtensionAudioKey
 import echo.music.iad1tya.constants.MonochromeSourceEnabledKey
 import echo.music.iad1tya.constants.JioSaavnSourceEnabledKey
-import echo.music.iad1tya.constants.MonochromeSourceEnabledKey
-import echo.music.iad1tya.constants.PreferExtensionAudioKey
 import echo.music.iad1tya.constants.PreferredAudioAddonIdKey
 import echo.music.iad1tya.data.sources.extra.ExtraAudioSources
 import echo.music.iad1tya.ui.component.EchoSwitch
@@ -97,6 +95,10 @@ fun ExtensionSettingsScreen(
     rememberPreference(key = MonochromeSourceEnabledKey, defaultValue = false)
   val (jioSaavnEnabled, onJioSaavnEnabledChange) =
     rememberPreference(key = JioSaavnSourceEnabledKey, defaultValue = false)
+  val extraScope = rememberCoroutineScope()
+  var extraSourceStatus by remember {
+    mutableStateOf("Tap to test JioSaavn & Monochrome reachability")
+  }
   var preferredAddonMenuExpanded by remember { mutableStateOf(false) }
   val selectedAddon = addons.firstOrNull { it.id == preferredAddonId && it.enabled }
   val scrollState = rememberScrollState()
