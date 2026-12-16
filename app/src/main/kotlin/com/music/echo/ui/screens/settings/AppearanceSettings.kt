@@ -1216,13 +1216,7 @@ fun AppearanceSettings(
                   },
                 )
               },
-            ) {
-              Text(stringResource(android.R.string.cancel))
-            }
-            TextButton(
-              onClick = {
-                onAlbumArtThemeRecoloringChange(!albumArtThemeRecoloring)
-              },
+              onClick = { onAlbumArtThemeRecoloringChange(!albumArtThemeRecoloring) },
             ),
           )
 
