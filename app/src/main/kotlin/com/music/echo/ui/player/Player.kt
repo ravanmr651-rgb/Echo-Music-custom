@@ -1809,7 +1809,7 @@ fun BottomSheetPlayer(
           BestPartPill(
             songId = mediaMetadata.id,
             durationMs = maxOf(playerConnection.displayDuration, mediaMetadata.duration * 1000L),
-            isLocal = isLocalMediaId(mediaMetadata.id),
+            isLocal = isLocalMedia,
             enabled = showBestPart && !isEpisode && mixStatus?.blending != true,
             contentColor = TextBackgroundColor,
             positionProvider = { effectivePosition },
