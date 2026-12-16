@@ -7,6 +7,8 @@ import android.graphics.BitmapFactory
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import android.graphics.Bitmap
+import androidx.activity.result.PickVisualMediaRequest
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -51,6 +53,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
@@ -61,6 +64,7 @@ import echo.music.iad1tya.R
 import echo.music.iad1tya.constants.AppIconTypeKey
 import echo.music.iad1tya.utils.AppIconType
 import echo.music.iad1tya.utils.CustomAppIconShortcut
+import echo.music.iad1tya.utils.CustomIconShortcut
 import echo.music.iad1tya.utils.IconUtils
 import echo.music.iad1tya.utils.rememberEnumPreference
 import java.io.File
@@ -235,6 +239,12 @@ fun AppIconSettingsScreen(
             "Millie Bobby Brown on community demand",
             R.mipmap.ic_launcher_millie,
           ),
+          AppIconOption(
+            AppIconType.GTA_6,
+            "GTA 6",
+            "Vice City sunset gradient with palm silhouettes",
+            R.mipmap.ic_launcher_gta6,
+          ),
         )
         .sortedBy { it.title.lowercase() }
 
@@ -250,6 +260,45 @@ fun AppIconSettingsScreen(
           .padding(horizontal = 16.dp),
     ) {
       Spacer(modifier = Modifier.height(8.dp))
+
+      Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(24.dp),
+        colors =
+          CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+      ) {
+        Row(
+          modifier =
+            Modifier.fillMaxWidth()
+              .clickable(onClick = ::startCustomIcon)
+              .padding(horizontal = 20.dp, vertical = 16.dp),
+          verticalAlignment = Alignment.CenterVertically,
+        ) {
+          Icon(
+            painter = painterResource(R.drawable.insert_photo),
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.size(40.dp),
+          )
+          Spacer(modifier = Modifier.width(20.dp))
+          Column(modifier = Modifier.weight(1f)) {
+            Text(
+              text = stringResource(R.string.custom_icon_title),
+              style = MaterialTheme.typography.titleMedium,
+              color = MaterialTheme.colorScheme.onSurface,
+            )
+            Spacer(modifier = Modifier.height(2.dp))
+            Text(
+              text = stringResource(R.string.custom_icon_desc),
+              style = MaterialTheme.typography.bodyMedium,
+              color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+          }
+        }
+      }
+
+      Spacer(modifier = Modifier.height(20.dp))
 
       Text(
         text = "Choose your launcher icon",
