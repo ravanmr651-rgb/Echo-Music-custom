@@ -78,6 +78,10 @@ class PlayerConnection(
   val player: ExoPlayer
     get() = getPlayerSafe()
 
+  /** Current playback position exposed to time-synced UI (lyrics, seek previews). */
+  val displayPosition: Long
+    get() = runCatching { player.currentPosition }.getOrDefault(0L)
+
   private val isPlayerInitialized = MutableStateFlow(service.isPlayerReady.value)
 
   val playbackState: MutableStateFlow<Int>
