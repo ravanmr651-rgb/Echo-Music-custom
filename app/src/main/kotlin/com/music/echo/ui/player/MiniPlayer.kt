@@ -225,24 +225,38 @@ fun MiniPlayer(
 
     val glassConfig = LocalGlassEffectConfig.current
     val useGlass =
-      (miniPlayerBackground == PlayerBackgroundStyle.LIQUID_GLASS ||
-        glassConfig.isEnabledFor(GlassComponent.MINI_PLAYER)) && isGlassSupported()
+      !isNothing &&
+        (miniPlayerBackground == PlayerBackgroundStyle.LIQUID_GLASS ||
+          glassConfig.isEnabledFor(GlassComponent.MINI_PLAYER)) &&
+        isGlassSupported()
 
     val contentColor =
-      if (useGlass && glassConfig.textColor != androidx.compose.ui.graphics.Color.Unspecified)
-        glassConfig.textColor
-      else if (pureBlack) Color.White else MaterialTheme.colorScheme.onSurface
+      when {
+        useGlass && glassConfig.textColor != androidx.compose.ui.graphics.Color.Unspecified ->
+          glassConfig.textColor
+        isNothing -> tokens.textPrimary
+        pureBlack -> Color.White
+        else -> MaterialTheme.colorScheme.onSurface
+      }
     val bgTint =
-      if (useGlass) Color.Transparent
-      else if (pureBlack) Color.Black else MaterialTheme.colorScheme.surfaceContainerHigh
+      when {
+        isNothing -> if (tokens.isDark) tokens.canvas else tokens.surface1
+        useGlass -> Color.Transparent
+        pureBlack -> Color.Black
+        else -> MaterialTheme.colorScheme.surfaceContainerHigh
+      }
     val tabBarContentModifier =
-      if (useGlass) {
-        Modifier.liquidGlass(
-          config = glassConfig,
-          shape = RoundedCornerShape(percent = 50),
-        )
-      } else {
-        Modifier.clip(RoundedCornerShape(percent = 50)).background(bgTint)
+      when {
+        isNothing ->
+          Modifier.clip(RoundedCornerShape(percent = 50))
+            .background(bgTint)
+            .border(1.dp, tokens.border, RoundedCornerShape(percent = 50))
+        useGlass ->
+          Modifier.liquidGlass(
+            config = glassConfig,
+            shape = RoundedCornerShape(percent = 50),
+          )
+        else -> Modifier.clip(RoundedCornerShape(percent = 50)).background(bgTint)
       }
 
     Box(
@@ -546,14 +560,20 @@ private fun NewMiniPlayer(
               )
             } else {
               m.clip(shape).background(bgTint)
-            }.border(1.dp, outlineColor.copy(alpha = 0.3f), shape)
+            }.border(
+              1.dp,
+              if (isNothing) tokens.border else outlineColor.copy(alpha = 0.3f),
+              shape,
+            )
           },
     ) {
-      MiniPlayerBackgroundLayer(
-        style = miniPlayerBackground,
-        mediaMetadata = mediaMetadata,
-        gradientColors = gradientColors,
-      )
+      if (!isNothing) {
+        MiniPlayerBackgroundLayer(
+          style = miniPlayerBackground,
+          mediaMetadata = mediaMetadata,
+          gradientColors = gradientColors,
+        )
+      }
 
       Row(
         verticalAlignment = Alignment.CenterVertically,
