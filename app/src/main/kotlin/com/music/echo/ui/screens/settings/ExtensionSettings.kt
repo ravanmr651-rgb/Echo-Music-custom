@@ -24,7 +24,11 @@ import echo.music.iad1tya.R
 import echo.music.iad1tya.constants.PreferExtensionAudioKey
 import echo.music.iad1tya.constants.MonochromeSourceEnabledKey
 import echo.music.iad1tya.constants.JioSaavnSourceEnabledKey
+import echo.music.iad1tya.constants.MonochromeSourceEnabledKey
+import echo.music.iad1tya.constants.PreferExtensionAudioKey
 import echo.music.iad1tya.constants.PreferredAudioAddonIdKey
+import echo.music.iad1tya.data.sources.extra.ExtraAudioSources
+import echo.music.iad1tya.ui.component.EchoSwitch
 import echo.music.iad1tya.ui.component.Material3SettingsGroup
 import echo.music.iad1tya.ui.component.Material3SettingsItem
 import echo.music.iad1tya.ui.utils.backToMain
@@ -182,6 +186,21 @@ fun ExtensionSettingsScreen(
               )
             },
             onClick = { onJioSaavnEnabledChange(!jioSaavnEnabled) },
+          ),
+          Material3SettingsItem(
+            title = { Text("Test Extra Sources") },
+            description = { Text(extraSourceStatus) },
+            icon = painterResource(R.drawable.sync),
+            onClick = {
+              extraSourceStatus = "Testing JioSaavn & Monochrome..."
+              extraScope.launch {
+                val saavn = ExtraAudioSources.testJioSaavn()
+                val mono = ExtraAudioSources.testMonochrome()
+                val saavnMsg = saavn.getOrElse { "JioSaavn: ${it.message ?: "offline"}" }
+                val monoMsg = mono.getOrElse { "Monochrome: ${it.message ?: "offline"}" }
+                extraSourceStatus = "$saavnMsg\n$monoMsg"
+              }
+            },
           ),
         ),
     )
