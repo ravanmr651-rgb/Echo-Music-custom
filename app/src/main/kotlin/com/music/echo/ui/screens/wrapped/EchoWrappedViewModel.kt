@@ -651,11 +651,6 @@ internal constructor(
         WrappedAnalytics.assignSoundStatus(
           ListeningHabitMetrics(
             totalMinutes = totalMinutes,
-          averageDailyMinutes = averageDailyMinutes,
-          activeListeningDays = circadian.activeDaysCount,
-          longestListeningStreakDays = circadian.longestStreakDays,
-          peakListeningHour = circadian.peakHour,
-          peakListeningHourPlayTimeMs = peakListeningHourPlayTimeMs,
             totalPlays =
               events.size.coerceAtLeast(topSongsStats.sumOf { it.songCountListened ?: 0 }),
             uniqueSongsCount = uniqueSongsCount,
@@ -802,6 +797,11 @@ internal constructor(
           yearLabel = yearLabel,
           totalPlayTimeMs = totalPlayTimeMs,
           totalMinutes = totalMinutes,
+          averageDailyMinutes = averageDailyMinutes,
+          activeListeningDays = circadian.activeDaysCount,
+          longestListeningStreakDays = circadian.longestStreakDays,
+          peakListeningHour = circadian.peakHour,
+          peakListeningHourPlayTimeMs = peakListeningHourPlayTimeMs,
           uniqueSongsCount = uniqueSongsCount,
           uniqueArtistsCount = uniqueArtistsCount,
           uniqueAlbumsCount = uniqueAlbumsCount,
