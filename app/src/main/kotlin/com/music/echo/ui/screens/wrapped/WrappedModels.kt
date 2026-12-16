@@ -308,6 +308,12 @@ data class WrappedData(
   val yearLabel: String,
   val totalPlayTimeMs: Long,
   val totalMinutes: Long = totalPlayTimeMs / 60000L,
+  // Listening habit metrics populated from the local play-event history.
+  val averageDailyMinutes: Long = 0L,
+  val activeListeningDays: Int = 0,
+  val longestListeningStreakDays: Int = 0,
+  val peakListeningHour: Int = 21,
+  val peakListeningHourPlayTimeMs: Long = 0L,
   val uniqueSongsCount: Int,
   val uniqueArtistsCount: Int,
   val uniqueAlbumsCount: Int,
