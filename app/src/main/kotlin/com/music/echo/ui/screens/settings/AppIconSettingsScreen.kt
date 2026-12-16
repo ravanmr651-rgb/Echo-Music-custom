@@ -387,9 +387,9 @@ fun AppIconSettingsScreen(
             Text(
               text =
                 if (customIconFile != null) {
-                  "Your photo is saved locally • Tap to change"
+                  "Your photo is saved locally • edit it using Custom App Icon above"
                 } else {
-                  "Choose any Gallery photo • auto-fit and save on this device"
+                  "Your custom icon preview will appear here after you create it above"
                 },
               style = MaterialTheme.typography.bodySmall,
               color = MaterialTheme.colorScheme.onSurfaceVariant,
