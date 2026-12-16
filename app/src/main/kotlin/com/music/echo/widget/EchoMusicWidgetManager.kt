@@ -60,8 +60,10 @@ constructor(
   private var cachedAlbumArt: Bitmap? = null
   private var cachedCircularAlbumArt: Bitmap? = null
   private var cachedRoundedAlbumArt: Bitmap? = null
+  private var cachedAdaptiveAlbumArt: Bitmap? = null
   private var cachedBannerAlbumArt: Bitmap? = null
   private var cachedAccentColor: Int = 0xFFA855F7.toInt()
+  private var lastAdaptiveWidgetState: AdaptiveWidgetRenderState? = null
 
   suspend fun updateWidgets(
     title: String,
@@ -75,6 +77,7 @@ constructor(
     repeatMode: Int = 0,
     isMuted: Boolean = false,
     queueItems: List<WidgetQueueItem> = emptyList(),
+    skipUnchangedAdaptive: Boolean = false,
   ) {
     val appWidgetManager = AppWidgetManager.getInstance(context)
 
@@ -82,6 +85,7 @@ constructor(
     val albumArt: Bitmap?
     val circularAlbumArt: Bitmap?
     val roundedAlbumArt: Bitmap?
+    val adaptiveAlbumArt: Bitmap?
     val bannerAlbumArt: Bitmap?
     val accentColor: Int
 
@@ -89,12 +93,38 @@ constructor(
       albumArt = cachedAlbumArt
       circularAlbumArt = cachedCircularAlbumArt
       roundedAlbumArt = cachedRoundedAlbumArt
+      adaptiveAlbumArt = cachedAdaptiveAlbumArt
       bannerAlbumArt = cachedBannerAlbumArt
       accentColor = cachedAccentColor
     } else {
       albumArt = artworkUri?.let { loadAlbumArt(it, 400) }
       circularAlbumArt = albumArt?.let { getCircularBitmap(it) }
       roundedAlbumArt = albumArt?.let { getRoundedCornerBitmap(it, 36f) }
+      adaptiveAlbumArt =
+        albumArt?.let {
+          val side = minOf(it.width, it.height)
+          val square =
+            if (it.width == it.height) {
+              it
+            } else {
+              Bitmap.createBitmap(it, (it.width - side) / 2, (it.height - side) / 2, side, side)
+            }
+          val scaled =
+            if (side > ADAPTIVE_ARTWORK_MAX_PX) {
+              Bitmap.createScaledBitmap(
+                square,
+                ADAPTIVE_ARTWORK_MAX_PX,
+                ADAPTIVE_ARTWORK_MAX_PX,
+                true,
+              )
+            } else {
+              square
+            }
+          if (square !== it && square !== scaled) square.recycle()
+          val rounded = getRoundedCornerBitmap(scaled, 14f)
+          if (scaled !== it) scaled.recycle()
+          rounded
+        }
       bannerAlbumArt = albumArt?.let { getRoundedCornerBitmap(it, 44f) }
       accentColor = extractAccentColor(albumArt)
       // Update cache
@@ -102,6 +132,7 @@ constructor(
       cachedAlbumArt = albumArt
       cachedCircularAlbumArt = circularAlbumArt
       cachedRoundedAlbumArt = roundedAlbumArt
+      cachedAdaptiveAlbumArt = adaptiveAlbumArt
       cachedBannerAlbumArt = bannerAlbumArt
       cachedAccentColor = accentColor
     }
@@ -327,6 +358,8 @@ constructor(
         appWidgetManager.updateAppWidget(widgetId, finalViews)
         appWidgetManager.notifyAppWidgetViewDataChanged(widgetId, R.id.widget_queue_list)
       }
+    } else {
+      lastAdaptiveWidgetState = null
     }
 
     playlistWidgetManager.updateWidgets(
@@ -1540,4 +1573,52 @@ constructor(
 
     return views
   }
+
+  private companion object {
+    // Widget artwork box is 56dp; 168px (~3x density) keeps RemoteViews well under Binder IPC caps.
+    const val ADAPTIVE_ARTWORK_MAX_PX = 168
+  }
 }
+
+internal data class WidgetTrackDisplay(
+  val title: String,
+  val artist: String,
+  val artworkUri: String?,
+)
+
+internal fun resolveWidgetTrackDisplay(
+  songTitle: String?,
+  songArtist: String?,
+  songThumbnailUrl: String?,
+  metadataTitle: String?,
+  metadataArtist: String?,
+  metadataThumbnailUrl: String?,
+  fallbackTitle: String,
+  fallbackArtist: String,
+): WidgetTrackDisplay {
+  val title =
+    songTitle?.takeIf { it.isNotBlank() } ?: metadataTitle?.takeIf { it.isNotBlank() } ?: fallbackTitle
+  val artist =
+    songArtist?.takeIf { it.isNotBlank() } ?: metadataArtist?.takeIf { it.isNotBlank() } ?: fallbackArtist
+  val artworkUri =
+    songThumbnailUrl?.takeIf { it.isNotBlank() } ?: metadataThumbnailUrl?.takeIf { it.isNotBlank() }
+  return WidgetTrackDisplay(title = title, artist = artist, artworkUri = artworkUri)
+}
+
+internal data class AdaptiveWidgetRenderState(
+  val widgetIds: List<Int>,
+  val title: String,
+  val artist: String,
+  val artworkUri: String?,
+  val hasArtworkBitmap: Boolean,
+  val isPlaying: Boolean,
+  val isShuffle: Boolean,
+  val repeatMode: Int,
+  val queueItems: List<WidgetQueueItem>,
+)
+
+internal fun shouldSkipAdaptiveWidgetUpdate(
+  previous: AdaptiveWidgetRenderState?,
+  current: AdaptiveWidgetRenderState,
+  skipIfUnchanged: Boolean,
+): Boolean = skipIfUnchanged && previous == current
