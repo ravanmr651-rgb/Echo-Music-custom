@@ -178,12 +178,12 @@ fun FloatingMiniPlayer(
   Box(
     contentAlignment = Alignment.CenterStart,
     modifier =
-      Modifier.graphicsLayer {
+      Modifier.offset { IntOffset(offsetXAnimatable.value.roundToInt(), 0) }
+         .graphicsLayer {
           val dragProgress =
             (offsetXAnimatable.value / size.width.coerceAtLeast(1f)).coerceIn(-0.65f, 0.65f)
           val foldAmount = if (foldSwipeEnabled) dragProgress else 0f
           val foldDepth = kotlin.math.abs(foldAmount)
-          translationX = offsetXAnimatable.value
           rotationY = -foldAmount * 22f
           rotationX = -foldDepth * 1.0f
           rotationZ = -foldAmount * 0.7f
