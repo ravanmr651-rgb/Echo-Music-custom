@@ -115,6 +115,10 @@ fun AppIconSettingsScreen(
       }
     }
 
+  fun startCustomIcon() {
+    galleryPicker.launch("image/*")
+  }
+
   fun handleIconChange(iconType: AppIconType) {
     if (appIconType == iconType) return
     onAppIconTypeChange(iconType)
