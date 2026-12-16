@@ -729,6 +729,7 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
   private fun releaseMediaSessionSafely() {
     if (::mediaSession.isInitialized && !isSessionReleased) {
       isSessionReleased = true
+      runCatching { (mediaSession.player as? SessionArtworkPlayer)?.detachMixDisplay() }
       runCatching { mediaSession.release() }
     }
   }
