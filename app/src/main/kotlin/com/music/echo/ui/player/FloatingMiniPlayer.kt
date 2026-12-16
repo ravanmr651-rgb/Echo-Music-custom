@@ -16,15 +16,19 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableLongStateOf
@@ -46,9 +50,12 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
 import echo.music.iad1tya.LocalListenTogetherManager
@@ -61,10 +68,16 @@ import echo.music.iad1tya.constants.ReduceMotionKey
 import echo.music.iad1tya.constants.SwipeSensitivityKey
 import echo.music.iad1tya.constants.SwipeThumbnailKey
 import echo.music.iad1tya.extensions.togglePlayPause
+import echo.music.iad1tya.ui.component.NothingCircularProgressArtwork
+import echo.music.iad1tya.ui.theme.NothingTextStyles
+import echo.music.iad1tya.ui.theme.isNothingTheme
+import echo.music.iad1tya.ui.theme.nothing
 import echo.music.iad1tya.utils.rememberPreference
 import kotlin.math.abs
 import kotlin.math.exp
 import kotlin.math.roundToInt
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
 /**
@@ -81,6 +94,7 @@ fun FloatingMiniPlayer(
   contentColor: Color,
   onClick: () -> Unit,
   modifier: Modifier = Modifier,
+  progress: Float? = null,
 ) {
   val playerConnection = LocalPlayerConnection.current ?: return
   val localMediaMetadata by playerConnection.mediaMetadata.collectAsStateWithLifecycle()
@@ -252,6 +266,7 @@ fun FloatingMiniPlayer(
       verticalAlignment = Alignment.CenterVertically,
       modifier =
         Modifier.fillMaxWidth()
+          .offset { IntOffset(offsetXAnimatable.value.roundToInt(), 0) }
           .clickable(
             interactionSource = pressInteractionSource,
             indication = null,
@@ -299,6 +314,9 @@ fun FloatingMiniPlayer(
             overflow = TextOverflow.Ellipsis,
           )
           if (resolvedArtist.isNotBlank()) {
+            if (isNothing) {
+              Spacer(Modifier.height(3.dp))
+            }
             Text(
               text = resolvedArtist,
               style = MaterialTheme.typography.bodySmall,
@@ -331,6 +349,19 @@ fun FloatingMiniPlayer(
             contentDescription = null,
             tint = effectiveContentColor,
           )
+        }
+
+        if (!isInline) {
+          IconButton(
+            onClick = { playerConnection.seekToNext() },
+            modifier = Modifier.size(controlSize),
+          ) {
+            Icon(
+              painter = painterResource(R.drawable.skip_next),
+              contentDescription = null,
+              tint = effectiveContentColor,
+            )
+          }
         }
       }
     }
