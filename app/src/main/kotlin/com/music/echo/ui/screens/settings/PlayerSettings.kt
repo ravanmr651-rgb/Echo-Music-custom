@@ -228,8 +228,6 @@ fun PlayerSettings(
   val (lanSyncEnabled, onLanSyncEnabledChange) =
     rememberPreference(echo.music.iad1tya.constants.LanSyncEnabledKey, defaultValue = true)
   val (pauseOnMute, onPauseOnMuteChange) = rememberPreference(PauseOnMute, defaultValue = false)
-  val (screenOffVolumeKeyControls, onScreenOffVolumeKeyControlsChange) =
-    rememberPreference(ScreenOffVolumeKeyControlsKey, defaultValue = true)
   val (resumeOnBluetoothConnect, onResumeOnBluetoothConnectChange) =
     rememberPreference(ResumeOnBluetoothConnectKey, defaultValue = false)
   val (autoplayOnAutomotiveConnect, onAutoplayOnAutomotiveConnectChange) =
