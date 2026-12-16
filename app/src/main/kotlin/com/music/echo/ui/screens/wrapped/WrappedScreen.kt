@@ -802,7 +802,7 @@ private fun MinutesSlideSpotify(
             .background(theme.headline.copy(alpha = 0.08f)).padding(10.dp),
         ) {
           Text(
-            data.longestListeningStreakDays.toString() + " days",
+            data.longestStreakDays.toString() + " days",
             style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Black),
             color = theme.headline,
             maxLines = 1,
