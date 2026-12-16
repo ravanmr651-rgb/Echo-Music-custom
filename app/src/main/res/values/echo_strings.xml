@@ -1141,4 +1141,16 @@
     <string name="mix_special_effects_desc">Echo, backspin, tape stop, gate and other effects in the mix</string>
     <string name="mix_export_log">Export Mix log</string>
     <string name="mix_export_log_desc">Share the Mix diagnostic log as a text file</string>
+    <!-- Echo v1.4.12 Mix feature -->
+    <string name="mix_source">Mix</string>
+    <string name="mix_source_beta">Mix (Beta)</string>
+    <string name="mix_beta_notice">The Mix is in beta: some transitions may not sound right yet.</string>
+    <string name="mix_source_settings_desc">DJ-style transitions, beat-matched when tempos are close. Press Mix on a playlist, album or radio to play it mixed; started normally it plays without mixing</string>
+    <string name="mix_ask_pick_best">Mix on. Also play next, among the coming songs, the one that mixes best (tempo and key)?</string>
+    <string name="mix_ask_pick_best_yes">Yes, pick the best</string>
+    <string name="mix_ask_pick_best_no">No, keep the order</string>
+    <string name="mix_data_warning">The Mix analyzes the songs still to come ahead of time: it uses data and battery, more on mobile data.</string>
+    <string name="mix_analysis_progress">Analysis: %1$d of %2$d songs</string>
+    <string name="mix_analysis_done">All %1$d songs analyzed</string>
+    <string name="mix_source_desc">DJ-mix the songs playing now, on the beat when their tempos are close (this listening only)</string>
 </resources>
