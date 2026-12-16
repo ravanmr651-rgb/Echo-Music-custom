@@ -1907,9 +1907,8 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
           automixDebugInfo.value = null
           scheduleCrossfade()
         }
+        applyMixState()
       }
-      applyMixState()
-    }
 
     // Keep cached preferences in sync so Player.Listener callbacks can read
     // them without blocking the main thread.
