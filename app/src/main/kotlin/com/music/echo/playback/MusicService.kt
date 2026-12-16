@@ -8301,7 +8301,9 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
     sleepTimer.player = player
 
     try {
-      (mediaSession as MediaSession).player =
+      val session = mediaSession as MediaSession
+      (session.player as? SessionArtworkPlayer)?.detachMixDisplay()
+      session.player =
         SessionArtworkPlayer(
           this,
           player,
