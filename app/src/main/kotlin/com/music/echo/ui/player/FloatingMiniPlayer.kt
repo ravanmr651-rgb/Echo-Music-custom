@@ -278,25 +278,50 @@ fun FloatingMiniPlayer(
             vertical = if (isInline) 4.dp else 8.dp,
           ),
     ) {
-      AsyncImage(
-        model = resolvedArtwork,
-        placeholder = painterResource(R.drawable.music_note),
-        error = painterResource(R.drawable.music_note),
-        fallback = painterResource(R.drawable.music_note),
-        contentDescription = null,
-        contentScale = ContentScale.Crop,
-        modifier =
-          Modifier.size(artSize)
-            .clip(RoundedCornerShape(artCornerRadius))
-            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)),
-      )
+      val tokens = MaterialTheme.nothing
+      if (isNothing && !isInline) {
+        var polledProgress by remember(mediaMetadata?.id) { mutableFloatStateOf(0f) }
+        LaunchedEffect(progress, isPlaying, mediaMetadata?.id) {
+          if (progress != null) return@LaunchedEffect
+          while (isActive) {
+            val duration = playerConnection.player.duration
+            val position = playerConnection.player.currentPosition
+            polledProgress =
+              if (duration > 0L) (position.toFloat() / duration.toFloat()).coerceIn(0f, 1f)
+              else 0f
+            delay(if (isPlaying) 300L else 1000L)
+          }
+        }
+        val ringProgress = (progress ?: polledProgress).coerceIn(0f, 1f)
+        NothingCircularProgressArtwork(
+          progress = ringProgress,
+          thumbnailUrl = resolvedArtwork,
+          outerSize = 48.dp,
+          artworkSize = 36.dp,
+        )
+      } else {
+        AsyncImage(
+          model = resolvedArtwork,
+          placeholder = painterResource(R.drawable.music_note),
+          error = painterResource(R.drawable.music_note),
+          fallback = painterResource(R.drawable.music_note),
+          contentDescription = null,
+          contentScale = ContentScale.Crop,
+          modifier =
+            Modifier.size(artSize)
+              .clip(if (isNothing) CircleShape else RoundedCornerShape(artCornerRadius))
+              .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)),
+        )
+      }
 
-      Spacer(Modifier.width(if (isInline) 8.dp else 12.dp))
+      Spacer(Modifier.width(if (isInline) 8.dp else if (isNothing) 14.dp else 12.dp))
 
       if (isInline) {
         Text(
           text = resolvedTitle,
-          style = MaterialTheme.typography.bodySmall,
+          style =
+            if (isNothing) NothingTextStyles.trackTitle.copy(fontSize = 13.sp)
+            else MaterialTheme.typography.bodySmall,
           color = effectiveContentColor,
           maxLines = 1,
           overflow = TextOverflow.Ellipsis,
@@ -309,7 +334,16 @@ fun FloatingMiniPlayer(
         ) {
           Text(
             text = resolvedTitle,
-            style = MaterialTheme.typography.bodyMedium,
+            style =
+              if (isNothing) {
+                NothingTextStyles.trackTitle.copy(
+                  fontSize = 15.5.sp,
+                  lineHeight = 19.sp,
+                  fontWeight = FontWeight.Medium,
+                )
+              } else {
+                MaterialTheme.typography.bodyMedium
+              },
             color = effectiveContentColor,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -320,8 +354,12 @@ fun FloatingMiniPlayer(
             }
             Text(
               text = resolvedArtist,
-              style = MaterialTheme.typography.bodySmall,
-              color = effectiveContentColor.copy(alpha = 0.7f),
+              style =
+                if (isNothing) NothingTextStyles.meta.copy(fontSize = 12.5.sp, lineHeight = 16.sp)
+                else MaterialTheme.typography.bodySmall,
+              color =
+                if (isNothing) tokens.textSecondary
+                else effectiveContentColor.copy(alpha = 0.7f),
               maxLines = 1,
               overflow = TextOverflow.Ellipsis,
             )
@@ -329,24 +367,57 @@ fun FloatingMiniPlayer(
         }
       }
 
-      IconButton(
-        onClick = { playerConnection.togglePlayPause() },
-        modifier = Modifier.size(controlSize),
-      ) {
-        Icon(
-          painter = painterResource(if (isPlaying) R.drawable.pause else R.drawable.play),
-          contentDescription = null,
-          tint = effectiveContentColor,
-        )
-      }
-
-      if (!isInline) {
+      if (isNothing) {
+        if (!isInline) {
+          IconButton(
+            onClick = { playerConnection.seekToPrevious() },
+            modifier = Modifier.size(32.dp),
+          ) {
+            Icon(
+              painter = painterResource(R.drawable.skip_previous),
+              contentDescription = null,
+              tint = effectiveContentColor,
+              modifier = Modifier.size(20.dp),
+            )
+          }
+          Spacer(Modifier.width(6.dp))
+        }
+        Box(
+          contentAlignment = Alignment.Center,
+          modifier =
+            Modifier.size(if (isInline) controlSize else 44.dp)
+              .clip(CircleShape)
+              .background(tokens.textPrimary)
+              .clickable { playerConnection.togglePlayPause() },
+        ) {
+          Icon(
+            painter = painterResource(if (isPlaying) R.drawable.pause else R.drawable.play),
+            contentDescription = null,
+            tint = tokens.canvas,
+            modifier = Modifier.size(if (isInline) 18.dp else 22.dp),
+          )
+        }
+        if (!isInline) {
+          Spacer(Modifier.width(6.dp))
+          IconButton(
+            onClick = { playerConnection.seekToNext() },
+            modifier = Modifier.size(32.dp),
+          ) {
+            Icon(
+              painter = painterResource(R.drawable.skip_next),
+              contentDescription = null,
+              tint = effectiveContentColor,
+              modifier = Modifier.size(20.dp),
+            )
+          }
+        }
+      } else {
         IconButton(
-          onClick = { playerConnection.seekToNext() },
+          onClick = { playerConnection.togglePlayPause() },
           modifier = Modifier.size(controlSize),
         ) {
           Icon(
-            painter = painterResource(R.drawable.skip_next),
+            painter = painterResource(if (isPlaying) R.drawable.pause else R.drawable.play),
             contentDescription = null,
             tint = effectiveContentColor,
           )
