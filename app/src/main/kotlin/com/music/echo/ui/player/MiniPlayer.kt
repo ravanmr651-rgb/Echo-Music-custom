@@ -927,14 +927,21 @@ private fun LegacyMiniPlayer(progressState: ProgressState, modifier: Modifier = 
           } else baseModifier
         },
   ) {
-    Box(
-      modifier =
-        Modifier.fillMaxWidth().height(2.dp).align(Alignment.BottomCenter).drawWithContent {
-          val progress = progressState.progress
-          drawRect(trackColor)
-          drawRect(primaryColor, size = Size(size.width * progress, size.height))
-        },
-    )
+    if (isNothing) {
+      NothingMiniProgressLine(
+        progress = progressState.progress,
+        modifier = Modifier.fillMaxWidth().align(Alignment.BottomCenter),
+      )
+    } else {
+      Box(
+        modifier =
+          Modifier.fillMaxWidth().height(2.dp).align(Alignment.BottomCenter).drawWithContent {
+            val progress = progressState.progress
+            drawRect(trackColor)
+            drawRect(primaryColor, size = Size(size.width * progress, size.height))
+          },
+      )
+    }
 
     Row(
       verticalAlignment = Alignment.CenterVertically,
