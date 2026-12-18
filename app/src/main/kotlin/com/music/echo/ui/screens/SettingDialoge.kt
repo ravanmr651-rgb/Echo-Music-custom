@@ -210,7 +210,7 @@ fun SettingDialoge(
               Material3SettingsItem(
                 title = {
                   Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("Echo Wrapped")
+                    Text("AURA Wrapped")
                     Spacer(Modifier.width(8.dp))
                     Surface(
                       color = MaterialTheme.colorScheme.primaryContainer,
@@ -230,7 +230,7 @@ fun SettingDialoge(
                   }
                 },
                 description = { Text("Your year in sound & personal music recap") },
-                icon = painterResource(R.drawable.ic_echo_wrapped),
+                icon = painterResource(R.drawable.ic_aura_wrapped),
                 onClick = {
                   onDismissRequest()
                   onNavigate("wrapped")

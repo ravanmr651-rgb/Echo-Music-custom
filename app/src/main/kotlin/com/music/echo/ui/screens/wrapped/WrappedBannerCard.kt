@@ -23,7 +23,7 @@ import androidx.compose.ui.unit.sp
 import echo.music.iad1tya.R
 
 /**
- * Clean, minimal, Pixel UI / Material You inspired banner card for Echo Wrapped. Adapts to Monet
+ * Clean, minimal, Pixel UI / Material You inspired banner card for AURA Wrapped. Adapts to Monet
  * dynamic color and provides a dismissible cross button.
  */
 @Composable
@@ -65,7 +65,7 @@ fun WrappedBannerCard(
           contentAlignment = Alignment.Center,
         ) {
           Icon(
-            painter = painterResource(R.drawable.ic_echo_wrapped),
+            painter = painterResource(R.drawable.ic_aura_wrapped),
             contentDescription = null,
             tint = MaterialTheme.colorScheme.onPrimaryContainer,
             modifier = Modifier.size(24.dp),

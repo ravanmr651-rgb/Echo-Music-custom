@@ -312,7 +312,7 @@ private fun MixBetaBadge(modifier: Modifier = Modifier) {
   }
 }
 
-/** The mix switches for the queue playing now, styled as an Echo Music card in the queue sheet. */
+/** The mix switches for the queue playing now, styled as an AURA Music card in the queue sheet. */
 @Composable
 fun MixQueueSwitches(modifier: Modifier = Modifier) {
   val playerConnection = LocalPlayerConnection.current ?: return
