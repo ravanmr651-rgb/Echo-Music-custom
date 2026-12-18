@@ -3,6 +3,7 @@ package echo.music.iad1tya.ui.screens
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -13,6 +14,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
@@ -22,6 +24,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import echo.music.iad1tya.BuildConfig
 import echo.music.iad1tya.R
+import coil3.compose.AsyncImage
 
 @Composable
 fun WelcomeDialog(onDismissRequest: () -> Unit) {
@@ -46,18 +49,29 @@ fun WelcomeDialog(onDismissRequest: () -> Unit) {
         WelcomeAppCard()
 
         WelcomeSectionCard(title = "Developer") {
-          WelcomeActionRow(
-            icon = painterResource(R.drawable.github),
-            title = "AURA Music Developer",
-            subtitle = "github.com/ravanmr651-rgb",
-            onClick = { uriHandler.openUri("https://github.com/ravanmr651-rgb") }
-          )
-          WelcomeActionRow(
-            icon = painterResource(R.drawable.github),
-            title = "Original Echo Music Developer",
-            subtitle = "github.com/iad1tya",
-            onClick = { uriHandler.openUri("https://github.com/iad1tya") }
-          )
+          Row(
+            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())
+              .padding(horizontal = 16.dp, vertical = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+          ) {
+            AsyncImage(
+              model = "https://avatars.githubusercontent.com/ravanmr651-rgb",
+              contentDescription = "AURA Music Developer",
+              modifier = Modifier.size(48.dp).clip(CircleShape).clickable {
+                uriHandler.openUri("https://github.com/ravanmr651-rgb")
+              },
+              contentScale = ContentScale.Crop,
+            )
+            AsyncImage(
+              model = "https://avatars.githubusercontent.com/iad1tya",
+              contentDescription = "Original Echo Music Developer",
+              modifier = Modifier.size(48.dp).clip(CircleShape).clickable {
+                uriHandler.openUri("https://github.com/iad1tya")
+              },
+              contentScale = ContentScale.Crop,
+            )
+          }
         }
 
         WelcomeSectionCard(title = "Support") {

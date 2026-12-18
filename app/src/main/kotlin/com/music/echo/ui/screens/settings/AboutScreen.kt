@@ -7,10 +7,12 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
@@ -40,6 +42,8 @@ import echo.music.iad1tya.ui.component.IconButton
 import echo.music.iad1tya.ui.component.Material3SettingsGroup
 import echo.music.iad1tya.ui.component.Material3SettingsItem
 import echo.music.iad1tya.ui.utils.backToMain
+import coil3.compose.AsyncImage
+import androidx.compose.ui.layout.ContentScale
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -107,24 +111,32 @@ fun AboutScreen(
       item { AboutAppCard() }
 
       item {
-        Material3SettingsGroup(
-          title = "Developer",
-          items =
-            listOf(
-              Material3SettingsItem(
-                icon = painterResource(R.drawable.github),
-                title = { Text("AURA Music Developer") },
-                description = { Text("github.com/ravanmr651-rgb") },
-                onClick = { uriHandler.openUri("https://github.com/ravanmr651-rgb") }
-              ),
-              Material3SettingsItem(
-                icon = painterResource(R.drawable.github),
-                title = { Text("Original Echo Music Developer") },
-                description = { Text("github.com/iad1tya") },
-                onClick = { uriHandler.openUri("https://github.com/iad1tya") }
-              )
+        Column(modifier = Modifier.fillMaxWidth()) {
+          echo.music.iad1tya.ui.component.PreferenceGroupTitle(title = "Developer")
+          Row(
+            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())
+              .padding(vertical = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+          ) {
+            AsyncImage(
+              model = "https://avatars.githubusercontent.com/ravanmr651-rgb",
+              contentDescription = "AURA Music Developer",
+              modifier = Modifier.size(48.dp).clip(CircleShape).clickable {
+                uriHandler.openUri("https://github.com/ravanmr651-rgb")
+              },
+              contentScale = ContentScale.Crop,
             )
-        )
+            AsyncImage(
+              model = "https://avatars.githubusercontent.com/iad1tya",
+              contentDescription = "Original Echo Music Developer",
+              modifier = Modifier.size(48.dp).clip(CircleShape).clickable {
+                uriHandler.openUri("https://github.com/iad1tya")
+              },
+              contentScale = ContentScale.Crop,
+            )
+          }
+        }
       }
 
       item {
