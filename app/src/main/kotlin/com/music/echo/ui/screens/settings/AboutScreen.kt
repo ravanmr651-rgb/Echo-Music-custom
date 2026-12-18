@@ -112,10 +112,16 @@ fun AboutScreen(
           items =
             listOf(
               Material3SettingsItem(
-                icon = painterResource(R.drawable.ic_telegram_new),
-                title = { Text("Telegram") },
-                description = { Text("@ULTRAAMODS") },
-                onClick = { uriHandler.openUri("https://t.me/ULTRAAMODS") }
+                icon = painterResource(R.drawable.github),
+                title = { Text("AURA Music Developer") },
+                description = { Text("github.com/ravanmr651-rgb") },
+                onClick = { uriHandler.openUri("https://github.com/ravanmr651-rgb") }
+              ),
+              Material3SettingsItem(
+                icon = painterResource(R.drawable.github),
+                title = { Text("Original Echo Music Developer") },
+                description = { Text("github.com/iad1tya") },
+                onClick = { uriHandler.openUri("https://github.com/iad1tya") }
               )
             )
         )

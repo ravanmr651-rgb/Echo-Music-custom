@@ -47,10 +47,16 @@ fun WelcomeDialog(onDismissRequest: () -> Unit) {
 
         WelcomeSectionCard(title = "Developer") {
           WelcomeActionRow(
-            icon = painterResource(R.drawable.ic_telegram_new),
-            title = "Telegram",
-            subtitle = "@ULTRAAMODS",
-            onClick = { uriHandler.openUri("https://t.me/ULTRAAMODS") }
+            icon = painterResource(R.drawable.github),
+            title = "AURA Music Developer",
+            subtitle = "github.com/ravanmr651-rgb",
+            onClick = { uriHandler.openUri("https://github.com/ravanmr651-rgb") }
+          )
+          WelcomeActionRow(
+            icon = painterResource(R.drawable.github),
+            title = "Original Echo Music Developer",
+            subtitle = "github.com/iad1tya",
+            onClick = { uriHandler.openUri("https://github.com/iad1tya") }
           )
         }
 
