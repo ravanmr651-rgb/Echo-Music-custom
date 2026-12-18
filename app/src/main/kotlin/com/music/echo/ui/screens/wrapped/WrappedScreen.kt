@@ -49,9 +49,6 @@ import kotlinx.coroutines.launch
 private const val SLIDE_COUNT = 9
 private const val SLIDE_DURATION_MS = 8500L
 
-private val Song?.artistsText: String
-  get() = this?.artists?.joinToString(", ") { it.name } ?: "Various Artists"
-
 @Immutable
 data class SpotifySlideTheme(
   val background: Color,
@@ -802,7 +799,7 @@ private fun MinutesSlideSpotify(
             .background(theme.headline.copy(alpha = 0.08f)).padding(10.dp),
         ) {
           Text(
-            data.longestListeningStreakDays.toString() + " days",
+            data.longestStreakDays.toString() + " days",
             style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Black),
             color = theme.headline,
             maxLines = 1,

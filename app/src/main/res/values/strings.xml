@@ -619,6 +619,8 @@
     <string name="nav_bar_style">Navigation Bar Style</string>
     <string name="floating_nav_bar">Apple style navigation bar</string>
     <string name="floating_nav_bar_desc">iOS style floating tab bar that shrinks while scrolling</string>
+    <string name="collapse_nav_bar_on_scroll">Collapse navigation bar while scrolling</string>
+    <string name="collapse_nav_bar_on_scroll_desc">Shrink the bottom bar to a Home button and dock the mini player beside it while scrolling</string>
     <string name="color_picker_hex">Hex</string>
     <string name="color_white">White</string>
     <string name="color_light_gray">Light Gray</string>
@@ -655,6 +657,7 @@
     <string name="ai_provider_perplexity_help_desc">Configure AI settings for Visit perplexity.ai/settings/api</string>
     <string name="ai_provider_requesty_help_desc">Configure AI settings for Visit app.requesty.ai/api-keys</string>
     <string name="ai_provider_api_route_help_desc">Configure AI settings for API Route API key and model settings</string>
+    <string name="ai_provider_aimlapi_help_desc">Configure AI settings for AI/ML API key and model settings</string>
     <string name="ai_provider_xai_help_desc">Configure AI settings for Visit console.x.ai</string>
     <string name="ai_setup_guide_desc">Configure AI settings for API Credentials</string>
     <string name="ai_target_language_desc">Configure AI settings for Target Language</string>
@@ -1028,6 +1031,9 @@
     <!-- Theme & UI -->
     <string name="theme_mode_monochrome">Monochrome</string>
     <string name="theme_mode_monochrome_desc">Pure neutral grayscale with high contrast</string>
+    <string name="theme_mode_nothing">Nothing</string>
+    <string name="theme_mode_nothing_light">Nothing Light</string>
+    <string name="theme_mode_nothing_desc">Industrial monochrome with dot-matrix typography and red accents</string>
     <string name="aura_3d_artwork_motion">3D Artwork Motion</string>
     <string name="aura_3d_artwork_motion_desc">Enable subtle 3D album-art movement while music is playing.</string>
     <string name="reduce_motion">Reduce Motion</string>
@@ -1059,13 +1065,15 @@
     <string name="aura_live_island_play">Play</string>
     <string name="aura_live_island_pause">Pause</string>
     <string name="aura_pro_equalizer">AURA Pro Equalizer</string>
-    <string name="ai_provider_aimlapi_help">AI/ML API setup</string>
-    <string name="ai_provider_aimlapi_help_desc">Configure AI settings for AI/ML API key and model settings</string>
+    <string name="ai_provider_aimlapi_setup_title">AI/ML API setup</string>
+    
     <string name="auto_download_on_listen">Auto-download on listen</string>
     <string name="auto_download_on_listen_desc">Automatically download songs after listening to them</string>
     <string name="auto_download_limit">Automatic download limit</string>
     <string name="screen_off_volume_key_controls">Screen-off volume key controls</string>
     <string name="screen_off_volume_key_controls_desc">Hold volume keys to skip tracks while the screen is off; short presses still adjust volume</string>
-    <string name="collapse_nav_bar_on_scroll">Collapse navigation bar while scrolling</string>
-    <string name="collapse_nav_bar_on_scroll_desc">Shrink the bottom bar to a Home button and dock the mini player beside it while scrolling</string>
+    
+    
+  <string name="automix_pick_best_next">Pick best next track</string>
+  <string name="automix_pick_best_next_desc">Choose the next track with the smoothest musical transition.</string>
 </resources>

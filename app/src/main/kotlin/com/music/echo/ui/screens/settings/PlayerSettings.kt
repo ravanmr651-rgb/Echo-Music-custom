@@ -37,7 +37,9 @@ import echo.music.iad1tya.constants.AudioNormalizationKey
 import echo.music.iad1tya.constants.AudioOffload
 import echo.music.iad1tya.constants.AudioQuality
 import echo.music.iad1tya.constants.AudioQualityKey
+import echo.music.iad1tya.constants.AutoDownloadLimitKey
 import echo.music.iad1tya.constants.AutoDownloadOnLikeKey
+import echo.music.iad1tya.constants.AutoDownloadOnListenKey
 import echo.music.iad1tya.constants.AutoLoadMoreKey
 import echo.music.iad1tya.constants.AuraSmartQueueEnabledKey
 import echo.music.iad1tya.constants.AuraLiveIslandEnabledKey
@@ -70,16 +72,18 @@ import echo.music.iad1tya.constants.PreloadNextSongLimitKey
 import echo.music.iad1tya.constants.PreventDuplicateTracksInQueueKey
 import echo.music.iad1tya.constants.RememberShuffleAndRepeatKey
 import echo.music.iad1tya.constants.ResumeOnBluetoothConnectKey
+import echo.music.iad1tya.constants.ScreenOffVolumeKeyControlsKey
 import echo.music.iad1tya.constants.SeekExtraSeconds
+import echo.music.iad1tya.constants.ShowBestPartKey
 import echo.music.iad1tya.constants.ShufflePlaylistFirstKey
 import echo.music.iad1tya.constants.SimilarContent
-import echo.music.iad1tya.constants.ScreenOffVolumeKeyControlsKey
 import echo.music.iad1tya.constants.SkipSilenceInstantKey
 import echo.music.iad1tya.constants.SkipSilenceKey
 import echo.music.iad1tya.constants.StopMusicOnTaskClearKey
 import echo.music.iad1tya.constants.UsbDacVolumeModeKey
 import echo.music.iad1tya.constants.VarispeedKey
 import echo.music.iad1tya.ui.component.DefaultDialog
+import echo.music.iad1tya.ui.component.EchoSwitch
 import echo.music.iad1tya.ui.component.EnumDialog
 import echo.music.iad1tya.ui.component.IconButton
 import echo.music.iad1tya.ui.component.Material3SettingsGroup
@@ -175,6 +179,9 @@ fun PlayerSettings(
   val (enableExportAsMp3, onEnableExportAsMp3Change) =
     rememberPreference(key = EnableExportAsMp3Key, defaultValue = false)
 
+  val (showBestPart, onShowBestPartChange) =
+    rememberPreference(key = ShowBestPartKey, defaultValue = true)
+
   val context = androidx.compose.ui.platform.LocalContext.current
 
   val (enableGoogleCast, onEnableGoogleCastChange) =
@@ -196,6 +203,10 @@ fun PlayerSettings(
     rememberPreference(DisableLoadMoreWhenRepeatAllKey, defaultValue = false)
   val (autoDownloadOnLike, onAutoDownloadOnLikeChange) =
     rememberPreference(AutoDownloadOnLikeKey, defaultValue = false)
+  val (autoDownloadOnListen, onAutoDownloadOnListenChange) =
+    rememberPreference(AutoDownloadOnListenKey, defaultValue = false)
+  val (autoDownloadLimit, onAutoDownloadLimitChange) =
+    rememberPreference(AutoDownloadLimitKey, defaultValue = 25)
   val (downloadOnWifiOnly, onDownloadOnWifiOnlyChange) =
     rememberPreference(DownloadOnWifiOnlyKey, defaultValue = false)
   val (downloadWithMetadata, onDownloadWithMetadataChange) =
@@ -228,6 +239,7 @@ fun PlayerSettings(
   var showAudioQualityWifiDialog by remember { mutableStateOf(false) }
   var showAudioQualityCellularDialog by remember { mutableStateOf(false) }
   var showDownloadQualityDialog by remember { mutableStateOf(false) }
+  var showAutoDownloadLimitDialog by remember { mutableStateOf(false) }
   var showPlaybackEngineDialog by remember { mutableStateOf(false) }
 
   val (playbackEngine, onPlaybackEngineChange) =
@@ -615,6 +627,7 @@ fun PlayerSettings(
             ),
           )
 
+          // Crossfade, the Mix and Smart Crossmix: one screen for how songs turn into each other.
           add(
             Material3SettingsItem(
               isHighlighted = (highlightKey == stringResource(R.string.crossfade)),
@@ -1645,6 +1658,29 @@ fun PlayerSettings(
               )
             },
             onClick = { onEnableExportAsMp3Change(!enableExportAsMp3) },
+          ),
+          Material3SettingsItem(
+            isHighlighted = (highlightKey == stringResource(R.string.show_best_part)),
+            icon = painterResource(R.drawable.music_note),
+            title = { Text(stringResource(R.string.show_best_part)) },
+            description = { Text(stringResource(R.string.show_best_part_subtitle)) },
+            trailingContent = {
+              EchoSwitch(
+                checked = showBestPart,
+                onCheckedChange = onShowBestPartChange,
+                thumbContent = {
+                  Icon(
+                    painter =
+                      painterResource(
+                        id = if (showBestPart) R.drawable.check else R.drawable.close,
+                      ),
+                    contentDescription = null,
+                    modifier = Modifier.size(SwitchDefaults.IconSize),
+                  )
+                },
+              )
+            },
+            onClick = { onShowBestPartChange(!showBestPart) },
           ),
         ),
     )

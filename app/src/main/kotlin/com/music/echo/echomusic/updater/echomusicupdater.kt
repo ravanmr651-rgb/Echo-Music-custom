@@ -107,6 +107,36 @@ data class ChangelogSection(val title: String, val items: List<String>)
 const val AURA_LATEST_APK_URL =
   "https://github.com/ravanmr651-rgb/Echo-Music-custom/releases/latest/download/AURA-Music.apk"
 
+/**
+ * Queue an APK download through WorkManager instead of opening the release URL in a browser.
+ * The worker handles progress notifications and exposes the downloaded APK for installation.
+ */
+fun enqueueAuraUpdateDownload(
+  context: Context,
+  apkUrl: String,
+  version: String,
+  fileSize: String,
+) {
+  DownloadNotificationManager.initialize(context)
+  val request =
+    OneTimeWorkRequestBuilder<UpdateDownloadWorker>()
+      .setConstraints(
+        Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build(),
+      )
+      .setInputData(
+        workDataOf(
+          "apk_url" to apkUrl,
+          "version" to version,
+          "file_size" to fileSize,
+        ),
+      )
+      .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 10, java.util.concurrent.TimeUnit.SECONDS)
+      .build()
+
+  WorkManager.getInstance(context)
+    .enqueueUniqueWork("update_download", ExistingWorkPolicy.KEEP, request)
+}
+
 sealed class EchoUpdateStatus {
   object Idle : EchoUpdateStatus()
 
@@ -348,7 +378,12 @@ fun UpdateScreen(navController: NavHostController) {
                     } else {
                       val urlToDownload =
                         currentStatus.apkUrl?.takeIf { it.isNotBlank() } ?: AURA_LATEST_APK_URL
-                      context.safeOpenUri(urlToDownload)
+                      enqueueAuraUpdateDownload(
+                        context = context,
+                        apkUrl = urlToDownload,
+                        version = currentStatus.version,
+                        fileSize = currentStatus.size,
+                      )
                     }
                   },
                   modifier = Modifier.weight(1f),

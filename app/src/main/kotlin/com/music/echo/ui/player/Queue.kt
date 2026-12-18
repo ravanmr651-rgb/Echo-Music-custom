@@ -135,6 +135,7 @@ import echo.music.iad1tya.ui.component.DefaultDialog
 import echo.music.iad1tya.ui.component.LocalBottomSheetPageState
 import echo.music.iad1tya.ui.component.LocalMenuState
 import echo.music.iad1tya.ui.component.MediaMetadataListItem
+import echo.music.iad1tya.ui.component.MixQueueSwitches
 import echo.music.iad1tya.ui.menu.PlayerMenu
 import echo.music.iad1tya.ui.menu.QueueMenu
 import echo.music.iad1tya.ui.menu.SelectionMediaMetadataMenu
@@ -967,6 +968,10 @@ fun Queue(
               )
             }
           }
+        }
+
+        if (!isEpisode && !isListenTogetherGuest) {
+          MixQueueSwitches(modifier = Modifier.fillMaxWidth())
         }
 
         Row(

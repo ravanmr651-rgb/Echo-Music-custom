@@ -87,6 +87,10 @@ import echo.music.iad1tya.R
 import echo.music.iad1tya.constants.MiniPlayerHeight
 import echo.music.iad1tya.constants.NavigationBarHeight
 import echo.music.iad1tya.ui.screens.Screens
+import echo.music.iad1tya.ui.theme.NothingRed
+import echo.music.iad1tya.ui.theme.NothingTextStyles
+import echo.music.iad1tya.ui.theme.isNothingTheme
+import echo.music.iad1tya.ui.theme.nothing
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -118,6 +122,8 @@ fun FloatingNavigationToolbar(
   isSelected: (Screens) -> Boolean,
   onItemClick: (Screens, Boolean) -> Unit,
 ) {
+  val isNothing = MaterialTheme.isNothingTheme
+  val tokens = MaterialTheme.nothing
   val toolbarContainerColor =
     if (pureBlack) Color.Black else MaterialTheme.colorScheme.surfaceContainerHigh
   val toolbarColors =
@@ -431,6 +437,8 @@ fun FloatingToolbarOverflowMenuButton(
     )
 
     if (showSheet) {
+      val isNothingSheet = MaterialTheme.isNothingTheme
+      val sheetTokens = MaterialTheme.nothing
       ModalBottomSheet(
         onDismissRequest = { showSheet = false },
         sheetState = sheetState,

@@ -3,10 +3,10 @@
 package echo.music.iad1tya.ui.screens.settings
 
 import android.app.Activity
-import android.graphics.BitmapFactory
-import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import android.graphics.Bitmap
+import androidx.activity.result.PickVisualMediaRequest
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -51,6 +51,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
@@ -60,10 +61,9 @@ import echo.music.iad1tya.LocalPlayerAwareWindowInsets
 import echo.music.iad1tya.R
 import echo.music.iad1tya.constants.AppIconTypeKey
 import echo.music.iad1tya.utils.AppIconType
-import echo.music.iad1tya.utils.CustomAppIconShortcut
+import echo.music.iad1tya.utils.CustomIconShortcut
 import echo.music.iad1tya.utils.IconUtils
 import echo.music.iad1tya.utils.rememberEnumPreference
-import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -77,39 +77,62 @@ fun AppIconSettingsScreen(
   val (appIconType, onAppIconTypeChange) =
     rememberEnumPreference(AppIconTypeKey, defaultValue = AppIconType.DEFAULT)
   val coroutineScope = rememberCoroutineScope()
-  var customIconFile by remember {
-    mutableStateOf(File(activity.filesDir, "aura_custom_launcher_icon.png").takeIf { it.exists() })
-  }
-  val customIconBitmap =
-    remember(customIconFile?.lastModified()) {
-      customIconFile?.let { BitmapFactory.decodeFile(it.absolutePath)?.asImageBitmap() }
-    }
-
-  val galleryPicker =
-    rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { sourceUri: Uri? ->
-      if (sourceUri != null) {
-        coroutineScope.launch {
-          val savedFile =
-            withContext(Dispatchers.IO) {
-              CustomAppIconShortcut.saveImage(activity, sourceUri)
-            }
-          if (savedFile == null) {
-            snackbarHostState.showSnackbar("Couldn't use this photo. Try another image.")
-          } else {
-            customIconFile = savedFile
-            val shortcutRequested =
-              CustomAppIconShortcut.requestHomeScreenShortcut(activity, savedFile)
-            snackbarHostState.showSnackbar(
-              if (shortcutRequested) {
-                "Photo saved. Confirm the AURA custom icon shortcut on your Home screen."
-              } else {
-                "Photo saved on this device, but this launcher did not accept a pinned shortcut."
-              },
-            )
-          }
+  var customIconSource by remember { mutableStateOf<Bitmap?>(null) }
+  val pickCustomIcon =
+    rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+      if (uri == null) return@rememberLauncherForActivityResult
+      coroutineScope.launch {
+        val bitmap = withContext(Dispatchers.IO) { CustomIconShortcut.decode(activity, uri) }
+        if (bitmap != null) {
+          customIconSource = bitmap
+        } else {
+          snackbarHostState.showSnackbar("Couldn't use this photo. Try another image.")
         }
       }
     }
+
+  fun startCustomIcon() {
+    if (!CustomIconShortcut.isSupported(activity)) {
+      coroutineScope.launch {
+        snackbarHostState.showSnackbar("This launcher does not support pinned custom shortcuts.")
+      }
+      return
+    }
+    pickCustomIcon.launch(
+      PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly),
+    )
+  }
+
+  fun addCustomIcon(source: Bitmap, zoom: Float, panX: Float, panY: Float, label: String) {
+    coroutineScope.launch {
+      val result =
+        withContext(Dispatchers.IO) {
+          val icon = CustomIconShortcut.render(source, zoom, panX, panY)
+          CustomIconShortcut.pin(activity, icon, label)
+        }
+      val message =
+        when (result) {
+          CustomIconShortcut.PinResult.REQUESTED ->
+            "Confirm the AURA custom icon shortcut on your Home screen."
+          CustomIconShortcut.PinResult.UPDATED -> "AURA custom icon shortcut updated."
+          CustomIconShortcut.PinResult.FAILED ->
+            "Couldn't create the custom icon shortcut on this launcher."
+        }
+      snackbarHostState.showSnackbar(message)
+    }
+  }
+
+  customIconSource?.let { source ->
+    CustomIconEditorDialog(
+      source = source,
+      defaultLabel = activity.getString(R.string.app_name),
+      onDismiss = { customIconSource = null },
+      onConfirm = { zoom, panX, panY, label ->
+        customIconSource = null
+        addCustomIcon(source, zoom, panX, panY, label)
+      },
+    )
+  }
 
   fun handleIconChange(iconType: AppIconType) {
     if (appIconType == iconType) return
@@ -235,6 +258,12 @@ fun AppIconSettingsScreen(
             "Millie Bobby Brown on community demand",
             R.mipmap.ic_launcher_millie,
           ),
+          AppIconOption(
+            AppIconType.GTA_6,
+            "GTA 6",
+            "Vice City sunset gradient with palm silhouettes",
+            R.mipmap.ic_launcher_gta6,
+          ),
         )
         .sortedBy { it.title.lowercase() }
 
@@ -251,6 +280,45 @@ fun AppIconSettingsScreen(
     ) {
       Spacer(modifier = Modifier.height(8.dp))
 
+      Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(24.dp),
+        colors =
+          CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+      ) {
+        Row(
+          modifier =
+            Modifier.fillMaxWidth()
+              .clickable(onClick = ::startCustomIcon)
+              .padding(horizontal = 20.dp, vertical = 16.dp),
+          verticalAlignment = Alignment.CenterVertically,
+        ) {
+          Icon(
+            painter = painterResource(R.drawable.insert_photo),
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.size(40.dp),
+          )
+          Spacer(modifier = Modifier.width(20.dp))
+          Column(modifier = Modifier.weight(1f)) {
+            Text(
+              text = stringResource(R.string.custom_icon_title),
+              style = MaterialTheme.typography.titleMedium,
+              color = MaterialTheme.colorScheme.onSurface,
+            )
+            Spacer(modifier = Modifier.height(2.dp))
+            Text(
+              text = stringResource(R.string.custom_icon_desc),
+              style = MaterialTheme.typography.bodyMedium,
+              color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+          }
+        }
+      }
+
+      Spacer(modifier = Modifier.height(20.dp))
+
       Text(
         text = "Choose your launcher icon",
         style = MaterialTheme.typography.titleMedium,
@@ -258,71 +326,6 @@ fun AppIconSettingsScreen(
         fontWeight = FontWeight.Bold,
         modifier = Modifier.padding(bottom = 12.dp, start = 4.dp),
       )
-
-      Card(
-        modifier = Modifier.fillMaxWidth().clickable { galleryPicker.launch("image/*") },
-        shape = RoundedCornerShape(22.dp),
-        colors =
-          CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-          ),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-      ) {
-        Row(
-          modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
-          verticalAlignment = Alignment.CenterVertically,
-        ) {
-          Box(
-            modifier =
-              Modifier.size(56.dp)
-                .clip(RoundedCornerShape(16.dp))
-                .background(MaterialTheme.colorScheme.surfaceVariant),
-            contentAlignment = Alignment.Center,
-          ) {
-            if (customIconBitmap != null) {
-              Image(
-                bitmap = customIconBitmap,
-                contentDescription = "Your custom AURA icon",
-                modifier = Modifier.fillMaxSize(),
-              )
-            } else {
-              Icon(
-                painter = painterResource(R.drawable.image),
-                contentDescription = null,
-                modifier = Modifier.size(42.dp),
-              )
-            }
-          }
-          Spacer(modifier = Modifier.width(14.dp))
-          Column(modifier = Modifier.weight(1f)) {
-            Text(
-              text = "Create your own icon",
-              style = MaterialTheme.typography.titleMedium,
-              fontWeight = FontWeight.SemiBold,
-            )
-            Text(
-              text =
-                if (customIconFile != null) {
-                  "Your photo is saved locally • Tap to change"
-                } else {
-                  "Choose any Gallery photo • auto-fit and save on this device"
-                },
-              style = MaterialTheme.typography.bodySmall,
-              color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Text(
-              text = "Creates a separate Home-screen shortcut; the app-drawer icon stays unchanged.",
-              style = MaterialTheme.typography.labelSmall,
-              color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-          }
-          Icon(
-            painter = painterResource(R.drawable.image),
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.primary,
-          )
-        }
-      }
 
       Spacer(modifier = Modifier.height(14.dp))
 

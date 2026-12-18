@@ -31,6 +31,7 @@ import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -89,6 +90,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -128,10 +130,16 @@ import echo.music.iad1tya.ui.component.GlassComponent
 import echo.music.iad1tya.ui.component.HeartBurstIcon
 import echo.music.iad1tya.ui.component.Icon as MIcon
 import echo.music.iad1tya.ui.component.LocalGlassEffectConfig
+import echo.music.iad1tya.ui.component.NothingCircularProgressArtwork
+import echo.music.iad1tya.ui.component.NothingMiniProgressLine
 import echo.music.iad1tya.ui.component.isGlassSupported
 import echo.music.iad1tya.ui.component.liquidGlass
 import echo.music.iad1tya.ui.screens.settings.DarkMode
+import echo.music.iad1tya.ui.theme.NothingRed
+import echo.music.iad1tya.ui.theme.NothingTextStyles
 import echo.music.iad1tya.ui.theme.PlayerColorExtractor
+import echo.music.iad1tya.ui.theme.isNothingTheme
+import echo.music.iad1tya.ui.theme.nothing
 import echo.music.iad1tya.utils.rememberEnumPreference
 import echo.music.iad1tya.utils.rememberPreference
 import kotlin.math.absoluteValue
@@ -193,6 +201,8 @@ fun MiniPlayer(
   val progressState = remember { ProgressState(positionState, durationState) }
 
   if (useFloatingNavBar) {
+    val isNothing = MaterialTheme.isNothingTheme
+    val tokens = MaterialTheme.nothing
     val miniPlayerBackground by
       rememberEnumPreference(
         MiniPlayerBackgroundStyleKey,
@@ -215,24 +225,38 @@ fun MiniPlayer(
 
     val glassConfig = LocalGlassEffectConfig.current
     val useGlass =
-      (miniPlayerBackground == PlayerBackgroundStyle.LIQUID_GLASS ||
-        glassConfig.isEnabledFor(GlassComponent.MINI_PLAYER)) && isGlassSupported()
+      !isNothing &&
+        (miniPlayerBackground == PlayerBackgroundStyle.LIQUID_GLASS ||
+          glassConfig.isEnabledFor(GlassComponent.MINI_PLAYER)) &&
+        isGlassSupported()
 
     val contentColor =
-      if (useGlass && glassConfig.textColor != androidx.compose.ui.graphics.Color.Unspecified)
-        glassConfig.textColor
-      else if (pureBlack) Color.White else MaterialTheme.colorScheme.onSurface
+      when {
+        useGlass && glassConfig.textColor != androidx.compose.ui.graphics.Color.Unspecified ->
+          glassConfig.textColor
+        isNothing -> tokens.textPrimary
+        pureBlack -> Color.White
+        else -> MaterialTheme.colorScheme.onSurface
+      }
     val bgTint =
-      if (useGlass) Color.Transparent
-      else if (pureBlack) Color.Black else MaterialTheme.colorScheme.surfaceContainerHigh
+      when {
+        isNothing -> if (tokens.isDark) tokens.canvas else tokens.surface1
+        useGlass -> Color.Transparent
+        pureBlack -> Color.Black
+        else -> MaterialTheme.colorScheme.surfaceContainerHigh
+      }
     val tabBarContentModifier =
-      if (useGlass) {
-        Modifier.liquidGlass(
-          config = glassConfig,
-          shape = RoundedCornerShape(percent = 50),
-        )
-      } else {
-        Modifier.clip(RoundedCornerShape(percent = 50)).background(bgTint)
+      when {
+        isNothing ->
+          Modifier.clip(RoundedCornerShape(percent = 50))
+            .background(bgTint)
+            .border(1.dp, tokens.border, RoundedCornerShape(percent = 50))
+        useGlass ->
+          Modifier.liquidGlass(
+            config = glassConfig,
+            shape = RoundedCornerShape(percent = 50),
+          )
+        else -> Modifier.clip(RoundedCornerShape(percent = 50)).background(bgTint)
       }
 
     Box(
@@ -251,6 +275,7 @@ fun MiniPlayer(
           else if (pureBlack) androidx.compose.ui.graphics.Color.White
           else androidx.compose.material3.MaterialTheme.colorScheme.onSurface,
         onClick = onClick,
+        progress = progressState.progress,
         modifier = Modifier.fillMaxWidth().then(tabBarContentModifier),
       )
     }
@@ -310,6 +335,8 @@ private fun NewMiniPlayer(
   val isFollowTheme = miniPlayerBackground == PlayerBackgroundStyle.DEFAULT
   val pureBlack = if (isFollowTheme) globalPureBlack else pureBlackMini
 
+  val isNothing = MaterialTheme.isNothingTheme
+  val tokens = MaterialTheme.nothing
   val glassConfig = LocalGlassEffectConfig.current
   val useGlass =
     (miniPlayerBackground == PlayerBackgroundStyle.LIQUID_GLASS ||
@@ -443,7 +470,7 @@ private fun NewMiniPlayer(
         .windowInsetsPadding(WindowInsets.systemBars.only(WindowInsetsSides.Horizontal))
         .padding(start = animatedStartPadding, end = 12.dp)
         .wrapContentWidth(Alignment.CenterHorizontally)
-        .widthIn(max = 340.dp)
+        .widthIn(max = if (isTabletLandscape) 480.dp else if (isNothing) 420.dp else 340.dp)
         .height(MiniPlayerHeight)
         .let { baseModifier ->
           if (swipeThumbnail) {
@@ -510,12 +537,12 @@ private fun NewMiniPlayer(
             else Modifier.fillMaxWidth(),
           )
           .height(MiniPlayerHeight)
+          .offset { IntOffset(offsetXAnimatable.value.roundToInt(), 0) }
           .graphicsLayer {
             val dragProgress =
               (offsetXAnimatable.value / size.width.coerceAtLeast(1f)).coerceIn(-0.65f, 0.65f)
             val foldAmount = if (foldSwipeEnabled) dragProgress else 0f
             val foldDepth = kotlin.math.abs(foldAmount)
-            translationX = offsetXAnimatable.value
             rotationY = -foldAmount * 24f
             rotationX = foldDepth * 0.8f
             rotationZ = -foldAmount * 0.7f
@@ -533,14 +560,20 @@ private fun NewMiniPlayer(
               )
             } else {
               m.clip(shape).background(bgTint)
-            }.border(1.dp, outlineColor.copy(alpha = 0.3f), shape)
+            }.border(
+              1.dp,
+              if (isNothing) tokens.border else outlineColor.copy(alpha = 0.3f),
+              shape,
+            )
           },
     ) {
-      MiniPlayerBackgroundLayer(
-        style = miniPlayerBackground,
-        mediaMetadata = mediaMetadata,
-        gradientColors = gradientColors,
-      )
+      if (!isNothing) {
+        MiniPlayerBackgroundLayer(
+          style = miniPlayerBackground,
+          mediaMetadata = mediaMetadata,
+          gradientColors = gradientColors,
+        )
+      }
 
       Row(
         verticalAlignment = Alignment.CenterVertically,
@@ -611,6 +644,16 @@ private fun NewMiniPlayerThumbnail(
   primaryColor: Color,
   outlineColor: Color,
 ) {
+  if (MaterialTheme.isNothingTheme) {
+    NothingCircularProgressArtwork(
+      progress = progressState.progress,
+      thumbnailUrl = mediaMetadata?.thumbnailUrl,
+      outerSize = 52.dp,
+      artworkSize = 38.dp,
+    )
+    return
+  }
+
   val trackColor = outlineColor.copy(alpha = 0.2f)
   val strokeWidth = 3.dp
 
@@ -678,6 +721,7 @@ private fun NewMiniPlayerSongInfo(
     LocalPlayerConnection.current?.error?.collectAsState() ?: remember { mutableStateOf(null) }
 
   Column(modifier = modifier, verticalArrangement = Arrangement.Center) {
+    val isNothing = MaterialTheme.isNothingTheme
     mediaMetadata?.let { metadata ->
       Text(
         text = metadata.title,
@@ -689,6 +733,9 @@ private fun NewMiniPlayerSongInfo(
         modifier =
           Modifier.basicMarquee(iterations = 1, initialDelayMillis = 3000, velocity = 30.dp),
       )
+      if (isNothing && (metadata.explicit || metadata.artists.any { it.name.isNotBlank() })) {
+        Spacer(modifier = Modifier.height(3.dp))
+      }
       Row(
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
@@ -742,6 +789,8 @@ private fun LegacyMiniPlayer(progressState: ProgressState, modifier: Modifier = 
   val globalPureBlack = pureBlackGlobalPref && useDarkTheme
   val isFollowTheme = miniPlayerBackground == PlayerBackgroundStyle.DEFAULT
   val pureBlack = if (isFollowTheme) globalPureBlack else pureBlackMini
+  val isNothing = MaterialTheme.isNothingTheme
+  val tokens = MaterialTheme.nothing
   val glassConfig = LocalGlassEffectConfig.current
   val useGlass =
     (miniPlayerBackground == PlayerBackgroundStyle.LIQUID_GLASS ||
@@ -812,7 +861,7 @@ private fun LegacyMiniPlayer(progressState: ProgressState, modifier: Modifier = 
       modifier
         .fillMaxWidth()
         .wrapContentWidth(Alignment.CenterHorizontally)
-        .widthIn(max = 340.dp)
+        .widthIn(max = if (isTabletLandscape) 480.dp else if (isNothing) 420.dp else 340.dp)
         .height(MiniPlayerHeight)
         .windowInsetsPadding(WindowInsets.systemBars.only(WindowInsetsSides.Horizontal))
         .clip(RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp))
@@ -878,25 +927,32 @@ private fun LegacyMiniPlayer(progressState: ProgressState, modifier: Modifier = 
           } else baseModifier
         },
   ) {
-    Box(
-      modifier =
-        Modifier.fillMaxWidth().height(2.dp).align(Alignment.BottomCenter).drawWithContent {
-          val progress = progressState.progress
-          drawRect(trackColor)
-          drawRect(primaryColor, size = Size(size.width * progress, size.height))
-        },
-    )
+    if (isNothing) {
+      NothingMiniProgressLine(
+        progress = progressState.progress,
+        modifier = Modifier.fillMaxWidth().align(Alignment.BottomCenter),
+      )
+    } else {
+      Box(
+        modifier =
+          Modifier.fillMaxWidth().height(2.dp).align(Alignment.BottomCenter).drawWithContent {
+            val progress = progressState.progress
+            drawRect(trackColor)
+            drawRect(primaryColor, size = Size(size.width * progress, size.height))
+          },
+      )
+    }
 
     Row(
       verticalAlignment = Alignment.CenterVertically,
       modifier =
         Modifier.fillMaxSize()
+        .offset { IntOffset(offsetXAnimatable.value.roundToInt(), 0) }
           .graphicsLayer {
             val dragProgress =
               (offsetXAnimatable.value / size.width.coerceAtLeast(1f)).coerceIn(-0.65f, 0.65f)
             val foldAmount = if (foldSwipeEnabled) dragProgress else 0f
             val foldDepth = kotlin.math.abs(foldAmount)
-            translationX = offsetXAnimatable.value
             rotationY = -foldAmount * 22f
             rotationX = foldDepth * 0.8f
             rotationZ = -foldAmount * 0.6f
@@ -1451,6 +1507,7 @@ private fun MiniPlayerControls(
         label = "rotation",
       )
 
+    val isNothing = MaterialTheme.isNothingTheme
     Box(
       contentAlignment = Alignment.Center,
       modifier =
