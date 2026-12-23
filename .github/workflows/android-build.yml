@@ -2,7 +2,7 @@ name: Android CI
 
 on:
   push:
-    branches: [ "main", "aura-futuristic-upgrade", "feature/aura-v1.5-nebula", "feature/aura-echo-latest-island-icon", "recovery/build203-settings-fix", "feature/aura-liquid-glass-scroll-perf", "feature/aura-v1.5.3-smart-updates-lyrics", "feature/aura-v1.5.1-echo-v1.4.12" ]
+    branches: [ "main", "aura-futuristic-upgrade", "feature/aura-v1.5-nebula", "feature/aura-echo-latest-island-icon", "recovery/build203-settings-fix", "feature/aura-liquid-glass-scroll-perf", "feature/aura-v1.5.3-smart-updates-lyrics", "feature/aura-v1.5.1-echo-v1.4.12", "fix/aura-playback-mix-2026-12-23" ]
   pull_request:
     branches: [ "main" ]
   workflow_dispatch:
