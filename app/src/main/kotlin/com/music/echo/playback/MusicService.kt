@@ -8299,6 +8299,13 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
     }
     if (bestNextRechecks >= MAX_BEST_NEXT_RECHECKS) return
     if (isAutomixing.value || activeAutomixPlan != null) return
+    // Near the end of a song, do not replace an analysed next track: the render may not finish in time.
+    val left = player.duration.takeIf { it != C.TIME_UNSET }?.minus(player.currentPosition)
+    if (left != null && left < BEST_NEXT_LATEST_MS) {
+      val nextIndex = player.nextMediaItemIndex
+      val nextId = if (nextIndex == C.INDEX_UNSET) null else player.getMediaItemAt(nextIndex).mediaId
+      if (nextId != null && withContext(Dispatchers.IO) { isAnalysisReady(nextId) }) return
+    }
     bestNextRechecks++
     automixLog("best next for $currentId: looking again, $analysedId was just analyzed")
     bestNextPickedFor = null
@@ -8744,7 +8751,8 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
    * After the render the look-ahead may run again while the blend is further than this: one
    * analysis takes 30-60 s on the phone, and none may still be running in the blend.
    */
-  private const val MIX_QUIET_LEAD_MS = 75_000L
+  private const val MIX_QUIET_LEAD_MS = 25_000L
+   private const val BEST_NEXT_LATEST_MS = 90_000L
   /** The fade when a mix could not be rendered: long, not the quick crossfade at the very end. */
   private const val MIX_FALLBACK_FADE_MS = 16_000L
   /** The fade at the end of a song that could not be planned: nothing is known about its voices. */
