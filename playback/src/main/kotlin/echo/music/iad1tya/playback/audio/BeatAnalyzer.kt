@@ -716,6 +716,8 @@ object BeatAnalyzer {
   }
 
   /** What a beat grid gives, from either way of finding it. */
+  private const val MAX_PROBE_TEMPO_OFF = 0.02
+
   private class Grid(
     val periodMs: Double,
     val confidence: Float,
