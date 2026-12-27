@@ -7159,11 +7159,13 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
     normalizationHold = hold
     var handedOver = false
     if (!automixEnabled || !coroutineContext.isActive) return
+    // RenderedBlend stores the incoming level; re-read the outgoing level for the player stream.
+    val outgoingLevel = mixLevel(plan.currentId)
     synchronized(engine) {
       mixBlendArmed = true
       engine.armRendered(plan.currentId, plan.nextId, t, blend)
       engine.setLevels(1f, 1f)
-      sink.setSongGain(blend.outLevel)
+      sink.setSongGain(outgoingLevel)
       sink.setNextGain(blend.nextLevel)
       sink.markOutgoingStream()
     }
