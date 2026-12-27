@@ -45,6 +45,8 @@ class SessionArtworkPlayer(
   private val skipWithFade: ((Boolean, () -> Unit) -> Unit)? = null,
   /** Runs a skip still waiting on its fade-out right away (see MusicService.settlePendingSkip). */
   private val settlePendingSkip: (() -> Unit)? = null,
+  /** Tags appended after the artist in Android Auto, e.g. Lossless · Mix. */
+  private val carTags: (() -> String?)? = null,
 ) : ForwardingPlayer(player) {
 
   private val listeners = HashMap<Player.Listener, Player.Listener>()
@@ -93,7 +95,8 @@ class SessionArtworkPlayer(
    * item has its own cover, the stream's is dropped; local files without a URI keep theirs.
    */
   private fun sessionMetadata(metadata: MediaMetadata): MediaMetadata {
-    val mapped = withHttpsArtworkExtra(metadata, metadata.withAutomotiveArtworkUri(context))
+    val mapped =
+      withCarTags(metadata, withHttpsArtworkExtra(metadata, metadata.withAutomotiveArtworkUri(context)))
     if (mapped.artworkUri == null || mapped.artworkData == null) return withLyricInfo(mapped)
     return withLyricInfo(mapped.buildUpon().setArtworkData(null, null).build())
   }
@@ -133,6 +136,26 @@ class SessionArtworkPlayer(
   }
 
   private fun playerMediaMetadata(): MediaMetadata = getMediaMetadata()
+
+  private fun withCarTags(original: MediaMetadata, mapped: MediaMetadata): MediaMetadata {
+    val tags = carTags?.invoke()?.takeIf { it.isNotBlank() } ?: return mapped
+    val artist = original.artist?.toString()?.takeIf { it.isNotBlank() } ?: return mapped
+    val builder = mapped.buildUpon().setArtist("$artist · $tags")
+    original.subtitle?.toString()?.takeIf { it.isNotBlank() }?.let {
+      builder.setSubtitle("$it · $tags")
+    }
+    return builder.build()
+  }
+
+  /** Republishes metadata whose only change may be the car-only tags. */
+  fun refreshMetadata() {
+    val dispatch = Runnable {
+      val metadata = getMediaMetadata()
+      listeners.keys.toList().forEach { runCatching { it.onMediaMetadataChanged(metadata) } }
+    }
+    if (Looper.myLooper() == applicationLooper) dispatch.run()
+    else Handler(applicationLooper).post(dispatch)
+  }
 
   /** Republishes the session metadata after [SessionLyricInfo] changed. */
   fun onLyricInfoChanged() {
