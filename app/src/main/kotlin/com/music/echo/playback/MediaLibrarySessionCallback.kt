@@ -105,6 +105,7 @@ constructor(
   lateinit var service: MusicService
   var toggleLike: () -> Unit = {}
   var toggleStartRadio: () -> Unit = {}
+  var toggleMix: () -> Unit = {}
   var toggleLibrary: () -> Unit = {}
 
   /**
@@ -261,6 +262,7 @@ constructor(
           .buildUpon()
           .add(MediaSessionConstants.CommandToggleLike)
           .add(MediaSessionConstants.CommandToggleStartRadio)
+          .add(MediaSessionConstants.CommandToggleMix)
           .add(MediaSessionConstants.CommandToggleLibrary)
           .add(MediaSessionConstants.CommandToggleShuffle)
           .add(MediaSessionConstants.CommandToggleRepeatMode)
@@ -328,6 +330,7 @@ constructor(
     val isToggleCommand =
       customCommand.customAction == MediaSessionConstants.ACTION_TOGGLE_LIKE ||
         customCommand.customAction == MediaSessionConstants.ACTION_TOGGLE_START_RADIO ||
+        customCommand.customAction == MediaSessionConstants.ACTION_TOGGLE_MIX ||
         customCommand.customAction == MediaSessionConstants.ACTION_TOGGLE_LIBRARY ||
         customCommand.customAction == MediaSessionConstants.ACTION_TOGGLE_SHUFFLE ||
         customCommand.customAction == MediaSessionConstants.ACTION_TOGGLE_REPEAT_MODE ||
@@ -370,6 +373,7 @@ constructor(
     when (customCommand.customAction) {
       MediaSessionConstants.ACTION_TOGGLE_LIKE -> toggleLike()
       MediaSessionConstants.ACTION_TOGGLE_START_RADIO -> toggleStartRadio()
+      MediaSessionConstants.ACTION_TOGGLE_MIX -> toggleMix()
       MediaSessionConstants.ACTION_TOGGLE_LIBRARY -> toggleLibrary()
       MediaSessionConstants.ACTION_TOGGLE_SHUFFLE ->
         session.player.shuffleModeEnabled = !session.player.shuffleModeEnabled
