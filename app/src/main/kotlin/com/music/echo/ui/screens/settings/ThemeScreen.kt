@@ -73,6 +73,7 @@ import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import echo.music.iad1tya.R
 import echo.music.iad1tya.constants.DarkModeKey
+import echo.music.iad1tya.constants.IsCyberpunkThemeKey
 import echo.music.iad1tya.constants.IsMonochromeThemeKey
 import echo.music.iad1tya.constants.IsNothingThemeKey
 import echo.music.iad1tya.constants.PureBlackKey
@@ -81,7 +82,14 @@ import echo.music.iad1tya.constants.SelectedThemeColorKey
 import echo.music.iad1tya.ui.component.NothingDottedDivider
 import echo.music.iad1tya.ui.component.NothingSectionHeader
 import echo.music.iad1tya.ui.component.NothingSwitch
+import echo.music.iad1tya.ui.theme.CyberCyan
+import echo.music.iad1tya.ui.theme.CyberMagenta
+import echo.music.iad1tya.ui.theme.CyberpunkDarkTokens
+import echo.music.iad1tya.ui.theme.CyberpunkLightTokens
+import echo.music.iad1tya.ui.theme.CyberpunkTextStyles
 import echo.music.iad1tya.ui.theme.DefaultThemeColor
+import echo.music.iad1tya.ui.theme.cyberpunk
+import echo.music.iad1tya.ui.theme.isCyberpunkTheme
 import echo.music.iad1tya.ui.theme.NothingDarkTokens
 import echo.music.iad1tya.ui.theme.NothingFonts
 import echo.music.iad1tya.ui.theme.NothingLightTokens
@@ -103,6 +111,8 @@ fun ThemeScreen(navController: NavController, highlightKey: String? = null) {
     rememberPreference(IsMonochromeThemeKey, defaultValue = false)
   val (isNothingTheme, onNothingThemeChange) =
     rememberPreference(IsNothingThemeKey, defaultValue = false)
+  val (isCyberpunkTheme, onCyberpunkThemeChange) =
+    rememberPreference(IsCyberpunkThemeKey, defaultValue = false)
 
   val onPureBlackChange: (Boolean) -> Unit = { enabled ->
     onPureBlackChangeRaw(enabled)
@@ -115,25 +125,35 @@ fun ThemeScreen(navController: NavController, highlightKey: String? = null) {
 
   val handleColorSelection: (Color) -> Unit = { color ->
     onNothingThemeChange(false)
+    onCyberpunkThemeChange(false)
     onMonochromeChange(false)
     onSelectedThemeColorChange(color.toArgb())
   }
 
   val isNothing = MaterialTheme.isNothingTheme
   val tokens = MaterialTheme.nothing
+  val isCyberpunk = MaterialTheme.isCyberpunkTheme
+  val cyber = MaterialTheme.cyberpunk
 
   Scaffold(
-    containerColor = if (isNothing) tokens.canvas else MaterialTheme.colorScheme.surface,
+    containerColor = when {
+      isCyberpunk -> cyber.canvas
+      isNothing -> tokens.canvas
+      else -> MaterialTheme.colorScheme.surface
+    },
     topBar = {
       TopAppBar(
         title = {
           Text(
             text =
-              if (isNothing) stringResource(R.string.theme_colors).uppercase()
+              if (isNothing || isCyberpunk) stringResource(R.string.theme_colors).uppercase()
               else stringResource(R.string.theme_colors),
             style =
-              if (isNothing) NothingTextStyles.screenTitle
-              else MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+              when {
+                isCyberpunk -> CyberpunkTextStyles.screenTitle
+                isNothing -> NothingTextStyles.screenTitle
+                else -> MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold)
+              },
           )
         },
         navigationIcon = {
@@ -146,9 +166,16 @@ fun ThemeScreen(navController: NavController, highlightKey: String? = null) {
         },
         colors =
           TopAppBarDefaults.topAppBarColors(
-            containerColor = if (isNothing) tokens.canvas else Color.Transparent,
-            scrolledContainerColor =
-              if (isNothing) tokens.canvas else MaterialTheme.colorScheme.surface,
+            containerColor = when {
+              isCyberpunk -> cyber.canvas
+              isNothing -> tokens.canvas
+              else -> Color.Transparent
+            },
+            scrolledContainerColor = when {
+              isCyberpunk -> cyber.canvas
+              isNothing -> tokens.canvas
+              else -> MaterialTheme.colorScheme.surface
+            },
           ),
       )
     },
@@ -157,9 +184,10 @@ fun ThemeScreen(navController: NavController, highlightKey: String? = null) {
       modifier =
         Modifier.fillMaxSize()
           .then(
-            if (isNothing) {
-              Modifier.background(tokens.canvas)
-            } else {
+            when {
+              isCyberpunk -> Modifier.background(cyber.canvas)
+              isNothing -> Modifier.background(tokens.canvas)
+              else ->
               Modifier.background(
                 Brush.verticalGradient(
                   colors =
@@ -176,14 +204,18 @@ fun ThemeScreen(navController: NavController, highlightKey: String? = null) {
       verticalArrangement = Arrangement.spacedBy(24.dp),
     ) {
       item {
-        if (isNothing) {
-          NothingSectionHeader(
+        when {
+          isCyberpunk -> CyberpunkSectionHeader(
             title = stringResource(R.string.theme_mode),
             showLiveDot = true,
             modifier = Modifier.padding(bottom = 14.dp),
           )
-        } else {
-          Text(
+          isNothing -> NothingSectionHeader(
+            title = stringResource(R.string.theme_mode),
+            showLiveDot = true,
+            modifier = Modifier.padding(bottom = 14.dp),
+          )
+          else -> Text(
             text = stringResource(R.string.theme_mode),
             style = MaterialTheme.typography.titleMedium,
             color = MaterialTheme.colorScheme.primary,
@@ -193,6 +225,38 @@ fun ThemeScreen(navController: NavController, highlightKey: String? = null) {
         }
 
         Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+          Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
+          ) {
+            CyberpunkThemeModeCard(
+              modifier = Modifier.weight(1f),
+              title = stringResource(R.string.theme_mode_cyberpunk),
+              darkPreview = true,
+              isSelected = isCyberpunkTheme && darkMode != DarkMode.OFF,
+              onClick = {
+                onCyberpunkThemeChange(true)
+                onNothingThemeChange(false)
+                onDarkModeChange(DarkMode.ON)
+                onPureBlackChange(true)
+                onMonochromeChange(false)
+              },
+            )
+            CyberpunkThemeModeCard(
+              modifier = Modifier.weight(1f),
+              title = stringResource(R.string.theme_mode_cyberpunk_light),
+              darkPreview = false,
+              isSelected = isCyberpunkTheme && darkMode == DarkMode.OFF,
+              onClick = {
+                onCyberpunkThemeChange(true)
+                onNothingThemeChange(false)
+                onDarkModeChange(DarkMode.OFF)
+                onPureBlackChange(false)
+                onMonochromeChange(false)
+              },
+            )
+          }
+
           Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(16.dp),
