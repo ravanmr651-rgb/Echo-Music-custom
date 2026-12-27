@@ -404,7 +404,7 @@ fun ThemeScreen(navController: NavController, highlightKey: String? = null) {
         when {
           isCyberpunk -> CyberpunkSectionHeader(
             title = stringResource(R.string.color_palette),
-            subtitle = "NEON PALETTE",
+            showLiveDot = true,
             modifier = Modifier.padding(bottom = 14.dp),
           )
           isNothing -> NothingSectionHeader(
