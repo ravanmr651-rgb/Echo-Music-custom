@@ -270,10 +270,10 @@ fun DiscordSettings(
       key = DiscordActivityButton1EnabledKey,
       defaultValue = true,
     )
-  val (button2Label) =
+  val (button2Label, onButton2LabelChange) =
     rememberPreference(
       key = DiscordActivityButton2LabelKey,
-      defaultValue = "Go to Echo Music",
+      defaultValue = "Go to AURA Music",
     )
   val (button2Enabled) =
     rememberPreference(
@@ -295,11 +295,20 @@ fun DiscordSettings(
       key = DiscordActivityButton2UrlSourceKey,
       defaultValue = "custom",
     )
-  val (button2CustomUrl) =
+  val (button2CustomUrl, onButton2CustomUrlChange) =
     rememberPreference(
       key = DiscordActivityButton2CustomUrlKey,
-      defaultValue = "https://github.com/EchoMusicApp/Echo-Music",
+      defaultValue = "https://github.com/ravanmr651-rgb/Echo-Music-custom",
     )
+
+  LaunchedEffect(button2Label, button2CustomUrl) {
+    if (button2Label == "Go to Echo Music") {
+      onButton2LabelChange("Go to AURA Music")
+    }
+    if (button2CustomUrl == "https://github.com/EchoMusicApp/Echo-Music" || button2CustomUrl == "https://echomusic.fun") {
+      onButton2CustomUrlChange("https://github.com/ravanmr651-rgb/Echo-Music-custom")
+    }
+  }
 
   val (activityType, onActivityTypeChange) =
     rememberPreference(
@@ -1284,10 +1293,10 @@ fun RichPresence(
   button1Enabled: Boolean = true,
   button1UrlSource: String = "songurl",
   button1CustomUrl: String = "",
-  button2Label: String = "Go to Echo Music",
+  button2Label: String = "Go to AURA Music",
   button2Enabled: Boolean = true,
   button2UrlSource: String = "custom",
-  button2CustomUrl: String = "https://github.com/EchoMusicApp/Echo-Music",
+  button2CustomUrl: String = "https://github.com/ravanmr651-rgb/Echo-Music-custom",
   isPlaying: Boolean = false,
 ) {
   val context = LocalContext.current
