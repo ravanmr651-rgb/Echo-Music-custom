@@ -93,6 +93,7 @@ fun MixPlayButton(modifier: Modifier = Modifier, onPlay: () -> Unit) {
 
   Surface(
     onClick = { asking = true },
+    enabled = mixAllowed(),
     shape = CircleShape,
     color = if (isNothing) tokens.surface1 else MaterialTheme.colorScheme.surfaceVariant,
     border = if (isNothing) BorderStroke(1.dp, tokens.border) else null,
@@ -282,6 +283,16 @@ private fun MixStartDialog(onDismiss: () -> Unit, onStart: (pickBest: Boolean) -
 }
 
 @Composable
+/**
+ * A Listen Together guest follows the host's queue and cannot change its Mix arrangement.
+ */
+@Composable
+private fun mixAllowed(): Boolean {
+  val role = echo.music.iad1tya.LocalListenTogetherManager.current?.role?.collectAsState()?.value
+  return role != echo.music.iad1tya.listentogether.RoomRole.GUEST
+}
+
+@Composable
 private fun MixBetaBadge(modifier: Modifier = Modifier) {
   val isNothing = MaterialTheme.isNothingTheme
   val tokens = MaterialTheme.nothing
@@ -320,6 +331,7 @@ fun MixQueueSwitches(modifier: Modifier = Modifier) {
   val pickBest by playerConnection.service.mixPickBest.collectAsState()
   val analysis by playerConnection.analysisProgress.collectAsState()
   var confirming by remember { mutableStateOf(false) }
+  val allowed = mixAllowed()
 
   val isNothing = MaterialTheme.isNothingTheme
   val tokens = MaterialTheme.nothing
@@ -385,6 +397,7 @@ fun MixQueueSwitches(modifier: Modifier = Modifier) {
         Spacer(Modifier.width(8.dp))
         EchoSwitch(
           checked = on,
+          enabled = allowed,
           onCheckedChange = { wanted ->
             if (wanted) confirming = true else playerConnection.service.setMixForCurrentQueue(false)
           },
@@ -445,6 +458,7 @@ fun MixQueueSwitches(modifier: Modifier = Modifier) {
             Spacer(Modifier.width(8.dp))
             EchoSwitch(
               checked = pickBest,
+              enabled = allowed,
               onCheckedChange = { playerConnection.service.setPickBestForCurrentQueue(it) },
               thumbContent = {
                 Icon(
