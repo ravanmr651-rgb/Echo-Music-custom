@@ -151,7 +151,8 @@ class SessionArtworkPlayer(
   fun refreshMetadata() {
     val dispatch = Runnable {
       val metadata = getMediaMetadata()
-      listeners.keys.toList().forEach { runCatching { it.onMediaMetadataChanged(metadata) } }
+      // Dispatch through MappingListener so car tags and artwork mapping are applied.
+      listeners.values.toList().forEach { runCatching { it.onMediaMetadataChanged(metadata) } }
     }
     if (Looper.myLooper() == applicationLooper) dispatch.run()
     else Handler(applicationLooper).post(dispatch)
