@@ -4337,7 +4337,7 @@ private fun BestPartPill(
               .semantics { contentDescription = description },
         ) {
           Icon(
-            painter = painterResource(R.drawable.music_note),
+            painter = painterResource(R.drawable.ic_best_part),
             contentDescription = null,
             tint = contentColor,
             modifier = Modifier.size(14.dp),
