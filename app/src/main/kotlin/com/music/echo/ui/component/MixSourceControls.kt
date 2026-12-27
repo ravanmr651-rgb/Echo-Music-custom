@@ -282,7 +282,6 @@ private fun MixStartDialog(onDismiss: () -> Unit, onStart: (pickBest: Boolean) -
   }
 }
 
-@Composable
 /**
  * A Listen Together guest follows the host's queue and cannot change its Mix arrangement.
  */
