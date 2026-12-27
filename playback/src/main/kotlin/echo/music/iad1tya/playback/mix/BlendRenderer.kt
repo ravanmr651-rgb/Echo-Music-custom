@@ -133,6 +133,10 @@ object BlendRenderer {
   @Volatile var voices: (() -> echo.music.iad1tya.playback.audio.VocalDetector?) = { BeatAnalyzer.vocals }
 
   const val MAX_STRETCH = 0.06
+  /** A sung blend changes pitch with speed; keep the stretch to about half a semitone. */
+  const val SUNG_MAX_STRETCH = 0.035
+  private fun maxStretch(plan: AutomixPlanner.Plan) =
+    if (plan.sung || plan.underwater) SUNG_MAX_STRETCH else MAX_STRETCH
   const val TARGET_P95_MS = 14.0
   /** Bench only (-Pmix.force=true): keep the closest try whatever it measures, to hear it. */
   @Volatile var benchKeepClosest = false
@@ -349,7 +353,7 @@ object BlendRenderer {
     val m = listOf(0.5, 1.0, 2.0).minByOrNull { abs(outFit.period / (incFit.period * it) - 1) }!!
     val pIn = incFit.period * m
     var r = outFit.period / pIn
-    if (abs(r - 1) > MAX_STRETCH) return null to "tempos %.1f %% apart (over %.0f %%)".format(abs(r - 1) * 100, MAX_STRETCH * 100)
+    if (abs(r - 1) > maxStretch(plan)) return null to "tempos %.1f %% apart (over %.0f %%)".format(abs(r - 1) * 100, maxStretch(plan) * 100)
     var beats = ((plan.overlapMs / outFit.period).roundToInt() / 4 * 4).coerceAtLeast(8)
     // The player keeps playing the outgoing song through the blend at its own tempo: it must not
     // reach the end before it is moved to the next one.
@@ -479,7 +483,7 @@ object BlendRenderer {
     }
     fun incIndex(cMs: Double, delta: Double): Double = kT + (cMs * rate / 1000 - sFrame) + delta
     r = gOut.period / gIn.period
-    if (abs(r - 1) > MAX_STRETCH) return null to "tempos %.1f %% apart (over %.0f %%)".format(abs(r - 1) * 100, MAX_STRETCH * 100)
+    if (abs(r - 1) > maxStretch(plan)) return null to "tempos %.1f %% apart (over %.0f %%)".format(abs(r - 1) * 100, maxStretch(plan) * 100)
     // The phase is the beat tracker's, not the folded low band's steepest rise: on a rolling bass
     // ("Rampage") that rise is the off-beat bass note, half a beat from the kick, and kick on "kick"
     // put the blends 20-50 ms further off by both independent measures (tried, Dec 2026).
@@ -612,7 +616,7 @@ object BlendRenderer {
       if (abs(drift) >= MIN_DRIFT_MS && residuals.size >= 3) {
         // Half of it: the drift read over three or four segments is noisy, and the whole of it
         // overshot, flipping its sign from one try to the next.
-        r = (r * (1 - b / 2)).coerceIn(1 - MAX_STRETCH, 1 + MAX_STRETCH)
+        r = (r * (1 - b / 2)).coerceIn(1 - maxStretch(plan), 1 + maxStretch(plan))
       }
     }
     if (shouldCancel()) return null to "cancelled"
