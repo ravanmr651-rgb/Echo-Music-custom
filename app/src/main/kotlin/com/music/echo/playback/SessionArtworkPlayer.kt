@@ -162,7 +162,8 @@ class SessionArtworkPlayer(
   fun onLyricInfoChanged() {
     val dispatch = Runnable {
       val metadata = playerMediaMetadata()
-      listeners.keys.toList().forEach { it.onMediaMetadataChanged(metadata) }
+      // Keep car-only tags and artwork transforms when lyric extras are republished.
+      listeners.values.toList().forEach { it.onMediaMetadataChanged(metadata) }
     }
     if (Looper.myLooper() == applicationLooper) dispatch.run()
     else Handler(applicationLooper).post(dispatch)
