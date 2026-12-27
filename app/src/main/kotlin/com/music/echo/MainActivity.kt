@@ -534,6 +534,20 @@ class MainActivity : ComponentActivity() {
         ?: remember { mutableStateOf(false) }
     val enableHighRefreshRate by rememberPreference(EnableHighRefreshRateKey, defaultValue = true)
     val context = LocalContext.current
+    val auraLaunchIntroEnabled by rememberPreference(AuraLaunchIntroKey, defaultValue = false)
+    var showAuraLaunchIntro by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+      val launchIntent = (context as? MainActivity)?.intent
+      if (
+        auraLaunchIntroEnabled &&
+          launchIntent?.action == Intent.ACTION_MAIN &&
+          launchIntent.data == null
+      ) {
+        showAuraLaunchIntro = true
+        delay(1_800)
+        showAuraLaunchIntro = false
+      }
+    }
     var showUpdateDialog by remember { androidx.compose.runtime.mutableStateOf(false) }
     var availableUpdateVersion by remember { androidx.compose.runtime.mutableStateOf("") }
     var availableUpdateChangelog by remember {
@@ -2135,6 +2149,10 @@ class MainActivity : ComponentActivity() {
                 },
             )
           }
+          AuraLaunchIntroOverlay(
+            visible = showAuraLaunchIntro,
+            onDismiss = { showAuraLaunchIntro = false },
+          )
         }
       }
     }
