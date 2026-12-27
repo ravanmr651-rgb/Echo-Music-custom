@@ -3949,7 +3949,7 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
               "Format loudnessDb: ${format?.loudnessDb}, perceptualLoudnessDb: ${format?.perceptualLoudnessDb}",
             )
 
-          val loudness = format?.loudnessDb ?: format?.perceptualLoudnessDb
+          val loudness = format?.relativeLoudnessDb
 
           withContext(Dispatchers.Main) {
             if (setup != loudnessSetup.get()) return@withContext
@@ -6729,7 +6729,7 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
           .first()
           .toEnum(echo.music.iad1tya.constants.AudioLoudnessPreset.NORMAL)
       val format = if (normalize) withContext(Dispatchers.IO) { database.format(mediaId).first() } else null
-      val loudness = format?.loudnessDb ?: format?.perceptualLoudnessDb
+      val loudness = format?.relativeLoudnessDb
       ((loudness?.let { (-it.toFloat() * 100).toInt() } ?: 0) + preset.gainOffsetMb).coerceIn(MIN_GAIN_MB, MAX_GAIN_MB)
     } catch (e: Exception) {
       0
@@ -7726,6 +7726,7 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
         sections = echo.music.iad1tya.playback.audio.SongStructure.decode(entity.sections),
         parts = echo.music.iad1tya.playback.audio.SongStructure.decodeParts(entity.sections),
         drumsInMs = echo.music.iad1tya.playback.audio.SongStructure.decodeDrumsIn(entity.sections),
+        tailVoices = echo.music.iad1tya.playback.audio.SongStructure.decodeVoices(entity.sections),
       )
   }
 
@@ -7863,7 +7864,10 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
     // for the stored version, so the look-ahead fetches it again and measures it whole. It used to
     // count as ready ("cutShort"), so the mix planned on a grid measured from a piece of the song.
     return echo.music.iad1tya.playback.mix.AnalysisQueue.analysisIsReady(
-      analysisVersion = row.analysisVersion,
+      analysisVersion =
+        expectedAnalysisVersion.takeIf {
+          BeatAnalyzer.isCurrent(row.analysisVersion, row.confidence, it)
+        } ?: row.analysisVersion,
       bpm = row.bpm,
       currentVersion = expectedAnalysisVersion,
       cutShort = false,
@@ -7924,7 +7928,12 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
     staleAnalysesPruned = true
     scope.launch(Dispatchers.IO) {
       val removed =
-        runCatching { database.deleteBeatInfoBelow(BeatAnalyzer.TRACKED_VERSION) }.getOrDefault(0)
+        runCatching {
+          database.deleteBeatInfoBelow(
+            BeatAnalyzer.TRACKED_VERSION,
+            kept = BeatAnalyzer.PREVIOUS_TRACKED_VERSION,
+          )
+        }.getOrDefault(0)
       if (removed > 0) {
         automixLog(
           "analysis: $removed grids from the onset statistics dropped (they are measured again with Beat This!)",
@@ -8093,7 +8102,11 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
       !force &&
         existing != null &&
         existing.bpm > 0f &&
-        existing.analysisVersion >= expectedAnalysisVersion
+        BeatAnalyzer.isCurrent(
+          existing.analysisVersion,
+          existing.confidence,
+          expectedAnalysisVersion,
+        )
     ) {
       return
     }
