@@ -109,6 +109,7 @@ fun ChartsScreen(
   val error by viewModel.error.collectAsState()
   val country by viewModel.country.collectAsState()
   val topSongs by viewModel.topSongs.collectAsState()
+  val topSongsFailed by viewModel.topSongsFailed.collectAsState()
 
   var showCountryPicker by rememberSaveable { mutableStateOf(false) }
   // The country list comes with the first page; keep it while another country loads.
@@ -233,6 +234,22 @@ fun ChartsScreen(
             }
             // The country's Top 100 songs, ranked and playable right away.
             val topChart = page.topChart
+            if (topChart != null && topSongs.isEmpty() && topSongsFailed && !isLoading) {
+              item(key = "top_title") {
+                NavigationTitle(
+                  title = topChart.title,
+                  onClick = { navController.navigate("online_playlist/${topChart.id}") },
+                )
+              }
+              item(key = "top_retry") {
+                TextButton(
+                  onClick = viewModel::retryTopSongs,
+                  modifier = Modifier.padding(horizontal = 8.dp),
+                ) {
+                  Text(stringResource(R.string.retry))
+                }
+              }
+            }
             if (topChart != null && topSongs.isNotEmpty()) {
               item(key = "top_title") {
                 NavigationTitle(
