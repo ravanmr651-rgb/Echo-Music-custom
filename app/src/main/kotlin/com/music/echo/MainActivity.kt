@@ -346,6 +346,11 @@ class MainActivity : ComponentActivity() {
     bindService(Intent(this, MusicService::class.java), serviceConnection, BIND_AUTO_CREATE)
   }
 
+  override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
+    com.dpi.DensityScaler.onConfigurationChanged(this, newConfig)
+    super.onConfigurationChanged(newConfig)
+  }
+
   override fun onStop() {
     unbindService(serviceConnection)
     super.onStop()
