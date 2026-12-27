@@ -838,27 +838,29 @@ class MainActivity : ComponentActivity() {
     ) {
       val hapticHelper = rememberHapticHelper()
 
-      if (showUpdateDialog) {
-        echo.music.iad1tya.echomusic.component.UpdateAvailableDialog(
-          version = availableUpdateVersion,
-          changelog = availableUpdateChangelog,
-          description = availableUpdateDescription,
-          apkUrl = availableUpdateApkUrl,
-          onDismiss = { showUpdateDialog = false },
-        )
-      } else {
-        whatsNewInfo?.let { info ->
-          echo.music.iad1tya.echomusic.updater.WhatsNewDialog(
-            version = BuildConfig.VERSION_NAME,
-            info = info,
-            onDismiss = {
-              echo.music.iad1tya.echomusic.updater.saveLastSeenChangelogVersion(
-                context,
-                BuildConfig.VERSION_NAME,
-              )
-              whatsNewInfo = null
-            },
+      if (!showAuraLaunchIntro) {
+        if (showUpdateDialog) {
+          echo.music.iad1tya.echomusic.component.UpdateAvailableDialog(
+            version = availableUpdateVersion,
+            changelog = availableUpdateChangelog,
+            description = availableUpdateDescription,
+            apkUrl = availableUpdateApkUrl,
+            onDismiss = { showUpdateDialog = false },
           )
+        } else {
+          whatsNewInfo?.let { info ->
+            echo.music.iad1tya.echomusic.updater.WhatsNewDialog(
+              version = BuildConfig.VERSION_NAME,
+              info = info,
+              onDismiss = {
+                echo.music.iad1tya.echomusic.updater.saveLastSeenChangelogVersion(
+                  context,
+                  BuildConfig.VERSION_NAME,
+                )
+                whatsNewInfo = null
+              },
+            )
+          }
         }
       }
       BoxWithConstraints(
