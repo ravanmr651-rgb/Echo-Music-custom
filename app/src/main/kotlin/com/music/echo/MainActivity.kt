@@ -741,7 +741,12 @@ class MainActivity : ComponentActivity() {
     LaunchedEffect(useDarkTheme) { setSystemBarAppearance(useDarkTheme) }
 
     val pureBlackEnabled by rememberPreference(PureBlackKey, defaultValue = false)
-    val pureBlack = remember(pureBlackEnabled, useDarkTheme) { pureBlackEnabled && useDarkTheme }
+    val isNothingTheme by rememberPreference(IsNothingThemeKey, defaultValue = false)
+    val isCyberpunkTheme by rememberPreference(IsCyberpunkThemeKey, defaultValue = false)
+    val pureBlack =
+      remember(pureBlackEnabled, useDarkTheme, isNothingTheme, isCyberpunkTheme) {
+        (pureBlackEnabled || isNothingTheme || isCyberpunkTheme) && useDarkTheme
+      }
     val isMonochrome by rememberPreference(IsMonochromeThemeKey, defaultValue = false)
 
     val (selectedThemeColorInt) =
@@ -756,9 +761,17 @@ class MainActivity : ComponentActivity() {
       enableAlbumArtThemeRecoloring,
       isEffectivelyPlaying,
       selectedThemeColor,
+      isNothingTheme,
+      isCyberpunkTheme,
     ) {
       val connection = playerConnection
-      if (!enableAlbumArtThemeRecoloring || !isEffectivelyPlaying || connection == null) {
+      if (
+        isNothingTheme ||
+          isCyberpunkTheme ||
+          !enableAlbumArtThemeRecoloring ||
+          !isEffectivelyPlaying ||
+          connection == null
+      ) {
         themeColor = selectedThemeColor
         return@LaunchedEffect
       }
@@ -798,6 +811,8 @@ class MainActivity : ComponentActivity() {
       darkTheme = useDarkTheme,
       pureBlack = pureBlack,
       isMonochrome = isMonochrome,
+      isNothingTheme = isNothingTheme,
+      isCyberpunkTheme = isCyberpunkTheme,
       themeColor = themeColor,
     ) {
       val hapticHelper = rememberHapticHelper()
