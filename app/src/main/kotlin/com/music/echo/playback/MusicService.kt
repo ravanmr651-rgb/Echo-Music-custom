@@ -6840,9 +6840,14 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
           .toEnum(echo.music.iad1tya.constants.AudioLoudnessPreset.NORMAL)
       val format = if (normalize) withContext(Dispatchers.IO) { database.format(mediaId).first() } else null
       val loudness = format?.relativeLoudnessDb
-      ((loudness?.let { (-it.toFloat() * 100).toInt() } ?: 0) + preset.gainOffsetMb).coerceIn(MIN_GAIN_MB, MAX_GAIN_MB)
+      val songMb =
+        ((loudness?.let { (-it.toFloat() * 100).toInt() } ?: 0) + preset.gainOffsetMb)
+          .coerceIn(MIN_GAIN_MB, MAX_GAIN_MB)
+      mixGain(songMb, preset.gainOffsetMb)
+    } catch (e: kotlinx.coroutines.CancellationException) {
+      throw e
     } catch (e: Exception) {
-      0
+      1f
     }
 
   /** The song shown while a mix runs, before the player moves to it; with where it is heard. */
@@ -7076,16 +7081,26 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
               automixLog("mix: ${if (outPcm == null) "the outgoing" else "the next"} song could not be decoded for the render")
               null
             } else {
-              // The next song at its own normalization against the outgoing one's (which the output
-              // keeps until the player's audio of the next song is heard, see runMix).
-              val levelDb = (loudnessGainMb(plan.nextId) - loudnessGainMb(plan.currentId)) / 100f
-              val incLevel = Math.pow(10.0, levelDb / 20.0).toFloat().coerceIn(0.25f, 2f)
-              automixLog("mix: the next song at %+.1f dB against the outgoing one (normalization)".format(levelDb))
+              // Both songs at the level the mix sink plays them at, before and after the blend.
+              val outLevel = mixLevel(plan.currentId)
+              val nextLevel = mixLevel(plan.nextId)
+              automixLog(
+                "mix: levels %.1f dB, next %.1f dB (normalization)"
+                  .format(20 * kotlin.math.log10(outLevel), 20 * kotlin.math.log10(nextLevel)),
+              )
               if (!automixEnabled) return@async null
               ensureBeatModelsLoaded()?.join()
               if (!automixEnabled || !isActive) return@async null
               echo.music.iad1tya.playback.mix.BlendRenderer.render(
-                echo.music.iad1tya.playback.mix.BlendSources(outPcm, outFrom * mixRate / 1000, incPcm, incFrom * mixRate / 1000, mixRate, incLevel),
+                echo.music.iad1tya.playback.mix.BlendSources(
+                  outPcm,
+                  outFrom * mixRate / 1000,
+                  incPcm,
+                  incFrom * mixRate / 1000,
+                  mixRate,
+                  nextLevel / outLevel,
+                  outLevel,
+                ),
                 t, echo.music.iad1tya.playback.audio.BeatAnalyzer.tracker, songEndMs,
                 log = { automixLog("mix: $it") },
                 timeUp = { android.os.SystemClock.elapsedRealtime() > finishBy },
@@ -7137,7 +7152,7 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
     mixDecoder?.stop()
     mixDecoder = null
     sink.clearJoin()
-    val hold = NormalizationHold(plan.currentId)
+    val hold = NormalizationHold(plan.currentId, plan.nextId)
     normalizationHold = hold
     var handedOver = false
     if (!automixEnabled || !coroutineContext.isActive) return
@@ -7145,6 +7160,8 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
       mixBlendArmed = true
       engine.armRendered(plan.currentId, plan.nextId, t, blend)
       engine.setLevels(1f, 1f)
+      sink.setSongGain(blend.outLevel)
+      sink.setNextGain(blend.nextLevel)
       sink.markOutgoingStream()
     }
     if (blendRender?.key == renderKey) blendRender = null
