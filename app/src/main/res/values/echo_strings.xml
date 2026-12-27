@@ -1153,4 +1153,6 @@
     <string name="mix_analysis_progress">Analysis: %1$d of %2$d songs</string>
     <string name="mix_analysis_done">All %1$d songs analyzed</string>
     <string name="mix_source_desc">DJ-mix the songs playing now, on the beat when their tempos are close (this listening only)</string>
+    <string name="theme_mode_cyberpunk">Cyberpunk</string>
+    <string name="theme_mode_cyberpunk_light">Cyberpunk Light</string>
 </resources>
