@@ -611,6 +611,9 @@ fun BottomSheetPlayer(
 
   var sliderPosition by remember { mutableStateOf<Long?>(null) }
 
+  // A mix can show the incoming song before the underlying player changes its item.
+  LaunchedEffect(mediaMetadata?.id) { sliderPosition = null }
+
   val automixDebugOverlay: @Composable () -> Unit = {
     if (automixDebugOverlayEnabled) {
       automixDebug?.let { dbg ->
@@ -2469,7 +2472,7 @@ fun BottomSheetPlayer(
                   lanSync.seekRemote(it)
                   lastManualSeekTime = System.currentTimeMillis()
                 } else {
-                  playerConnection.player.seekTo(it)
+                  playerConnection.seekTo(it)
                 }
                 position = it
               }
@@ -2499,7 +2502,7 @@ fun BottomSheetPlayer(
                     lanSync.seekRemote(it)
                     lastManualSeekTime = System.currentTimeMillis()
                   } else {
-                    playerConnection.player.seekTo(it)
+                    playerConnection.seekTo(it)
                   }
                   position = it
                 }
@@ -2532,7 +2535,7 @@ fun BottomSheetPlayer(
                     lanSync.seekRemote(it)
                     lastManualSeekTime = System.currentTimeMillis()
                   } else {
-                    playerConnection.player.seekTo(it)
+                    playerConnection.seekTo(it)
                   }
                   position = it
                 }
@@ -2562,7 +2565,7 @@ fun BottomSheetPlayer(
                     lanSync.seekRemote(it)
                     lastManualSeekTime = System.currentTimeMillis()
                   } else {
-                    playerConnection.player.seekTo(it)
+                    playerConnection.seekTo(it)
                   }
                   position = it
                 }
@@ -2615,7 +2618,7 @@ fun BottomSheetPlayer(
                     lanSync.seekRemote(it)
                     lastManualSeekTime = System.currentTimeMillis()
                   } else {
-                    playerConnection.player.seekTo(it)
+                    playerConnection.seekTo(it)
                   }
                   position = it
                 }
