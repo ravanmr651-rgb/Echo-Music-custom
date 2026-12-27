@@ -164,6 +164,7 @@ import echo.music.iad1tya.utils.listItemShape
 import echo.music.iad1tya.utils.makeTimeString
 import echo.music.iad1tya.utils.rememberEnumPreference
 import echo.music.iad1tya.utils.rememberPreference
+import com.music.echo.utils.PlaylistSyncMerge
 import echo.music.iad1tya.utils.reportException
 import echo.music.iad1tya.viewmodels.LocalPlaylistViewModel
 import io.ktor.client.plugins.ClientRequestException
@@ -1382,20 +1383,66 @@ fun LocalPlaylistHeader(
                   val playlistPage =
                     YouTube.playlist(playlist.playlist.browseId!!).completed().getOrNull()
                       ?: return@launch
+                  // A successful-but-empty response is not proof that the user's playlist is empty.
+                  if (playlistPage.songs.isEmpty()) return@launch
+
+                  val remoteSongs = playlistPage.songs.map(SongItem::toMediaMetadata)
+                  val remoteIds = remoteSongs.map { it.id }
+                  val remoteTokens = remoteSongs.map { it.setVideoId }
+                  val remoteById = remoteSongs.associateBy { it.id }
+                  val fetchedCount =
+                    playlistPage.playlist.songCountText?.let {
+                      Regex("""\d+""").find(it)?.value?.toIntOrNull()
+                    }
+                  val expectedCount = fetchedCount ?: playlist.playlist.remoteSongCount
+                  val dropMissing =
+                    expectedCount == null || expectedCount <= 0 || remoteSongs.size >= expectedCount
+                  val localMaps = database.playlistSongMaps(playlist.id, 0)
+                  val localTokens =
+                    localMaps.groupBy { it.songId }.mapValues { entry ->
+                      entry.value.map { it.setVideoId }
+                    }
+                  val plan =
+                    PlaylistSyncMerge.plan(
+                      local =
+                        localMaps.map { map ->
+                          PlaylistSyncMerge.Entry(
+                            id = map.songId,
+                            fromRemote = map.setVideoId != null,
+                          )
+                        },
+                      remoteIds = remoteIds,
+                      dropMissing = dropMissing,
+                    )
+                  val order = plan ?: localMaps.map { it.songId }
+                  val tokens =
+                    PlaylistSyncMerge.assignTokens(
+                      order = order,
+                      remoteIds = remoteIds,
+                      remoteTokens = remoteTokens,
+                      localTokens = localTokens,
+                    )
+
                   database.transaction {
-                    clearPlaylist(playlist.id)
-                    playlistPage.songs
-                      .map(SongItem::toMediaMetadata)
-                      .onEach(::insert)
-                      .mapIndexed { position, song ->
-                        PlaylistSongMap(
-                          songId = song.id,
-                          playlistId = playlist.id,
-                          position = position,
-                          setVideoId = song.setVideoId,
+                    if (plan == null) {
+                      localMaps.forEachIndexed { index, map ->
+                        val token = tokens.getOrNull(index)
+                        if (token != map.setVideoId) update(map.copy(setVideoId = token))
+                      }
+                    } else {
+                      clearPlaylist(playlist.id)
+                      plan.forEachIndexed { position, songId ->
+                        remoteById[songId]?.let(::insert)
+                        insert(
+                          PlaylistSongMap(
+                            songId = songId,
+                            playlistId = playlist.id,
+                            position = position,
+                            setVideoId = tokens.getOrNull(position),
+                          ),
                         )
                       }
-                      .forEach(::insert)
+                    }
                   }
                 }
                 scope.launch(Dispatchers.Main) { snackbarHostState.showSnackbar(playlistSyncedMsg) }
