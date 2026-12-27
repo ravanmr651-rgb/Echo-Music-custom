@@ -80,6 +80,15 @@ class AnalysisQueue(
     wakeUp.trySend(Unit)
   }
 
+  /** What counts as analyzed has changed: every song is looked up again. */
+  fun forgetReady() {
+    readyOutdated = true
+    wakeUp.trySend(Unit)
+  }
+
+  /** Set from any thread, acted on by the queue's own. */
+  @Volatile private var readyOutdated = false
+
   /** The limits may have changed (charger plugged in, network changed): look again now. */
   fun wake() {
     wakeUp.trySend(Unit)
@@ -111,6 +120,10 @@ class AnalysisQueue(
   /** Runs until cancelled. */
   suspend fun run() {
     while (true) {
+      if (readyOutdated) {
+        readyOutdated = false
+        ready.clear()
+      }
       val id = nextToAnalyze()
       if (id == null) {
         withTimeoutOrNull(RECHECK_MS) { wakeUp.receive() }
