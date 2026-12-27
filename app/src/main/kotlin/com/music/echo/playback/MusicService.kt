@@ -321,6 +321,37 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
   }
 
   @Volatile private var isBitPerfectEnabled = false
+  @Volatile private var currentUsbDacVolumeMultiplier = 1.0
+  private val usbDacSinks = java.util.concurrent.CopyOnWriteArrayList<UsbDacAudioSink>()
+  private val usbDacVolumeController =
+    echo.music.usbaudio.VolumeController(
+      hasHardwareVolume = false,
+      volumeMode = echo.music.usbaudio.model.VolumeMode.SOFTWARE_64BIT,
+    )
+
+  private fun computeUsbDacVolumeMultiplier(
+    volume: Int? = null,
+    muted: Boolean? = null,
+  ): Double {
+    val connected =
+      usbDacManager.activeDacFlow.value is echo.music.usbaudio.DacDeviceState.Connected
+    if (!isBitPerfectEnabled || !connected || !::audioManager.isInitialized) return 1.0
+    val maxVolume = audioManager.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
+    if (maxVolume <= 0) return 1.0
+    val currentVolume = volume ?: audioManager.getStreamVolume(AudioManager.STREAM_MUSIC)
+    val isMuted = muted ?: audioManager.isStreamMute(AudioManager.STREAM_MUSIC)
+    if (isMuted || currentVolume <= 0) return 0.0
+    val ratio = (currentVolume.toFloat() / maxVolume.toFloat()).coerceIn(0f, 1f)
+    if (ratio >= 1f) return 1.0
+    usbDacVolumeController.setVolume(ratio)
+    return usbDacVolumeController.getEffectiveSoftwareMultiplier()
+  }
+
+  private fun syncUsbDacVolume(volume: Int? = null, muted: Boolean? = null) {
+    val multiplier = computeUsbDacVolumeMultiplier(volume, muted)
+    currentUsbDacVolumeMultiplier = multiplier
+    usbDacSinks.forEach { it.setDeviceVolumeMultiplier(multiplier) }
+  }
 
   private var crossfadeEnabled = false
   /** "Smooth transition on manual skip": only effective while crossfade itself is on. */
@@ -1719,6 +1750,7 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
 
     scope.launch {
       usbDacManager.activeDacFlow.collect {
+        syncUsbDacVolume()
         if (player.playbackState == Player.STATE_READY && player.isPlaying) {
           player.seekTo(player.currentPosition)
         }
@@ -1731,6 +1763,7 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
         .distinctUntilChanged()
         .collect { enabled ->
           isBitPerfectEnabled = enabled
+          syncUsbDacVolume()
           if (player.playbackState == Player.STATE_READY && player.isPlaying) {
             player.seekTo(player.currentPosition)
           }
@@ -5261,6 +5294,7 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
 
   override fun onDeviceVolumeChanged(volume: Int, muted: Boolean) {
     super.onDeviceVolumeChanged(volume, muted)
+    syncUsbDacVolume(volume = volume, muted = muted)
     val pauseOnMute = dataStore.get(PauseOnMute, false)
 
     if ((volume == 0 || muted) && pauseOnMute) {
@@ -6044,7 +6078,10 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
               dacConnectionProvider = {
                 usbDacManager.activeDacFlow.value as? echo.music.usbaudio.DacDeviceState.Connected
               },
-            )
+            ).also {
+              it.setDeviceVolumeMultiplier(computeUsbDacVolumeMultiplier())
+              usbDacSinks.add(it)
+            }
 
           return AudioSinkSelector.createRoutingSink(
             defaultAudioSink = mixSink,
