@@ -81,6 +81,14 @@ class InnerTube {
       // Enhanced network configuration for better performance
       engine {
         config {
+          // Keep search requests responsive while the home feed is loading.
+          dispatcher(
+            okhttp3.Dispatcher().apply {
+              maxRequests = 64
+              maxRequestsPerHost = 32
+            },
+          )
+
           // Connection pool settings for better connection reuse
           connectionPool(
             okhttp3.ConnectionPool(
