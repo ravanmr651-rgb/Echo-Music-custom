@@ -234,6 +234,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.distinctUntilChangedBy
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.firstOrNull
@@ -1656,7 +1657,15 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
       toggleStartRadio = ::toggleStartRadio
       toggleMix = { setMixForCurrentQueue(!mixOn.value, pickBest = true) }
       toggleLibrary = ::toggleLibrary
-      onAutomotiveConnected = { prefetchQueueArtwork() }
+      onAutomotiveConnected = {
+        prefetchQueueArtwork()
+        // The automotive controller is counted by the session after onConnect returns.
+        scope.launch {
+          delay(500)
+          refreshCarTags()
+        }
+      }
+      onAutomotiveDisconnected = { refreshCarTags() }
     }
     mediaSession =
       MediaLibrarySession.Builder(
@@ -1667,6 +1676,7 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
             sessionLyricInfo,
             ::runWithSkipFade,
             ::settlePendingSkip,
+            ::carTags,
           ),
           mediaLibrarySessionCallback,
         )
@@ -1768,6 +1778,13 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
             player.seekTo(player.currentPosition)
           }
         }
+    }
+
+    scope.launch {
+      mixOn.drop(1).collect {
+        updateNotification()
+        refreshCarTags()
+      }
     }
 
     scope.launch {
@@ -2749,6 +2766,15 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
       }
       addAnalyticsListener(PlaybackStatsListener(false, this@MusicService))
       addAnalyticsListener(diagAnalytics)
+      addAnalyticsListener(
+        object : AnalyticsListener {
+          override fun onAudioInputFormatChanged(
+            eventTime: AnalyticsListener.EventTime,
+            format: androidx.media3.common.Format,
+            decoderReuseEvaluation: androidx.media3.exoplayer.DecoderReuseEvaluation?,
+          ) = refreshCarTags()
+        },
+      )
     }
     return player
   }
@@ -2991,6 +3017,26 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
   private fun isCarConnected(): Boolean =
     ::mediaSession.isInitialized &&
       mediaSession.connectedControllers.any { it.packageName in AUTOMOTIVE_PACKAGES }
+
+  /** Tags visible to Android Auto, without changing the phone's own media metadata. */
+  private fun carTags(): String? {
+    if (!isCarConnected()) return null
+    val mime = player.audioFormat?.sampleMimeType
+    val lossless =
+      mime == androidx.media3.common.MimeTypes.AUDIO_FLAC ||
+        mime == androidx.media3.common.MimeTypes.AUDIO_ALAC
+    return listOfNotNull(
+      getString(R.string.car_tag_lossless).takeIf { lossless },
+      getString(R.string.mix_source).takeIf { mixOn.value },
+    ).joinToString(" · ").ifEmpty { null }
+  }
+
+  /** Republishes car session metadata after the lossless stream or Mix setting changes. */
+  private fun refreshCarTags() {
+    if (::mediaSession.isInitialized) {
+      (mediaSession.player as? SessionArtworkPlayer)?.refreshMetadata()
+    }
+  }
 
   /** Browse actions Android Auto shows next to each song (see [MediaLibrarySessionCallback]). */
   private fun automotiveItemActions(): List<CommandButton> =
