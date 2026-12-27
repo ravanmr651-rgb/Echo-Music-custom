@@ -63,7 +63,7 @@ jobs:
         # Retry only transient repository throttling; fail immediately on source/test errors.
         for attempt in 1 2 3; do
           echo "Unit test attempt ${attempt}/3"
-          if ./gradlew :core:testDebugUnitTest :lyrics:testDebugUnitTest :app:testUniversalFossDebugUnitTest 2>&1 | tee /tmp/aura-unit-tests.log; then
+          if ./gradlew :innertube:testDebugUnitTest :core:testDebugUnitTest :lyrics:testDebugUnitTest :audio-dsp:testDebugUnitTest :usbaudio:testDebugUnitTest :playback:testFossDebugUnitTest :app:testUniversalFossDebugUnitTest 2>&1 | tee /tmp/aura-unit-tests.log; then
             exit 0
           else
             status=${PIPESTATUS[0]}
