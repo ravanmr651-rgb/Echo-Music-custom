@@ -79,6 +79,8 @@ import echo.music.iad1tya.constants.IsNothingThemeKey
 import echo.music.iad1tya.constants.PureBlackKey
 import echo.music.iad1tya.constants.PureBlackMiniPlayerKey
 import echo.music.iad1tya.constants.SelectedThemeColorKey
+import echo.music.iad1tya.ui.component.CyberpunkDivider
+import echo.music.iad1tya.ui.component.CyberpunkSectionHeader
 import echo.music.iad1tya.ui.component.NothingDottedDivider
 import echo.music.iad1tya.ui.component.NothingSectionHeader
 import echo.music.iad1tya.ui.component.NothingSwitch
@@ -236,6 +238,7 @@ fun ThemeScreen(navController: NavController, highlightKey: String? = null) {
               isSelected = isCyberpunkTheme && darkMode != DarkMode.OFF,
               onClick = {
                 onCyberpunkThemeChange(true)
+                onCyberpunkThemeChange(false)
                 onNothingThemeChange(false)
                 onDarkModeChange(DarkMode.ON)
                 onPureBlackChange(true)
@@ -249,6 +252,7 @@ fun ThemeScreen(navController: NavController, highlightKey: String? = null) {
               isSelected = isCyberpunkTheme && darkMode == DarkMode.OFF,
               onClick = {
                 onCyberpunkThemeChange(true)
+                onCyberpunkThemeChange(false)
                 onNothingThemeChange(false)
                 onDarkModeChange(DarkMode.OFF)
                 onPureBlackChange(false)
@@ -265,8 +269,9 @@ fun ThemeScreen(navController: NavController, highlightKey: String? = null) {
               modifier = Modifier.weight(1f),
               title = stringResource(R.string.theme_mode_nothing),
               darkPreview = true,
-              isSelected = isNothingTheme && darkMode != DarkMode.OFF,
+              isSelected = !isCyberpunkTheme && isNothingTheme && darkMode != DarkMode.OFF,
               onClick = {
+                onCyberpunkThemeChange(false)
                 onNothingThemeChange(true)
                 onDarkModeChange(DarkMode.ON)
                 onPureBlackChange(true)
@@ -277,8 +282,9 @@ fun ThemeScreen(navController: NavController, highlightKey: String? = null) {
               modifier = Modifier.weight(1f),
               title = stringResource(R.string.theme_mode_nothing_light),
               darkPreview = false,
-              isSelected = isNothingTheme && darkMode == DarkMode.OFF,
+              isSelected = !isCyberpunkTheme && isNothingTheme && darkMode == DarkMode.OFF,
               onClick = {
+                onCyberpunkThemeChange(false)
                 onNothingThemeChange(true)
                 onDarkModeChange(DarkMode.OFF)
                 onPureBlackChange(false)
@@ -295,8 +301,9 @@ fun ThemeScreen(navController: NavController, highlightKey: String? = null) {
               modifier = Modifier.weight(1f),
               title = stringResource(R.string.dark_theme_follow_system),
               icon = Icons.Rounded.BrightnessAuto,
-              isSelected = !isNothingTheme && darkMode == DarkMode.AUTO && !isMonochrome,
+              isSelected = !isCyberpunkTheme && !isNothingTheme && darkMode == DarkMode.AUTO && !isMonochrome,
               onClick = {
+                onCyberpunkThemeChange(false)
                 onNothingThemeChange(false)
                 onDarkModeChange(DarkMode.AUTO)
                 onPureBlackChange(false)
@@ -307,8 +314,9 @@ fun ThemeScreen(navController: NavController, highlightKey: String? = null) {
               modifier = Modifier.weight(1f),
               title = "Light",
               icon = Icons.Rounded.LightMode,
-              isSelected = !isNothingTheme && darkMode == DarkMode.OFF && !isMonochrome,
+              isSelected = !isCyberpunkTheme && !isNothingTheme && darkMode == DarkMode.OFF && !isMonochrome,
               onClick = {
+                onCyberpunkThemeChange(false)
                 onNothingThemeChange(false)
                 onDarkModeChange(DarkMode.OFF)
                 onPureBlackChange(false)
@@ -327,6 +335,7 @@ fun ThemeScreen(navController: NavController, highlightKey: String? = null) {
               isSelected =
                 !isNothingTheme && darkMode == DarkMode.ON && !pureBlack && !isMonochrome,
               onClick = {
+                onCyberpunkThemeChange(false)
                 onNothingThemeChange(false)
                 onDarkModeChange(DarkMode.ON)
                 onPureBlackChange(false)
@@ -337,8 +346,9 @@ fun ThemeScreen(navController: NavController, highlightKey: String? = null) {
               modifier = Modifier.weight(1f),
               title = "AMOLED",
               icon = Icons.Rounded.Contrast,
-              isSelected = !isNothingTheme && pureBlack && !isMonochrome,
+              isSelected = !isCyberpunkTheme && !isNothingTheme && pureBlack && !isMonochrome,
               onClick = {
+                onCyberpunkThemeChange(false)
                 onNothingThemeChange(false)
                 onDarkModeChange(DarkMode.ON)
                 onPureBlackChange(true)
@@ -354,8 +364,9 @@ fun ThemeScreen(navController: NavController, highlightKey: String? = null) {
               modifier = Modifier.weight(1f),
               title = stringResource(R.string.theme_mode_monochrome),
               painter = painterResource(R.drawable.ic_monochrome_mode),
-              isSelected = !isNothingTheme && isMonochrome && !pureBlack,
+              isSelected = !isCyberpunkTheme && !isNothingTheme && isMonochrome && !pureBlack,
               onClick = {
+                onCyberpunkThemeChange(false)
                 onNothingThemeChange(false)
                 onMonochromeChange(true)
                 onPureBlackChange(false)
@@ -365,8 +376,9 @@ fun ThemeScreen(navController: NavController, highlightKey: String? = null) {
               modifier = Modifier.weight(1f),
               title = "Monochrome OLED",
               painter = painterResource(R.drawable.ic_monochrome_mode),
-              isSelected = !isNothingTheme && isMonochrome && pureBlack,
+              isSelected = !isCyberpunkTheme && !isNothingTheme && isMonochrome && pureBlack,
               onClick = {
+                onCyberpunkThemeChange(false)
                 onNothingThemeChange(false)
                 onDarkModeChange(DarkMode.ON)
                 onMonochromeChange(true)
@@ -378,10 +390,10 @@ fun ThemeScreen(navController: NavController, highlightKey: String? = null) {
       }
 
       item {
-        if (isNothing) {
-          NothingDottedDivider(color = tokens.border, modifier = Modifier.padding(vertical = 8.dp))
-        } else {
-          HorizontalDivider(
+        when {
+          isCyberpunk -> CyberpunkDivider(color = cyber.border, modifier = Modifier.padding(vertical = 8.dp))
+          isNothing -> NothingDottedDivider(color = tokens.border, modifier = Modifier.padding(vertical = 8.dp))
+          else -> HorizontalDivider(
             modifier = Modifier.padding(vertical = 12.dp, horizontal = 16.dp),
             color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f),
           )
@@ -389,14 +401,18 @@ fun ThemeScreen(navController: NavController, highlightKey: String? = null) {
       }
 
       item {
-        if (isNothing) {
-          NothingSectionHeader(
+        when {
+          isCyberpunk -> CyberpunkSectionHeader(
+            title = stringResource(R.string.color_palette),
+            subtitle = "NEON PALETTE",
+            modifier = Modifier.padding(bottom = 14.dp),
+          )
+          isNothing -> NothingSectionHeader(
             title = stringResource(R.string.color_palette),
             subtitle = "LOCKED IN NOTHING",
             modifier = Modifier.padding(bottom = 14.dp),
           )
-        } else {
-          Text(
+          else -> Text(
             text = stringResource(R.string.color_palette),
             style = MaterialTheme.typography.titleMedium,
             color = MaterialTheme.colorScheme.primary,
@@ -521,6 +537,71 @@ fun ThemeScreen(navController: NavController, highlightKey: String? = null) {
           }
         }
       }
+    }
+  }
+}
+
+@Composable
+private fun CyberpunkThemeModeCard(
+  modifier: Modifier = Modifier,
+  title: String,
+  darkPreview: Boolean,
+  isSelected: Boolean,
+  onClick: () -> Unit,
+) {
+  val preview = if (darkPreview) CyberpunkDarkTokens else CyberpunkLightTokens
+  val shape = preview.cardShape
+  val scale by
+    animateFloatAsState(
+      targetValue = if (isSelected) 1.02f else 1f,
+      animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+      label = "cyberCardScale",
+    )
+
+  Box(
+    modifier =
+      modifier
+        .graphicsLayer {
+          scaleX = scale
+          scaleY = scale
+        }
+        .clip(shape)
+        .background(preview.surface1)
+        .border(
+          width = if (isSelected) 2.dp else 1.dp,
+          brush =
+            if (isSelected) Brush.horizontalGradient(listOf(CyberCyan, CyberMagenta))
+            else Brush.horizontalGradient(listOf(preview.border, preview.glowBorder)),
+          shape = shape,
+        )
+        .clickable(onClick = onClick)
+        .padding(vertical = 22.dp, horizontal = 12.dp),
+    contentAlignment = Alignment.Center,
+  ) {
+    Column(
+      horizontalAlignment = Alignment.CenterHorizontally,
+      verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+      Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(5.dp),
+        modifier =
+          Modifier.clip(CutCornerShape(6.dp))
+            .background(preview.canvas)
+            .border(1.dp, preview.accentCyan.copy(alpha = 0.65f), CutCornerShape(6.dp))
+            .padding(horizontal = 10.dp, vertical = 6.dp),
+      ) {
+        Box(modifier = Modifier.size(6.dp).background(preview.accentCyan))
+        Box(modifier = Modifier.size(6.dp).background(preview.accentMagenta))
+        Box(modifier = Modifier.size(6.dp).background(preview.accentYellow))
+        Text(text = "HUD", style = CyberpunkTextStyles.monoBadge, color = preview.accentCyan)
+      }
+      Text(
+        text = title.uppercase(),
+        style = CyberpunkTextStyles.monoBadge.copy(fontSize = 13.sp, letterSpacing = 1.sp),
+        color = preview.textPrimary,
+        maxLines = 1,
+      )
     }
   }
 }
