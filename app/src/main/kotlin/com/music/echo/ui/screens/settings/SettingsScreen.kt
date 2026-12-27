@@ -357,6 +357,16 @@ fun SettingsScreen(
         ),
       )
     }
+    if (matches("troubleshoot", "playback repair", "stuck music", "not playing")) {
+      add(
+        Material3SettingsItem(
+          icon = painterResource(R.drawable.ic_troubleshoot),
+          title = { Text("Troubleshoot") },
+          description = { Text("Repair stuck playback and refresh sign-in sessions") },
+          onClick = { navController.navigate("settings/troubleshoot") },
+        ),
+      )
+    }
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && matches("supported links", "app linking")) {
       add(
         Material3SettingsItem(
