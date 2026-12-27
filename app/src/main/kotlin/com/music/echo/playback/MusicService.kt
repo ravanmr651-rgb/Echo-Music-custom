@@ -122,6 +122,7 @@ import echo.music.iad1tya.constants.LastFMUseNowPlaying
 import echo.music.iad1tya.constants.LastFMUseSendLikes
 import echo.music.iad1tya.constants.MediaSessionConstants
 import echo.music.iad1tya.constants.MediaSessionConstants.CommandToggleLike
+import echo.music.iad1tya.constants.MediaSessionConstants.CommandToggleMix
 import echo.music.iad1tya.constants.MediaSessionConstants.CommandToggleRepeatMode
 import echo.music.iad1tya.constants.MediaSessionConstants.CommandToggleShuffle
 import echo.music.iad1tya.constants.MediaSessionConstants.CommandToggleStartRadio
@@ -1622,6 +1623,7 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
       service = this@MusicService
       toggleLike = ::toggleLike
       toggleStartRadio = ::toggleStartRadio
+      toggleMix = { setMixForCurrentQueue(!mixOn.value, pickBest = true) }
       toggleLibrary = ::toggleLibrary
       onAutomotiveConnected = { prefetchQueueArtwork() }
     }
@@ -3061,6 +3063,12 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
           .setDisplayName(getString(R.string.start_radio))
           .setIconResId(R.drawable.radio)
           .setSessionCommand(CommandToggleStartRadio)
+          .setEnabled(currentSong.value != null)
+          .build(),
+        CommandButton.Builder()
+          .setDisplayName(getString(if (mixOn.value) R.string.car_mix_turn_off else R.string.car_mix_turn_on))
+          .setIconResId(R.drawable.ic_mix_beta)
+          .setSessionCommand(CommandToggleMix)
           .setEnabled(currentSong.value != null)
           .build(),
       ),
