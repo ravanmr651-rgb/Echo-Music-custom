@@ -51,9 +51,9 @@ import androidx.navigation.NavController
 import echo.music.iad1tya.LocalPlayerAwareWindowInsets
 import echo.music.iad1tya.R
 import echo.music.iad1tya.echomusic.updater.getUpdateAvailableState
-import echo.music.iad1ya.constants.AccountEmailKey
-import echo.music.iad1ya.constants.AccountNameKey
-import echo.music.iad1ya.constants.InnerTubeCookieKey
+import echo.music.iad1tya.constants.AccountEmailKey
+import echo.music.iad1tya.constants.AccountNameKey
+import echo.music.iad1tya.constants.InnerTubeCookieKey
 import echo.music.iad1tya.constants.WrappedAutoPlayTopSongKey
 import echo.music.iad1tya.utils.rememberPreference
 import echo.music.iad1tya.ui.component.IconButton
