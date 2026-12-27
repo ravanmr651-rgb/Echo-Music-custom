@@ -113,6 +113,7 @@ constructor(
    * playing, which otherwise never goes through a media-item transition while the car is connected.
    */
   var onAutomotiveConnected: () -> Unit = {}
+  var onAutomotiveDisconnected: () -> Unit = {}
 
   /** Cached YouTube Home snapshot (see [youtubeHome]) and when it was fetched. */
   private var cachedHome: HomePage? = null
@@ -219,6 +220,11 @@ constructor(
         return false
       }
     return actualUid == controller.uid
+  }
+
+  override fun onDisconnected(session: MediaSession, controller: MediaSession.ControllerInfo) {
+    if (controller.packageName in trustedAutomotivePackages) onAutomotiveDisconnected()
+    super.onDisconnected(session, controller)
   }
 
   /**
