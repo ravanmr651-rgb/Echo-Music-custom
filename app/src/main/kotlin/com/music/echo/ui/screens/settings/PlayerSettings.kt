@@ -138,7 +138,7 @@ fun PlayerSettings(
   val (persistentQueue, onPersistentQueueChange) =
     rememberPreference(PersistentQueueKey, defaultValue = true)
   val (screenOffVolumeKeyControls, onScreenOffVolumeKeyControlsChange) =
-    rememberPreference(ScreenOffVolumeKeyControlsKey, defaultValue = true)
+    rememberPreference(ScreenOffVolumeKeyControlsKey, defaultValue = false)
   val (skipSilence, onSkipSilenceChange) = rememberPreference(SkipSilenceKey, defaultValue = false)
   val (skipSilenceInstant, onSkipSilenceInstantChange) =
     rememberPreference(SkipSilenceInstantKey, defaultValue = false)
