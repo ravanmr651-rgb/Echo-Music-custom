@@ -7,6 +7,7 @@ import com.music.innertube.models.AlbumItem
 import com.music.innertube.models.ArtistItem
 import com.music.innertube.models.PlaylistItem
 import com.music.innertube.models.SongItem
+import com.music.echo.utils.PlaylistSyncMerge
 import com.music.innertube.utils.completed
 import com.music.innertube.utils.parseCookieString
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -1070,76 +1071,84 @@ constructor(
                   return@onSuccess
                 }
 
-                val remoteIds = songs.map { it.id }.toSet()
-                val localSongs =
-                  database.playlistSongs(playlistId).first().sortedBy { it.map.position }
-                val localIds = localSongs.map { it.song.id }
-
-                if (
-                  remoteIds.containsAll(localIds) &&
-                    localIds.toSet() == remoteIds &&
-                    localIds == songs.map { it.id }
-                ) {
-                  Timber.d("syncPlaylist: Local and remote are in sync, no changes needed")
-                  return@onSuccess
-                }
-
-                // Check if local has songs that remote doesn't have.
-                // This means the user has added songs locally that haven't propagated to YouTube
-                // yet.
-                // In this case, do an additive-only sync: only add remote songs missing locally,
-                // but DO NOT wipe songs that exist locally but not remotely.
-                val localIdSet = localIds.toSet()
-                val localOnlySongs = localIdSet - remoteIds
-                if (localOnlySongs.isNotEmpty()) {
-                  Timber.d(
-                    "syncPlaylist: Local has ${localOnlySongs.size} song(s) not in remote (freshly added). " +
-                      "Performing additive-only sync to preserve local songs.",
-                  )
-                  // Only insert remote songs that are missing from local
-                  val missingSongsFromLocal = songs.filter { it.id !in localIdSet }
-                  if (missingSongsFromLocal.isNotEmpty()) {
-                    val nextPosition = localSongs.maxOfOrNull { it.map.position + 1 } ?: 0
-                    database.withTransaction {
-                      missingSongsFromLocal.forEachIndexed { idx, song ->
-                        if (database.song(song.id).firstOrNull() == null) {
-                          database.insert(song)
-                        }
-                        database.insert(
-                          PlaylistSongMap(
-                            songId = song.id,
-                            playlistId = playlistId,
-                            position = nextPosition + idx,
-                            setVideoId = song.setVideoId,
-                          ),
-                        )
-                      }
-                    }
+                val remoteIds = songs.map { it.id }
+                val remoteTokens = songs.map { it.setVideoId }
+                val songsById = songs.associateBy { it.id }
+                // completed() may return a partial page while the server still reports more songs.
+                // Treat a short response as incomplete so it can add, but never remove, local rows.
+                val fetchedCount =
+                  page.playlist.songCountText?.let {
+                    Regex("""\\d+""").find(it)?.value?.toIntOrNull()
                   }
-                  return@onSuccess
-                }
-
-                Timber.d(
-                  "syncPlaylist: Updating local playlist (remote: ${remoteIds.size}, local: ${localIds.size})",
-                )
+                val expectedCount =
+                  fetchedCount ?: database.playlist(playlistId).first()?.playlist?.remoteSongCount
+                val dropMissing =
+                  expectedCount == null || expectedCount <= 0 || songs.size >= expectedCount
+                var wrote = false
 
                 database.withTransaction {
-                  database.clearPlaylist(playlistId)
-                  songs.forEachIndexed { idx, song ->
-                    if (database.song(song.id).firstOrNull() == null) {
-                      database.insert(song)
+                  // Read maps inside the transaction so edits made during the network fetch survive.
+                  val localMaps = database.playlistSongMaps(playlistId, 0)
+                  val localTokens =
+                    localMaps.groupBy { it.songId }.mapValues { entry ->
+                      entry.value.map { it.setVideoId }
                     }
-                    database.insert(
-                      PlaylistSongMap(
-                        songId = song.id,
-                        playlistId = playlistId,
-                        position = idx,
-                        setVideoId = song.setVideoId,
-                      ),
+                  val plan =
+                    PlaylistSyncMerge.plan(
+                      local =
+                        localMaps.map { map ->
+                          PlaylistSyncMerge.Entry(
+                            id = map.songId,
+                            fromRemote = map.setVideoId != null,
+                          )
+                        },
+                      remoteIds = remoteIds,
+                      dropMissing = dropMissing,
                     )
+
+                  val order = plan ?: localMaps.map { it.songId }
+                  val tokens =
+                    PlaylistSyncMerge.assignTokens(
+                      order = order,
+                      remoteIds = remoteIds,
+                      remoteTokens = remoteTokens,
+                      localTokens = localTokens,
+                    )
+
+                  if (plan == null) {
+                    // Keep the current order untouched, but refresh mapping tokens as needed.
+                    localMaps.forEachIndexed { index, map ->
+                      val token = tokens.getOrNull(index)
+                      if (token != map.setVideoId) {
+                        database.update(map.copy(setVideoId = token))
+                        wrote = true
+                      }
+                    }
+                  } else {
+                    database.clearPlaylist(playlistId)
+                    plan.forEachIndexed { position, songId ->
+                      val song = songsById[songId]
+                      if (song != null && database.song(songId).firstOrNull() == null) {
+                        database.insert(song)
+                      }
+                      database.insert(
+                        PlaylistSongMap(
+                          songId = songId,
+                          playlistId = playlistId,
+                          position = position,
+                          setVideoId = tokens.getOrNull(position),
+                        ),
+                      )
+                    }
+                    wrote = true
                   }
                 }
-                Timber.d("syncPlaylist: Successfully synced playlist")
+
+                if (wrote) {
+                  Timber.d("syncPlaylist: Successfully synced playlist")
+                } else {
+                  Timber.d("syncPlaylist: Local and remote already match, no changes needed")
+                }
               } catch (e: Exception) {
                 Timber.e(e, "Error processing playlist sync")
               }
