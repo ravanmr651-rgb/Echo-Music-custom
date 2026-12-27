@@ -1165,7 +1165,7 @@ class MainActivity : ComponentActivity() {
               playerBottomSheetState.dismiss()
             }
           } else {
-            if (playerBottomSheetState.isDismissed) {
+            if (playerBottomSheetState.isDismissedOrDismissing) {
               playerBottomSheetState.collapseSoft()
             }
           }
