@@ -163,6 +163,7 @@ import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
 import echo.music.iad1tya.constants.Aura3DArtworkEnabledKey
 import echo.music.iad1tya.constants.AuraFoldSwipeAnimationKey
+import echo.music.iad1tya.constants.AuraLaunchIntroKey
 import echo.music.iad1tya.constants.AuraLowEndModeKey
 import echo.music.iad1tya.constants.AuraCarouselAnimationKey
 import echo.music.iad1tya.constants.ReduceMotionKey
@@ -182,6 +183,9 @@ fun AppearanceSettings(
   val (selectedFontValue) = rememberPreference(SelectedFontKey, defaultValue = AppFont.SYSTEM.value)
   val (customFontPathValue) =
     rememberPreference(echo.music.iad1tya.constants.CustomFontPathKey, defaultValue = "")
+
+  val (auraLaunchIntro, onAuraLaunchIntroChange) =
+    rememberPreference(AuraLaunchIntroKey, defaultValue = false)
 
   val activeFontFamily =
     remember(selectedFontValue, customFontPathValue) {
@@ -1399,6 +1403,20 @@ fun AppearanceSettings(
                         )
                       },
                       onClick = { onEnableHighRefreshRateChange(!enableHighRefreshRate) },
+                    ),
+                  )
+                  add(
+                    Material3SettingsItem(
+                      icon = painterResource(R.drawable.speed),
+                      title = { Text(stringResource(R.string.aura_launch_intro)) },
+                      description = { Text(stringResource(R.string.aura_launch_intro_desc)) },
+                      trailingContent = {
+                        Switch(
+                          checked = auraLaunchIntro,
+                          onCheckedChange = onAuraLaunchIntroChange,
+                        )
+                      },
+                      onClick = { onAuraLaunchIntroChange(!auraLaunchIntro) },
                     ),
                   )
                 },
