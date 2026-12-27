@@ -1142,6 +1142,8 @@
     <string name="mix_export_log">Export Mix log</string>
     <string name="mix_export_log_desc">Share the Mix diagnostic log as a text file</string>
     <!-- Echo v1.4.12 Mix feature -->
+    <string name="car_mix_turn_on">Turn Mix on</string>
+    <string name="car_mix_turn_off">Turn Mix off</string>
     <string name="mix_source">Mix</string>
     <string name="mix_source_beta">Mix (Beta)</string>
     <string name="mix_beta_notice">The Mix is in beta: some transitions may not sound right yet.</string>
