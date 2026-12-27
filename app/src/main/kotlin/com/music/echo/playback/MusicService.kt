@@ -1071,16 +1071,19 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
       blendRender = null
       activeAutomixPlan = null
       automixDebugInfo.value = null
-      val unarmed = if (!mixBlendArmed) mixJob?.also { mixJob = null } else null
-      unarmed?.cancel()
-      if (unarmed != null) {
-        scope.launch {
-          unarmed.join()
-          scheduleCrossfade()
-        }
-      } else {
-        scheduleCrossfade()
+      // A mix not heard yet is called off; a blend already under way is heard out.
+      val engine = playerMixSinks[player]?.engine
+      val heard =
+        engine != null &&
+          synchronized(engine) {
+            engine.isActive && engine.state != echo.music.iad1tya.playback.mix.MixEngine.State.WAITING
+          }
+      if (!heard) {
+        engine?.let { synchronized(it) { it.reset() } }
+        mixJob?.cancel()
+        mixJob = null
       }
+      scheduleCrossfade()
       if (mixStartPending == null) releaseBeatModels()
     }
   }
@@ -8153,6 +8156,7 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
   private fun pruneStaleAnalyses() {
     if (staleAnalysesPruned || BeatAnalyzer.tracker == null) return
     staleAnalysesPruned = true
+    analysisQueue.forgetReady()
     scope.launch(Dispatchers.IO) {
       val removed =
         runCatching {
@@ -8160,7 +8164,11 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
             BeatAnalyzer.TRACKED_VERSION,
             kept = BeatAnalyzer.PREVIOUS_TRACKED_VERSION,
           )
-        }.getOrDefault(0)
+        }.getOrElse {
+          reportException(it)
+          staleAnalysesPruned = false
+          return@launch
+        }
       if (removed > 0) {
         automixLog(
           "analysis: $removed grids from the onset statistics dropped (they are measured again with Beat This!)",
@@ -8568,6 +8576,7 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
     val pb = prebuffered ?: return
     prebuffered = null
     playerDuckProcessors.remove(pb.player)
+    playerMixSinks.remove(pb.player)
     playerSilenceProcessors.remove(pb.player)
     playerStereoWideners.remove(pb.player)
     playerSpatialReverbs.remove(pb.player)?.let { dspController.removeSpatialReverb(it) }
@@ -8926,6 +8935,7 @@ class MusicService : MediaLibraryService(), Player.Listener, PlaybackStatsListen
       fadingLoudnessEnhancer = null
     }
     fadingPlayer?.let { playerDuckProcessors.remove(it) }
+    fadingPlayer?.let { playerMixSinks.remove(it) }
     fadingPlayer?.let { playerStereoWideners.remove(it) }
     fadingPlayer?.let { playerSpatialReverbs.remove(it)?.let(dspController::removeSpatialReverb) }
     fadingPlayer?.let {
