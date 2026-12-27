@@ -534,12 +534,14 @@ class MainActivity : ComponentActivity() {
         ?: remember { mutableStateOf(false) }
     val enableHighRefreshRate by rememberPreference(EnableHighRefreshRateKey, defaultValue = true)
     val context = LocalContext.current
-    val auraLaunchIntroEnabled by rememberPreference(AuraLaunchIntroKey, defaultValue = false)
     var showAuraLaunchIntro by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(Unit) {
+      // Read the persisted value after DataStore has emitted it; rememberPreference's
+      // initial default can briefly be false even when the saved setting is enabled.
+      val launchIntroEnabled = context.dataStore.data.first()[AuraLaunchIntroKey] ?: false
       val launchIntent = (context as? MainActivity)?.intent
       if (
-        auraLaunchIntroEnabled &&
+        launchIntroEnabled &&
           launchIntent?.action == Intent.ACTION_MAIN &&
           launchIntent.data == null
       ) {
