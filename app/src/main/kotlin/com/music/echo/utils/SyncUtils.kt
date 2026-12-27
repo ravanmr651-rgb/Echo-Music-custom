@@ -1078,7 +1078,7 @@ constructor(
                 // Treat a short response as incomplete so it can add, but never remove, local rows.
                 val fetchedCount =
                   page.playlist.songCountText?.let {
-                    Regex("""\\d+""").find(it)?.value?.toIntOrNull()
+                    Regex("""\d+""").find(it)?.value?.toIntOrNull()
                   }
                 val expectedCount =
                   fetchedCount ?: database.playlist(playlistId).first()?.playlist?.remoteSongCount
