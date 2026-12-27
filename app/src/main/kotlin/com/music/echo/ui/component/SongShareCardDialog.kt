@@ -260,7 +260,7 @@ fun SongShareCardDialog(song: SongCardData, onDismiss: () -> Unit) {
   val isNothing = MaterialTheme.isNothingTheme
   val nothingTokens = MaterialTheme.nothing
   val accentColor = if (isNothing) nothingTokens.accentRed else MaterialTheme.colorScheme.primary
-  val cardShape = if (isNothing) RoundedCornerShape(24.dp) else AbsoluteSmoothCornerShape(28.dp, 60)
+  val cardShape = RoundedCornerShape(if (isNothing) 24.dp else 28.dp)
 
   var renderer by remember(song) { mutableStateOf<SongCardRenderer?>(null) }
   var working by remember { mutableStateOf<CardFormat?>(null) }
