@@ -102,7 +102,13 @@ class ChartsViewModel @Inject constructor(@ApplicationContext private val contex
 
   fun retryTopSongs() {
     val page = _chartsPage.value ?: return
-    viewModelScope.launch { loadTopSongs(page) }
+    loadJob?.cancel()
+    loadJob =
+      viewModelScope.launch {
+        _isLoading.value = true
+        loadTopSongs(page)
+        _isLoading.value = false
+      }
   }
 
   fun selectCountry(code: String) {
