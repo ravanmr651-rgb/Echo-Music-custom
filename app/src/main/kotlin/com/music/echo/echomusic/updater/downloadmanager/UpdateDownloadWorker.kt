@@ -72,6 +72,8 @@ class UpdateDownloadWorker(private val context: Context, workerParams: WorkerPar
         connection.connect()
 
         if (connection.responseCode != HttpURLConnection.HTTP_OK) {
+          connection.disconnect()
+          activeConnection = null
           DownloadNotificationManager.showDownloadFailed(
             version,
             context.getString(R.string.server_error, connection.responseCode),
