@@ -443,6 +443,8 @@ object YTPlayerUtils {
         Timber.tag(logTag).d("Stream URL obtained from StreamInfo emergency fallback")
         return first to 128_000
       }
+    } catch (e: CancellationException) {
+      throw e
     } catch (e: Exception) {
       Timber.tag(logTag).e(e, "StreamInfo emergency fallback failed")
     }
@@ -480,6 +482,8 @@ object YTPlayerUtils {
           }
         }
       }
+    } catch (e: CancellationException) {
+      throw e
     } catch (e: Exception) {
       Timber.tag(logTag).e(e, "Piped API fallback failed")
     }
@@ -684,6 +688,8 @@ object YTPlayerUtils {
           Timber.tag(logTag).d("Stream URL obtained via InnerTubeX (client: ${extracted.clientName})")
           return extracted.url to extracted.headers
         }
+      } catch (e: CancellationException) {
+        throw e
       } catch (e: Exception) {
         Timber.tag(logTag).e(e, "InnerTubeX extraction failed")
       }
@@ -705,6 +711,8 @@ object YTPlayerUtils {
             Timber.tag(logTag).d("Stream URL obtained via custom cipher deobfuscation")
             return customDeobfuscatedUrl to null
           }
+        } catch (e: CancellationException) {
+          throw e
         } catch (e: Exception) {
           Timber.tag(logTag).e(e, "Custom cipher deobfuscation failed")
         }
@@ -729,6 +737,8 @@ object YTPlayerUtils {
             Timber.tag(logTag).d("Stream URL obtained via NewPipe deobfuscation")
             return deobfuscatedUrl to null
           }
+        } catch (e: CancellationException) {
+          throw e
         } catch (e: Exception) {
           Timber.tag(logTag).e(e, "NewPipe deobfuscation failed")
         }
@@ -760,6 +770,8 @@ object YTPlayerUtils {
                 return audioStream to null
               }
             }
+          } catch (e: CancellationException) {
+            throw e
           } catch (e: Exception) {
             Timber.tag(logTag).e(e, "StreamInfo fallback failed")
           }
@@ -799,6 +811,8 @@ object YTPlayerUtils {
             }
           }
         }
+      } catch (e: CancellationException) {
+        throw e
       } catch (e: Exception) {
         Timber.tag(logTag).e(e, "Piped API fallback failed")
       }
