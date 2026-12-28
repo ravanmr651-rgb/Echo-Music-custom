@@ -149,8 +149,8 @@ fun AuraLiveIsland(modifier: Modifier = Modifier) {
       targetValue = targetWidth,
       animationSpec =
         spring(
-          dampingRatio = if (lowEndPerformance) 0.92f else 0.72f,
-          stiffness = if (lowEndPerformance) 680f else 430f,
+          dampingRatio = if (lowEndPerformance) 0.95f else 0.82f,
+          stiffness = if (lowEndPerformance) 680f else 380f,
         ),
       label = "auraIslandWidth",
     )
@@ -159,8 +159,8 @@ fun AuraLiveIsland(modifier: Modifier = Modifier) {
       targetValue = targetHeight,
       animationSpec =
         spring(
-          dampingRatio = if (lowEndPerformance) 0.92f else 0.72f,
-          stiffness = if (lowEndPerformance) 680f else 430f,
+          dampingRatio = if (lowEndPerformance) 0.95f else 0.82f,
+          stiffness = if (lowEndPerformance) 680f else 380f,
         ),
       label = "auraIslandHeight",
     )
@@ -471,13 +471,22 @@ fun AuraLiveIsland(modifier: Modifier = Modifier) {
                           )
                           .border(1.dp, Color.White.copy(alpha = 0.92f), CircleShape),
                     ) {
-                      Icon(
-                        painter = painterResource(if (isPlaying) R.drawable.pause else R.drawable.play),
-                        contentDescription =
-                          stringResource(if (isPlaying) R.string.aura_live_island_pause else R.string.aura_live_island_play),
-                        tint = Color(0xFF151820),
-                        modifier = Modifier.size(23.dp),
-                      )
+                      AnimatedContent(
+                        targetState = isPlaying,
+                        transitionSpec = {
+                          (fadeIn(tween(145)) + scaleIn(initialScale = 0.82f, animationSpec = tween(165))) togetherWith
+                            (fadeOut(tween(95)) + scaleOut(targetScale = 0.82f, animationSpec = tween(125)))
+                        },
+                        label = "auraIslandPlayPauseGlyph",
+                      ) { playing ->
+                        Icon(
+                          painter = painterResource(if (playing) R.drawable.pause else R.drawable.play),
+                          contentDescription =
+                            stringResource(if (playing) R.string.aura_live_island_pause else R.string.aura_live_island_play),
+                          tint = Color(0xFF151820),
+                          modifier = Modifier.size(23.dp),
+                        )
+                      }
                     }
                     IconButton(
                       onClick = { playerConnection.seekToNext() },

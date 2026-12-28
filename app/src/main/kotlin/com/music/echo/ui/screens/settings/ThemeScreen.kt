@@ -239,7 +239,6 @@ fun ThemeScreen(navController: NavController, highlightKey: String? = null) {
               isSelected = isCyberpunkTheme && darkMode != DarkMode.OFF,
               onClick = {
                 onCyberpunkThemeChange(true)
-                onCyberpunkThemeChange(false)
                 onNothingThemeChange(false)
                 onDarkModeChange(DarkMode.ON)
                 onPureBlackChange(true)
@@ -253,7 +252,6 @@ fun ThemeScreen(navController: NavController, highlightKey: String? = null) {
               isSelected = isCyberpunkTheme && darkMode == DarkMode.OFF,
               onClick = {
                 onCyberpunkThemeChange(true)
-                onCyberpunkThemeChange(false)
                 onNothingThemeChange(false)
                 onDarkModeChange(DarkMode.OFF)
                 onPureBlackChange(false)

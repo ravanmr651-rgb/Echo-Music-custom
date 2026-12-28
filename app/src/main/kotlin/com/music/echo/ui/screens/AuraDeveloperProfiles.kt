@@ -65,7 +65,7 @@ fun AuraDeveloperProfiles() {
         DeveloperProfileRow(
           name = "Aditya",
           handle = "@iad1tya",
-          role = "Echo Music Maintainer",
+          role = "AURA Music",
           avatarUrl = "https://github.com/iad1tya.png",
           onClick = { uriHandler.openUri("https://github.com/iad1tya") },
         )

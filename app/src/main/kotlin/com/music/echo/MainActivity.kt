@@ -546,7 +546,7 @@ class MainActivity : ComponentActivity() {
           launchIntent.data == null
       ) {
         showAuraLaunchIntro = true
-        delay(1_800)
+        delay(3_400)
         showAuraLaunchIntro = false
       }
     }
