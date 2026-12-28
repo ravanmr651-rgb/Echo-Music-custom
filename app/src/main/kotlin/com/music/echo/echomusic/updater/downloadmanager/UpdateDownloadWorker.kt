@@ -28,6 +28,22 @@ class UpdateDownloadWorker(private val context: Context, workerParams: WorkerPar
       val version = inputData.getString("version") ?: "unknown"
       val fileSize = inputData.getString("file_size") ?: ""
 
+      var activeConnection: HttpURLConnection? = null
+      var activeInputStream: java.io.InputStream? = null
+      var activeOutputStream: FileOutputStream? = null
+      var activeDownloadFile: File? = null
+
+      fun cleanupActiveDownloadResources() {
+        runCatching { activeOutputStream?.close() }
+        activeOutputStream = null
+        runCatching { activeInputStream?.close() }
+        activeInputStream = null
+        activeConnection?.disconnect()
+        activeConnection = null
+        activeDownloadFile?.delete()
+        activeDownloadFile = null
+      }
+
       try {
         val startingNotification =
           DownloadNotificationManager.getDownloadStartingNotification(version, fileSize)
@@ -49,6 +65,7 @@ class UpdateDownloadWorker(private val context: Context, workerParams: WorkerPar
       try {
         val url = URL(apkUrl)
         val connection = url.openConnection() as HttpURLConnection
+        activeConnection = connection
         connection.requestMethod = "GET"
         connection.connectTimeout = 15000
         connection.readTimeout = 15000
@@ -67,6 +84,7 @@ class UpdateDownloadWorker(private val context: Context, workerParams: WorkerPar
 
         val fileLength = connection.contentLength
         val inputStream = connection.inputStream
+        activeInputStream = inputStream
 
         val downloadDir =
           File(context.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS), "echo_updates")
@@ -77,7 +95,9 @@ class UpdateDownloadWorker(private val context: Context, workerParams: WorkerPar
         val isZip = apkUrl.contains("nightly.link") || apkUrl.endsWith(".zip")
         val downloadFile =
           if (isZip) File(downloadDir, "echo_temp.zip") else File(downloadDir, "echomusic.apk")
+        activeDownloadFile = downloadFile
         val outputStream = FileOutputStream(downloadFile)
+        activeOutputStream = outputStream
 
         val buffer = ByteArray(8192)
         var bytesRead: Int
@@ -87,12 +107,7 @@ class UpdateDownloadWorker(private val context: Context, workerParams: WorkerPar
 
         while (inputStream.read(buffer).also { bytesRead = it } != -1) {
           if (isStopped) {
-            outputStream.close()
-            inputStream.close()
-            connection.disconnect()
-            if (downloadFile.exists()) {
-              downloadFile.delete()
-            }
+            cleanupActiveDownloadResources()
             return@withContext Result.retry()
           }
 
@@ -124,8 +139,11 @@ class UpdateDownloadWorker(private val context: Context, workerParams: WorkerPar
 
         outputStream.flush()
         outputStream.close()
+        activeOutputStream = null
         inputStream.close()
+        activeInputStream = null
         connection.disconnect()
+        activeConnection = null
 
         val finalFile =
           if (isZip) {
@@ -162,6 +180,7 @@ class UpdateDownloadWorker(private val context: Context, workerParams: WorkerPar
               DownloadNotificationManager.showDownloadFailed(version, "Could not find APK in zip")
               return@withContext Result.failure()
             }
+            activeDownloadFile = targetApkFile
             targetApkFile
           } else {
             downloadFile
@@ -178,17 +197,21 @@ class UpdateDownloadWorker(private val context: Context, workerParams: WorkerPar
         }
 
         DownloadNotificationManager.showDownloadComplete(version, finalFile.absolutePath)
+        activeDownloadFile = null
 
         Result.success(workDataOf("file_path" to finalFile.absolutePath))
       } catch (e: CancellationException) {
+        cleanupActiveDownloadResources()
         throw e
       } catch (e: IOException) {
+        cleanupActiveDownloadResources()
         DownloadNotificationManager.showDownloadFailed(
           version,
           e.message ?: context.getString(R.string.download_failed),
         )
         return@withContext Result.retry()
       } catch (e: Exception) {
+        cleanupActiveDownloadResources()
         DownloadNotificationManager.showDownloadFailed(
           version,
           e.message ?: context.getString(R.string.download_failed),
