@@ -52,48 +52,6 @@ fun AuraLaunchIntroOverlay(
   visible: Boolean,
   onDismiss: () -> Unit,
 ) {
-  val motion = rememberInfiniteTransition(label = "auraIntroMotion")
-  val ringRotation by
-    motion.animateFloat(
-      initialValue = 0f,
-      targetValue = 360f,
-      animationSpec = infiniteRepeatable(
-        animation = tween(durationMillis = 9_000, easing = LinearEasing),
-        repeatMode = RepeatMode.Restart,
-      ),
-      label = "auraIntroRingRotation",
-    )
-  val counterRotation by
-    motion.animateFloat(
-      initialValue = 360f,
-      targetValue = 0f,
-      animationSpec = infiniteRepeatable(
-        animation = tween(durationMillis = 12_000, easing = LinearEasing),
-        repeatMode = RepeatMode.Restart,
-      ),
-      label = "auraIntroCounterRotation",
-    )
-  val logoScale by
-    motion.animateFloat(
-      initialValue = 0.96f,
-      targetValue = 1.04f,
-      animationSpec = infiniteRepeatable(
-        animation = tween(durationMillis = 1_700),
-        repeatMode = RepeatMode.Reverse,
-      ),
-      label = "auraIntroLogoPulse",
-    )
-  val glowAlpha by
-    motion.animateFloat(
-      initialValue = 0.22f,
-      targetValue = 0.52f,
-      animationSpec = infiniteRepeatable(
-        animation = tween(durationMillis = 1_900),
-        repeatMode = RepeatMode.Reverse,
-      ),
-      label = "auraIntroGlow",
-    )
-
   AnimatedVisibility(
     visible = visible,
     enter = fadeIn(animationSpec = tween(420)) +
@@ -101,6 +59,49 @@ fun AuraLaunchIntroOverlay(
     exit = fadeOut(animationSpec = tween(300)) +
       scaleOut(targetScale = 0.985f, animationSpec = tween(300)),
   ) {
+    // Keep the infinite transitions alive only while the overlay is visible.
+      val motion = rememberInfiniteTransition(label = "auraIntroMotion")
+      val ringRotation by
+        motion.animateFloat(
+          initialValue = 0f,
+          targetValue = 360f,
+          animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 9_000, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart,
+          ),
+          label = "auraIntroRingRotation",
+        )
+      val counterRotation by
+        motion.animateFloat(
+          initialValue = 360f,
+          targetValue = 0f,
+          animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 12_000, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart,
+          ),
+          label = "auraIntroCounterRotation",
+        )
+      val logoScale by
+        motion.animateFloat(
+          initialValue = 0.96f,
+          targetValue = 1.04f,
+          animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 1_700),
+            repeatMode = RepeatMode.Reverse,
+          ),
+          label = "auraIntroLogoPulse",
+        )
+      val glowAlpha by
+        motion.animateFloat(
+          initialValue = 0.22f,
+          targetValue = 0.52f,
+          animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 1_900),
+            repeatMode = RepeatMode.Reverse,
+          ),
+          label = "auraIntroGlow",
+        )
+
     Box(
       modifier = Modifier
         .fillMaxSize()
