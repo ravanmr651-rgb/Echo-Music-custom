@@ -15,6 +15,7 @@ import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
 import java.util.zip.ZipInputStream
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -41,6 +42,8 @@ class UpdateDownloadWorker(private val context: Context, workerParams: WorkerPar
             ForegroundInfo(DownloadNotificationManager.NOTIFICATION_ID, startingNotification)
           }
         setForeground(foregroundInfo)
+      } catch (e: CancellationException) {
+        throw e
       } catch (e: Exception) {}
 
       try {
@@ -140,6 +143,9 @@ class UpdateDownloadWorker(private val context: Context, workerParams: WorkerPar
                   entry = zis.nextEntry
                 }
               }
+            } catch (e: CancellationException) {
+              if (downloadFile.exists()) downloadFile.delete()
+              throw e
             } catch (e: Exception) {
               if (downloadFile.exists()) downloadFile.delete()
               DownloadNotificationManager.showDownloadFailed(
@@ -174,6 +180,8 @@ class UpdateDownloadWorker(private val context: Context, workerParams: WorkerPar
         DownloadNotificationManager.showDownloadComplete(version, finalFile.absolutePath)
 
         Result.success(workDataOf("file_path" to finalFile.absolutePath))
+      } catch (e: CancellationException) {
+        throw e
       } catch (e: IOException) {
         DownloadNotificationManager.showDownloadFailed(
           version,
