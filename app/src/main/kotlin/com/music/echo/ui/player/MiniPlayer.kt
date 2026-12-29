@@ -139,6 +139,8 @@ import echo.music.iad1tya.ui.theme.NothingRed
 import echo.music.iad1tya.ui.theme.NothingTextStyles
 import echo.music.iad1tya.ui.theme.PlayerColorExtractor
 import echo.music.iad1tya.ui.theme.isNothingTheme
+import echo.music.iad1tya.ui.theme.isCyberpunkTheme
+import echo.music.iad1tya.ui.theme.cyberpunk
 import echo.music.iad1tya.ui.theme.nothing
 import echo.music.iad1tya.utils.rememberEnumPreference
 import echo.music.iad1tya.utils.rememberPreference
@@ -203,6 +205,8 @@ fun MiniPlayer(
   if (useFloatingNavBar) {
     val isNothing = MaterialTheme.isNothingTheme
     val tokens = MaterialTheme.nothing
+    val isCyberpunk = MaterialTheme.isCyberpunkTheme
+    val cyber = MaterialTheme.cyberpunk
     val miniPlayerBackground by
       rememberEnumPreference(
         MiniPlayerBackgroundStyleKey,
@@ -226,20 +230,23 @@ fun MiniPlayer(
     val glassConfig = LocalGlassEffectConfig.current
     val useGlass =
       !isNothing &&
+        !isCyberpunk &&
         (miniPlayerBackground == PlayerBackgroundStyle.LIQUID_GLASS ||
           glassConfig.isEnabledFor(GlassComponent.MINI_PLAYER)) &&
         isGlassSupported()
 
     val contentColor =
       when {
+        isCyberpunk -> cyber.textPrimary
+        isNothing -> tokens.textPrimary
         useGlass && glassConfig.textColor != androidx.compose.ui.graphics.Color.Unspecified ->
           glassConfig.textColor
-        isNothing -> tokens.textPrimary
         pureBlack -> Color.White
         else -> MaterialTheme.colorScheme.onSurface
       }
     val bgTint =
       when {
+        isCyberpunk -> cyber.surface1
         isNothing -> if (tokens.isDark) tokens.canvas else tokens.surface1
         useGlass -> Color.Transparent
         pureBlack -> Color.Black
@@ -247,6 +254,10 @@ fun MiniPlayer(
       }
     val tabBarContentModifier =
       when {
+        isCyberpunk ->
+          Modifier.clip(cyber.cardShape)
+            .background(bgTint)
+            .border(1.dp, cyber.glowBorder, cyber.cardShape)
         isNothing ->
           Modifier.clip(RoundedCornerShape(percent = 50))
             .background(bgTint)
@@ -264,16 +275,23 @@ fun MiniPlayer(
         modifier
           .fillMaxWidth()
           .height(MiniPlayerHeight)
-          .padding(horizontal = 16.dp, vertical = 8.dp),
+          .padding(
+            horizontal = if (isNothing) 12.dp else 16.dp,
+            vertical = if (isNothing) 0.dp else 8.dp,
+          ),
       contentAlignment = Alignment.Center,
     ) {
       FloatingMiniPlayer(
         isInline = false,
         contentColor =
-          if (useGlass && glassConfig.textColor != androidx.compose.ui.graphics.Color.Unspecified)
-            glassConfig.textColor
-          else if (pureBlack) androidx.compose.ui.graphics.Color.White
-          else androidx.compose.material3.MaterialTheme.colorScheme.onSurface,
+          when {
+            isCyberpunk -> cyber.textPrimary
+            isNothing -> tokens.textPrimary
+            useGlass && glassConfig.textColor != androidx.compose.ui.graphics.Color.Unspecified ->
+              glassConfig.textColor
+            pureBlack -> androidx.compose.ui.graphics.Color.White
+            else -> androidx.compose.material3.MaterialTheme.colorScheme.onSurface
+          },
         onClick = onClick,
         progress = progressState.progress,
         modifier = Modifier.fillMaxWidth().then(tabBarContentModifier),
@@ -337,13 +355,22 @@ private fun NewMiniPlayer(
 
   val isNothing = MaterialTheme.isNothingTheme
   val tokens = MaterialTheme.nothing
+  val isCyberpunk = MaterialTheme.isCyberpunkTheme
+  val cyber = MaterialTheme.cyberpunk
   val glassConfig = LocalGlassEffectConfig.current
   val useGlass =
-    (miniPlayerBackground == PlayerBackgroundStyle.LIQUID_GLASS ||
-      glassConfig.isEnabledFor(GlassComponent.MINI_PLAYER)) && isGlassSupported()
+    !isNothing &&
+      !isCyberpunk &&
+      (miniPlayerBackground == PlayerBackgroundStyle.LIQUID_GLASS ||
+        glassConfig.isEnabledFor(GlassComponent.MINI_PLAYER)) && isGlassSupported()
   val bgTint =
-    if (useGlass) Color.Transparent
-    else if (pureBlack) Color.Black else MaterialTheme.colorScheme.surfaceContainerHigh
+    when {
+      isCyberpunk -> cyber.surface1
+      isNothing -> if (tokens.isDark) tokens.canvas else tokens.surface1
+      useGlass -> Color.Transparent
+      pureBlack -> Color.Black
+      else -> MaterialTheme.colorScheme.surfaceContainerHigh
+    }
 
   val playbackState by playerConnection.playbackState.collectAsState()
   val localMediaMetadata by playerConnection.mediaMetadata.collectAsState()
@@ -414,7 +441,7 @@ private fun NewMiniPlayer(
     onGradientColorsChange = onGradientColorsChange,
   )
 
-  val isDynamicBackground = miniPlayerBackground != PlayerBackgroundStyle.DEFAULT
+  val isDynamicBackground = !isNothing && miniPlayerBackground != PlayerBackgroundStyle.DEFAULT
   val backgroundColor =
     if (useGlass) {
       Color.Transparent
@@ -425,27 +452,48 @@ private fun NewMiniPlayer(
     }
 
   val primaryColor =
-    if (useGlass && glassConfig.textColor != androidx.compose.ui.graphics.Color.Unspecified)
-      glassConfig.textColor
-    else if (isDynamicBackground && !useGlass) androidx.compose.ui.graphics.Color.White
-    else androidx.compose.material3.MaterialTheme.colorScheme.onSurface
+    when {
+      isCyberpunk -> cyber.textPrimary
+      isNothing -> tokens.textPrimary
+      useGlass && glassConfig.textColor != androidx.compose.ui.graphics.Color.Unspecified ->
+        glassConfig.textColor
+      isDynamicBackground && !useGlass -> androidx.compose.ui.graphics.Color.White
+      else -> androidx.compose.material3.MaterialTheme.colorScheme.onSurface
+    }
   val onPrimaryColor =
-    if (useGlass && glassConfig.textColor != androidx.compose.ui.graphics.Color.Unspecified)
-      glassConfig.textColor
-    else if (isDynamicBackground && !useGlass) androidx.compose.ui.graphics.Color.Black
-    else androidx.compose.material3.MaterialTheme.colorScheme.surface
+    when {
+      isCyberpunk -> cyber.canvas
+      isNothing -> tokens.canvas
+      useGlass && glassConfig.textColor != androidx.compose.ui.graphics.Color.Unspecified ->
+        glassConfig.textColor
+      isDynamicBackground && !useGlass -> androidx.compose.ui.graphics.Color.Black
+      else -> androidx.compose.material3.MaterialTheme.colorScheme.surface
+    }
   val outlineColor =
-    if (useGlass && glassConfig.textColor != androidx.compose.ui.graphics.Color.Unspecified)
-      glassConfig.textColor.copy(alpha = 0.5f)
-    else if (isDynamicBackground && !useGlass)
-      androidx.compose.ui.graphics.Color.White.copy(alpha = 0.5f)
-    else androidx.compose.material3.MaterialTheme.colorScheme.outline
+    when {
+      isCyberpunk -> cyber.glowBorder
+      isNothing -> tokens.border
+      useGlass && glassConfig.textColor != androidx.compose.ui.graphics.Color.Unspecified ->
+        glassConfig.textColor.copy(alpha = 0.5f)
+      isDynamicBackground && !useGlass ->
+        androidx.compose.ui.graphics.Color.White.copy(alpha = 0.5f)
+      else -> androidx.compose.material3.MaterialTheme.colorScheme.outline
+    }
   val onSurfaceColor =
-    if (useGlass && glassConfig.textColor != androidx.compose.ui.graphics.Color.Unspecified)
-      glassConfig.textColor
-    else if (isDynamicBackground && !useGlass) androidx.compose.ui.graphics.Color.White
-    else androidx.compose.material3.MaterialTheme.colorScheme.onSurface
-  val errorColor = MaterialTheme.colorScheme.error
+    when {
+      isCyberpunk -> cyber.textPrimary
+      isNothing -> tokens.textPrimary
+      useGlass && glassConfig.textColor != androidx.compose.ui.graphics.Color.Unspecified ->
+        glassConfig.textColor
+      isDynamicBackground && !useGlass -> androidx.compose.ui.graphics.Color.White
+      else -> androidx.compose.material3.MaterialTheme.colorScheme.onSurface
+    }
+  val errorColor =
+    when {
+      isCyberpunk -> cyber.accentMagenta
+      isNothing -> NothingRed
+      else -> MaterialTheme.colorScheme.error
+    }
 
   val animatedStartPadding by
     animateDpAsState(
@@ -791,13 +839,22 @@ private fun LegacyMiniPlayer(progressState: ProgressState, modifier: Modifier = 
   val pureBlack = if (isFollowTheme) globalPureBlack else pureBlackMini
   val isNothing = MaterialTheme.isNothingTheme
   val tokens = MaterialTheme.nothing
+  val isCyberpunk = MaterialTheme.isCyberpunkTheme
+  val cyber = MaterialTheme.cyberpunk
   val glassConfig = LocalGlassEffectConfig.current
   val useGlass =
-    (miniPlayerBackground == PlayerBackgroundStyle.LIQUID_GLASS ||
-      glassConfig.isEnabledFor(GlassComponent.MINI_PLAYER)) && isGlassSupported()
+    !isNothing &&
+      !isCyberpunk &&
+      (miniPlayerBackground == PlayerBackgroundStyle.LIQUID_GLASS ||
+        glassConfig.isEnabledFor(GlassComponent.MINI_PLAYER)) && isGlassSupported()
   val bgTint =
-    if (useGlass) Color.Transparent
-    else if (pureBlack) Color.Black else MaterialTheme.colorScheme.surfaceContainerHigh
+    when {
+      isCyberpunk -> cyber.surface1
+      isNothing -> if (tokens.isDark) tokens.canvas else tokens.surface1
+      useGlass -> Color.Transparent
+      pureBlack -> Color.Black
+      else -> MaterialTheme.colorScheme.surfaceContainerHigh
+    }
 
   val playbackState by playerConnection.playbackState.collectAsState()
   val localMediaMetadata by playerConnection.mediaMetadata.collectAsState()

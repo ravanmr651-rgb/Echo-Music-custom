@@ -1,215 +1,209 @@
 package echo.music.iad1tya.ui.component
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
+
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.media.AudioManager
+import android.view.SurfaceView
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.sizeIn
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.core.content.ContextCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.media3.common.MediaItem
+import androidx.media3.common.PlaybackException
+import androidx.media3.common.Player
+import androidx.media3.exoplayer.ExoPlayer
 import echo.music.iad1tya.R
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withTimeoutOrNull
+
+/** The intro video's own background, so its faded edges blend into the screen around it. */
+private val LaunchIntroBackground = Color(0xFF050407)
+
+/** The intro is skipped when its first frame is not on screen by then, as on a busy phone. */
+private const val LaunchIntroFirstFrameTimeoutMs = 3_000L
+
+/** Ends the intro even if the video never reports that it ended. */
+private const val LaunchIntroTimeoutMs = 8_000L
+
+/** How long the video takes to fade into the background before the intro fades out. */
+private const val LaunchIntroCoverFadeMs = 250
 
 /**
- * AURA's cinematic launch intro.
+ * Plays the Echo logo intro over the app as it opens. Tapping it, pressing back or leaving the app
+ * skips it. The sound is off when other audio plays as it starts, and turns off when the phone
+ * leaves ring mode. [onFinished] is called once, when the video ends, is skipped or cannot play.
  *
- * The moving glass rings and soft logo pulse are rendered natively in Compose so the
- * intro stays crisp at every display density and does not add a heavyweight video decode.
+ * The video plays on a [SurfaceView], which keeps drawing frames while the app loads underneath,
+ * and starts only once its first frame is on screen, so its start is never skipped. A SurfaceView
+ * cannot fade, so the background covers it until that first frame and fades over it at the end.
  */
 @Composable
-fun AuraLaunchIntroOverlay(
-  visible: Boolean,
-  onDismiss: () -> Unit,
-) {
-  AnimatedVisibility(
-    visible = visible,
-    enter = fadeIn(animationSpec = tween(420)) +
-      scaleIn(initialScale = 0.975f, animationSpec = tween(520)),
-    exit = fadeOut(animationSpec = tween(300)) +
-      scaleOut(targetScale = 0.985f, animationSpec = tween(300)),
-  ) {
-    // Keep the infinite transitions alive only while the overlay is visible.
-      val motion = rememberInfiniteTransition(label = "auraIntroMotion")
-      val ringRotation by
-        motion.animateFloat(
-          initialValue = 0f,
-          targetValue = 360f,
-          animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 9_000, easing = LinearEasing),
-            repeatMode = RepeatMode.Restart,
-          ),
-          label = "auraIntroRingRotation",
-        )
-      val counterRotation by
-        motion.animateFloat(
-          initialValue = 360f,
-          targetValue = 0f,
-          animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 12_000, easing = LinearEasing),
-            repeatMode = RepeatMode.Restart,
-          ),
-          label = "auraIntroCounterRotation",
-        )
-      val logoScale by
-        motion.animateFloat(
-          initialValue = 0.96f,
-          targetValue = 1.04f,
-          animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 1_700),
-            repeatMode = RepeatMode.Reverse,
-          ),
-          label = "auraIntroLogoPulse",
-        )
-      val glowAlpha by
-        motion.animateFloat(
-          initialValue = 0.22f,
-          targetValue = 0.52f,
-          animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 1_900),
-            repeatMode = RepeatMode.Reverse,
-          ),
-          label = "auraIntroGlow",
-        )
+fun AuraLaunchIntro(onFinished: () -> Unit, modifier: Modifier = Modifier) {
+  val context = LocalContext.current
+  val currentOnFinished by rememberUpdatedState(onFinished)
+  val audioManager = remember { context.getSystemService(AudioManager::class.java) }
+  // Other audio is checked only before the intro plays: once it does, its own sound is active too.
+  val mustBeSilent = { beforePlaying: Boolean ->
+    audioManager == null ||
+      audioManager.ringerMode != AudioManager.RINGER_MODE_NORMAL ||
+      (beforePlaying && audioManager.isMusicActive)
+  }
+  val player = remember {
+    ExoPlayer.Builder(context).build().apply {
+      volume = if (mustBeSilent(true)) 0f else 1f
+      setMediaItem(
+        MediaItem.fromUri("android.resource://${context.packageName}/${R.raw.launch_intro}")
+      )
+      prepare()
+    }
+  }
+  var started by remember { mutableStateOf(false) }
+  var finishing by remember { mutableStateOf(false) }
+  var showVideo by remember { mutableStateOf(true) }
+  val cover = remember { Animatable(1f) }
+  val finish = {
+    if (!finishing) {
+      finishing = true
+      player.pause()
+    }
+  }
 
-    Box(
-      modifier = Modifier
-        .fillMaxSize()
-        .background(
-          Brush.verticalGradient(
-            colors = listOf(Color(0xFF05070D), Color(0xFF0A1020), Color(0xFF05070D)),
-          ),
-        )
-        .clickable(onClick = onDismiss),
-      contentAlignment = Alignment.Center,
-    ) {
-      Box(
-        modifier = Modifier
-          .size(286.dp)
-          .clip(CircleShape)
-          .background(
-            Brush.radialGradient(
-              colors = listOf(Color(0xFF315DAA).copy(alpha = glowAlpha), Color.Transparent),
-            ),
-          ),
-      )
-      Box(
-        modifier = Modifier
-          .size(214.dp)
-          .graphicsLayer { rotationZ = ringRotation }
-          .border(
-            width = 1.4.dp,
-            brush = Brush.sweepGradient(
-              listOf(
-                Color(0xFF8FE7FF),
-                Color(0xFF4569D4).copy(alpha = 0.16f),
-                Color(0xFFB3A0FF),
-                Color.Transparent,
-                Color(0xFF8FE7FF),
-              ),
-            ),
-            shape = CircleShape,
-          )
-          .padding(9.dp)
-          .border(
-            width = 0.8.dp,
-            color = Color.White.copy(alpha = 0.20f),
-            shape = CircleShape,
-          ),
-      )
-      Box(
-        modifier = Modifier
-          .size(174.dp)
-          .graphicsLayer { rotationZ = counterRotation }
-          .border(
-            width = 1.dp,
-            brush = Brush.linearGradient(
-              listOf(Color.Transparent, Color(0xFF7DDCFF), Color.Transparent),
-            ),
-            shape = CircleShape,
-          ),
-      )
-      Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
-      ) {
-        Box(
-          modifier = Modifier
-            .size(116.dp)
-            .graphicsLayer {
-              scaleX = logoScale
-              scaleY = logoScale
-            }
-            .clip(CircleShape)
-            .background(Color(0xFF101827))
-            .border(
-              width = 1.2.dp,
-              color = Color.White.copy(alpha = glowAlpha),
-              shape = CircleShape,
-            )
-            .padding(13.dp),
-          contentAlignment = Alignment.Center,
-        ) {
-          Image(
-            painter = painterResource(R.drawable.ic_launcher_nobg),
-            contentDescription = "AURA Music logo",
-            contentScale = ContentScale.Fit,
-            modifier = Modifier.fillMaxSize(),
-          )
+  DisposableEffect(player) {
+    val listener =
+      object : Player.Listener {
+        override fun onRenderedFirstFrame() {
+          if (!started && !finishing) {
+            started = true
+            // Music may have started while the first frame was on its way.
+            if (mustBeSilent(true)) player.volume = 0f
+            player.play()
+          }
         }
-        Spacer(Modifier.height(26.dp))
-        Text(
-          text = "AURA",
-          color = Color.White,
-          fontSize = 31.sp,
-          fontWeight = FontWeight.ExtraBold,
-          letterSpacing = 7.sp,
-        )
-        Text(
-          text = "MUSIC",
-          color = Color(0xFF9CBFFF),
-          fontSize = 13.sp,
-          fontWeight = FontWeight.Bold,
-          letterSpacing = 8.sp,
-        )
-        Spacer(Modifier.height(20.dp))
-        Text(
-          text = "SOUND. IN MOTION.",
-          color = Color.White.copy(alpha = 0.66f),
-          fontSize = 10.sp,
-          fontWeight = FontWeight.Medium,
-          letterSpacing = 2.4.sp,
-          textAlign = TextAlign.Center,
+
+        override fun onPlaybackStateChanged(playbackState: Int) {
+          if (playbackState == Player.STATE_ENDED) finish()
+        }
+
+        override fun onPlayerError(error: PlaybackException) {
+          finish()
+        }
+      }
+    val ringerReceiver =
+      object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+          if (mustBeSilent(false)) player.volume = 0f
+        }
+      }
+    player.addListener(listener)
+    ContextCompat.registerReceiver(
+      context,
+      ringerReceiver,
+      IntentFilter(AudioManager.RINGER_MODE_CHANGED_ACTION),
+      ContextCompat.RECEIVER_NOT_EXPORTED,
+    )
+    onDispose {
+      context.unregisterReceiver(ringerReceiver)
+      player.removeListener(listener)
+      player.release()
+    }
+  }
+
+  val lifecycleOwner = LocalLifecycleOwner.current
+  DisposableEffect(lifecycleOwner) {
+    val observer = LifecycleEventObserver { _, event ->
+      if (event == Lifecycle.Event.ON_STOP) finish()
+    }
+    lifecycleOwner.lifecycle.addObserver(observer)
+    onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+  }
+
+  LaunchedEffect(player) {
+    withTimeoutOrNull(LaunchIntroFirstFrameTimeoutMs) {
+      snapshotFlow { started || finishing }.first { it }
+    }
+    if (started && !finishing) {
+      cover.snapTo(0f)
+      withTimeoutOrNull(LaunchIntroTimeoutMs) { snapshotFlow { finishing }.first { it } }
+      finish()
+      cover.animateTo(1f, tween(durationMillis = LaunchIntroCoverFadeMs))
+    }
+    finish()
+    showVideo = false
+    currentOnFinished()
+  }
+
+  BackHandler(enabled = !finishing) { finish() }
+
+  Box(
+    modifier =
+      modifier
+        .fillMaxSize()
+        .background(LaunchIntroBackground)
+        .drawWithContent {
+          drawContent()
+          drawRect(LaunchIntroBackground, alpha = cover.value)
+        }
+        .clickable(
+          interactionSource = remember { MutableInteractionSource() },
+          indication = null,
+          onClick = finish,
+        ),
+    contentAlignment = Alignment.Center,
+  ) {
+    if (showVideo) {
+      AndroidView(
+        factory = { viewContext -> SurfaceView(viewContext).also(player::setVideoSurfaceView) },
+        modifier = Modifier.sizeIn(maxWidth = 480.dp, maxHeight = 480.dp).aspectRatio(1f),
+      )
+      Box(
+        modifier =
+          Modifier
+            .size(112.dp)
+            .clip(CircleShape)
+            .background(LaunchIntroBackground.copy(alpha = 0.94f)),
+        contentAlignment = Alignment.Center,
+      ) {
+        Image(
+          painter = painterResource(R.drawable.aura_launcher_foreground),
+          contentDescription = "AURA Music",
+          contentScale = ContentScale.Fit,
+          modifier = Modifier.size(94.dp),
         )
       }
     }
