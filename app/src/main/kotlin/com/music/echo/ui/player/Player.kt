@@ -248,10 +248,13 @@ import echo.music.iad1tya.ui.menu.PlayerMenu
 import echo.music.iad1tya.ui.screens.settings.DarkMode
 import echo.music.iad1tya.ui.theme.PlayerColorExtractor
 import echo.music.iad1tya.ui.theme.PlayerSliderColors
+import echo.music.iad1tya.ui.theme.CyberpunkTextStyles
 import echo.music.iad1tya.ui.theme.NothingFonts
 import echo.music.iad1tya.ui.theme.NothingRed
 import echo.music.iad1tya.ui.theme.NothingTextStyles
+import echo.music.iad1tya.ui.theme.isCyberpunkTheme
 import echo.music.iad1tya.ui.theme.isNothingTheme
+import echo.music.iad1tya.ui.theme.cyberpunk
 import echo.music.iad1tya.ui.theme.nothing
 import echo.music.iad1tya.ui.utils.ShowMediaInfo
 import echo.music.iad1tya.ui.utils.ShowOffsetDialog
@@ -362,21 +365,32 @@ fun BottomSheetPlayer(
 
   val isNothing = MaterialTheme.isNothingTheme
   val nothingTokens = MaterialTheme.nothing
+  val isCyberpunk = MaterialTheme.isCyberpunkTheme
+  val cyberTokens = MaterialTheme.cyberpunk
 
   val playerBackgroundPref by
     rememberEnumPreference(
       key = PlayerBackgroundStyleKey,
       defaultValue = PlayerBackgroundStyle.GRADIENT,
     )
-  val playerBackground = if (isNothing) PlayerBackgroundStyle.DEFAULT else playerBackgroundPref
+  val playerBackground =
+    if (isNothing || isCyberpunk) PlayerBackgroundStyle.DEFAULT else playerBackgroundPref
   val playerButtonsStyle by
     rememberEnumPreference(key = PlayerButtonsStyleKey, defaultValue = PlayerButtonsStyle.DEFAULT)
 
   val isSystemInDarkTheme = isSystemInDarkTheme()
   val darkTheme by rememberEnumPreference(DarkModeKey, defaultValue = DarkMode.AUTO)
   val useDarkTheme =
-    remember(darkTheme, isSystemInDarkTheme, isNothing, nothingTokens.isDark) {
+    remember(
+      darkTheme,
+      isSystemInDarkTheme,
+      isNothing,
+      nothingTokens.isDark,
+      isCyberpunk,
+      cyberTokens.isDark,
+    ) {
       when {
+        isCyberpunk -> cyberTokens.isDark
         isNothing -> nothingTokens.isDark
         darkTheme == DarkMode.AUTO -> isSystemInDarkTheme
         else -> darkTheme == DarkMode.ON
@@ -392,22 +406,31 @@ fun BottomSheetPlayer(
   val enableCanvasPref by rememberPreference(CanvasThumbnailAnimationKey, defaultValue = false)
   // Full-screen visual layers should not spend frames while the player sheet is collapsed.
   val playerVisualsAllowed = state.isExpanded && !dataSaverEnabled && !reduceMotion && !lowEndPerformance
-  val enableCanvas = playerVisualsAllowed && !isEpisode && !isNothing && enableCanvasPref
+  val enableCanvas =
+    playerVisualsAllowed && !isEpisode && !isNothing && !isCyberpunk && enableCanvasPref
 
   val shouldUseDarkButtonColors =
-    remember(playerBackground, useDarkTheme, isNothing, nothingTokens.isDark) {
-      if (isNothing) {
-        nothingTokens.isDark
-      } else {
-        when (playerBackground) {
-          PlayerBackgroundStyle.BLUR,
-          PlayerBackgroundStyle.GRADIENT,
-          PlayerBackgroundStyle.GLOW_ANIMATED,
-          PlayerBackgroundStyle.APPLE_MUSIC,
-          PlayerBackgroundStyle.LIVE_MESH,
-          PlayerBackgroundStyle.LIQUID_GLASS -> true
-          PlayerBackgroundStyle.DEFAULT -> useDarkTheme
-        }
+    remember(
+      playerBackground,
+      useDarkTheme,
+      isNothing,
+      nothingTokens.isDark,
+      isCyberpunk,
+      cyberTokens.isDark,
+    ) {
+      when {
+        isCyberpunk -> cyberTokens.isDark
+        isNothing -> nothingTokens.isDark
+        else ->
+          when (playerBackground) {
+            PlayerBackgroundStyle.BLUR,
+            PlayerBackgroundStyle.GRADIENT,
+            PlayerBackgroundStyle.GLOW_ANIMATED,
+            PlayerBackgroundStyle.APPLE_MUSIC,
+            PlayerBackgroundStyle.LIVE_MESH,
+            PlayerBackgroundStyle.LIQUID_GLASS -> true
+            PlayerBackgroundStyle.DEFAULT -> useDarkTheme
+          }
       }
     }
   val isPlaying by playerConnection.isPlaying.collectAsState()
@@ -4096,17 +4119,42 @@ fun PlayerTopPill(
     )
   val isNothing = MaterialTheme.isNothingTheme
   val tokens = MaterialTheme.nothing
-  val pillContentColor = if (isNothing) tokens.textPrimary else Color.White
+  val isCyberpunk = MaterialTheme.isCyberpunkTheme
+  val cyber = MaterialTheme.cyberpunk
+  val pillContentColor =
+    when {
+      isCyberpunk -> cyber.accentCyan
+      isNothing -> tokens.textPrimary
+      else -> Color.White
+    }
   val pillContainerColor =
-    if (isNothing) tokens.surface1
-    else Color.Black.copy(alpha = if (isLightBackground) 0.38f else 0.34f)
-  val pillBorderColor = if (isNothing) tokens.border else Color.White.copy(alpha = 0.18f)
-  val selectedBgColor = if (isNothing) tokens.surface2 else Color.White.copy(alpha = 0.22f)
+    when {
+      isCyberpunk -> cyber.surface1
+      isNothing -> tokens.surface1
+      else -> Color.Black.copy(alpha = if (isLightBackground) 0.38f else 0.34f)
+    }
+  val pillBorderColor =
+    when {
+      isCyberpunk -> cyber.glowBorder
+      isNothing -> tokens.border
+      else -> Color.White.copy(alpha = 0.18f)
+    }
+  val selectedBgColor =
+    when {
+      isCyberpunk -> cyber.accentCyan.copy(alpha = 0.18f)
+      isNothing -> tokens.surface2
+      else -> Color.White.copy(alpha = 0.22f)
+    }
   val unselectedContentColor =
-    if (isNothing) tokens.textSecondary else Color.White.copy(alpha = 0.72f)
+    when {
+      isCyberpunk -> cyber.textSecondary
+      isNothing -> tokens.textSecondary
+      else -> Color.White.copy(alpha = 0.72f)
+    }
+  val pillShape = if (isCyberpunk) cyber.pillShape else CircleShape
 
   Surface(
-    shape = CircleShape,
+    shape = pillShape,
     color = pillContainerColor,
     contentColor = pillContentColor,
     border = BorderStroke(1.dp, pillBorderColor),
@@ -4193,12 +4241,15 @@ private fun PillTabItem(
   onClick: () -> Unit,
 ) {
   val isNothing = MaterialTheme.isNothingTheme
+  val isCyberpunk = MaterialTheme.isCyberpunkTheme
+  val cyber = MaterialTheme.cyberpunk
+  val tabShape = if (isCyberpunk) cyber.pillShape else CircleShape
   val backgroundModifier =
-    if (isSelected) Modifier.background(color = selectedBgColor, shape = CircleShape) else Modifier
+    if (isSelected) Modifier.background(color = selectedBgColor, shape = tabShape) else Modifier
   Row(
     verticalAlignment = Alignment.CenterVertically,
     modifier =
-      Modifier.clip(CircleShape)
+      Modifier.clip(tabShape)
         .then(backgroundModifier)
         .clickable(role = Role.Tab, onClick = onClick)
         .padding(horizontal = 11.dp, vertical = 6.dp),
@@ -4218,12 +4269,17 @@ private fun PillTabItem(
       text = if (isNothing) title.uppercase() else title,
       maxLines = 1,
       style =
-        if (isNothing) NothingTextStyles.monoBadge
-        else MaterialTheme.typography.labelMedium.copy(
-          fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
-          fontSize = 12.sp,
-          letterSpacing = 0.15.sp,
-        ),
+        when {
+          isCyberpunk ->
+            CyberpunkTextStyles.monoBadge.copy(fontSize = 11.sp, letterSpacing = 0.35.sp)
+          isNothing -> NothingTextStyles.monoBadge
+          else ->
+            MaterialTheme.typography.labelMedium.copy(
+              fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
+              fontSize = 12.sp,
+              letterSpacing = 0.15.sp,
+            )
+        },
       color = if (isSelected) contentColor else unselectedContentColor,
     )
     if (trailingChevronRotation != null) {

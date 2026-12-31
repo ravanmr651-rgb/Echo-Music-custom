@@ -130,6 +130,7 @@ import echo.music.iad1tya.ui.component.GlassComponent
 import echo.music.iad1tya.ui.component.HeartBurstIcon
 import echo.music.iad1tya.ui.component.Icon as MIcon
 import echo.music.iad1tya.ui.component.LocalGlassEffectConfig
+import echo.music.iad1tya.ui.component.CyberpunkMiniProgressLine
 import echo.music.iad1tya.ui.component.NothingCircularProgressArtwork
 import echo.music.iad1tya.ui.component.NothingMiniProgressLine
 import echo.music.iad1tya.ui.component.isGlassSupported
@@ -984,7 +985,12 @@ private fun LegacyMiniPlayer(progressState: ProgressState, modifier: Modifier = 
           } else baseModifier
         },
   ) {
-    if (isNothing) {
+    if (isCyberpunk) {
+      CyberpunkMiniProgressLine(
+        progress = progressState.progress,
+        modifier = Modifier.fillMaxWidth().align(Alignment.BottomCenter),
+      )
+    } else if (isNothing) {
       NothingMiniProgressLine(
         progress = progressState.progress,
         modifier = Modifier.fillMaxWidth().align(Alignment.BottomCenter),
