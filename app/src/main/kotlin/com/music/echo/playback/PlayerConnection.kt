@@ -197,8 +197,15 @@ class PlayerConnection(
           } catch (_: Exception) {
             androidx.media3.common.C.TIME_UNSET
           }
+        // A late metadata update from the previous track must not set this track's length.
+        val currentId =
+          try {
+            player.currentMediaItem?.mediaId
+          } catch (_: Exception) {
+            null
+          }
         echo.music.iad1tya.playback.PlaybackCutoffGuard.computeDisplayDuration(
-          meta?.duration,
+          meta?.takeIf { it.id == currentId }?.duration,
           playerDur,
         )
       }
