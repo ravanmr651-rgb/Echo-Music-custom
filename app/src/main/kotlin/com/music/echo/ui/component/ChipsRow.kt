@@ -215,6 +215,8 @@ fun <Int> ChoiceChipsRow(
 ) {
   val isNothing = MaterialTheme.isNothingTheme
   val tokens = MaterialTheme.nothing
+  val isCyberpunk = MaterialTheme.isCyberpunkTheme
+  val cyber = MaterialTheme.cyberpunk
   var menuExpanded by remember { mutableStateOf(false) }
 
   var expandIconDegree by remember { mutableFloatStateOf(0f) }
@@ -250,15 +252,20 @@ fun <Int> ChoiceChipsRow(
                 OptionStats.CONTINUOUS -> stringResource(id = R.string.continuous)
               }
             Text(
-              text = if (isNothing) selectedLabel.uppercase() else selectedLabel,
+              text = if (isNothing || isCyberpunk) selectedLabel.uppercase() else selectedLabel,
               style =
-                if (isNothing) NothingTextStyles.monoBadge else MaterialTheme.typography.labelLarge,
+                when {
+                  isCyberpunk -> CyberpunkTextStyles.monoBadge
+                  isNothing -> NothingTextStyles.monoBadge
+                  else -> MaterialTheme.typography.labelLarge
+                },
             )
           },
           leadingIcon = {
             Icon(
               imageVector = Icons.Filled.Tune,
               contentDescription = null,
+              tint = if (isCyberpunk) cyber.accentCyan else MaterialTheme.colorScheme.onSurfaceVariant,
               modifier = Modifier.size(FilterChipDefaults.IconSize),
             )
           },
@@ -266,23 +273,58 @@ fun <Int> ChoiceChipsRow(
             Icon(
               painter = painterResource(R.drawable.expand_more),
               contentDescription = null,
+              tint = if (isCyberpunk) cyber.accentCyan else MaterialTheme.colorScheme.onSurfaceVariant,
               modifier = Modifier.graphicsLayer(rotationZ = rotationAnimation),
             )
           },
-          shape = if (isNothing) CircleShape else RoundedCornerShape(16.dp),
-          border = if (isNothing) BorderStroke(1.dp, tokens.border) else null,
+          shape =
+            when {
+              isNothing -> CircleShape
+              isCyberpunk -> cyber.pillShape
+              else -> RoundedCornerShape(16.dp)
+            },
+          border =
+            when {
+              isNothing -> BorderStroke(1.dp, tokens.border)
+              isCyberpunk -> BorderStroke(1.dp, cyber.border)
+              else -> null
+            },
           colors =
-            FilterChipDefaults.filterChipColors(
-              containerColor = if (isNothing) tokens.surface1 else containerColor,
-              selectedContainerColor =
-                if (isNothing) tokens.textPrimary else MaterialTheme.colorScheme.onSurface,
-              labelColor =
-                if (isNothing) tokens.textPrimary else MaterialTheme.colorScheme.onSurface,
-              selectedLabelColor =
-                if (isNothing) tokens.canvas else MaterialTheme.colorScheme.surface,
-              iconColor =
-                if (isNothing) tokens.textSecondary else MaterialTheme.colorScheme.onSurfaceVariant,
-            ),
+            when {
+              isNothing ->
+                FilterChipDefaults.filterChipColors(
+                  containerColor = tokens.surface1,
+                  selectedContainerColor = tokens.textPrimary,
+                  labelColor = tokens.textPrimary,
+                  selectedLabelColor = tokens.canvas,
+                  iconColor = tokens.textSecondary,
+                )
+              isCyberpunk ->
+                FilterChipDefaults.filterChipColors(
+                  containerColor = cyber.surface1,
+                  selectedContainerColor = cyber.surface2,
+                  labelColor = cyber.textSecondary,
+                  selectedLabelColor = cyber.accentCyan,
+                  iconColor = cyber.accentCyan,
+                )
+              else ->
+                FilterChipDefaults.filterChipColors(
+                  containerColor = containerColor,
+                  selectedContainerColor = MaterialTheme.colorScheme.onSurface,
+                  labelColor = MaterialTheme.colorScheme.onSurface,
+                  selectedLabelColor = MaterialTheme.colorScheme.surface,
+                  iconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            },
+          modifier =
+            Modifier
+              .then(
+                if (isCyberpunk) {
+                  Modifier.cyberpunkNeonBorder(cyber.pillShape, highlighted = false)
+                } else {
+                  Modifier
+                },
+              ),
         )
 
         DropdownMenu(
@@ -318,7 +360,7 @@ fun <Int> ChoiceChipsRow(
 
         val cornerRadius by
           animateDpAsState(
-            targetValue = if (isNothing) 999.dp else 12.dp,
+            targetValue = if (isNothing) 999.dp else if (isCyberpunk) 6.dp else 12.dp,
             animationSpec =
               spring(
                 dampingRatio = Spring.DampingRatioMediumBouncy,
@@ -330,24 +372,43 @@ fun <Int> ChoiceChipsRow(
         FilterChip(
           label = {
             Text(
-              text = if (isNothing) label.uppercase() else label,
+              text = if (isNothing || isCyberpunk) label.uppercase() else label,
               style =
-                if (isNothing) NothingTextStyles.monoBadge else MaterialTheme.typography.labelLarge,
+                when {
+                  isCyberpunk -> CyberpunkTextStyles.monoBadge
+                  isNothing -> NothingTextStyles.monoBadge
+                  else -> MaterialTheme.typography.labelLarge
+                },
             )
           },
           selected = isSelected,
           colors =
-            FilterChipDefaults.filterChipColors(
-              containerColor = if (isNothing) tokens.surface1 else containerColor,
-              selectedContainerColor =
-                if (isNothing) tokens.textPrimary else MaterialTheme.colorScheme.onSurface,
-              labelColor =
-                if (isNothing) tokens.textSecondary else MaterialTheme.colorScheme.onSurfaceVariant,
-              selectedLabelColor =
-                if (isNothing) tokens.canvas else MaterialTheme.colorScheme.surface,
-              selectedLeadingIconColor =
-                if (isNothing) tokens.canvas else MaterialTheme.colorScheme.surface,
-            ),
+            when {
+              isNothing ->
+                FilterChipDefaults.filterChipColors(
+                  containerColor = tokens.surface1,
+                  selectedContainerColor = tokens.textPrimary,
+                  labelColor = tokens.textSecondary,
+                  selectedLabelColor = tokens.canvas,
+                  selectedLeadingIconColor = tokens.canvas,
+                )
+              isCyberpunk ->
+                FilterChipDefaults.filterChipColors(
+                  containerColor = cyber.surface1,
+                  selectedContainerColor = cyber.surface2,
+                  labelColor = cyber.textSecondary,
+                  selectedLabelColor = cyber.accentCyan,
+                  selectedLeadingIconColor = cyber.accentCyan,
+                )
+              else ->
+                FilterChipDefaults.filterChipColors(
+                  containerColor = containerColor,
+                  selectedContainerColor = MaterialTheme.colorScheme.onSurface,
+                  labelColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                  selectedLabelColor = MaterialTheme.colorScheme.surface,
+                  selectedLeadingIconColor = MaterialTheme.colorScheme.surface,
+                )
+            },
           onClick = { onValueUpdate(value) },
           leadingIcon =
             if (isSelected) {
@@ -360,6 +421,7 @@ fun <Int> ChoiceChipsRow(
                   Icon(
                     imageVector = Icons.Filled.Done,
                     contentDescription = null,
+                    tint = if (isCyberpunk) cyber.accentCyan else MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier.size(FilterChipDefaults.IconSize),
                   )
                 }
@@ -367,15 +429,27 @@ fun <Int> ChoiceChipsRow(
             } else {
               null
             },
-          shape = RoundedCornerShape(cornerRadius),
+          shape =
+            when {
+              isNothing -> CircleShape
+              isCyberpunk -> cyber.pillShape
+              else -> RoundedCornerShape(cornerRadius)
+            },
           border =
-            if (isNothing) {
-              BorderStroke(1.dp, if (isSelected) tokens.textPrimary else tokens.border)
-            } else {
-              null
+            when {
+              isNothing -> BorderStroke(1.dp, if (isSelected) tokens.textPrimary else tokens.border)
+              isCyberpunk -> BorderStroke(1.dp, if (isSelected) cyber.accentCyan else cyber.border)
+              else -> null
             },
           modifier =
             Modifier.padding(horizontal = 4.dp)
+              .then(
+                if (isCyberpunk) {
+                  Modifier.cyberpunkNeonBorder(cyber.pillShape, highlighted = isSelected)
+                } else {
+                  Modifier
+                },
+              )
               .animateContentSize(
                 animationSpec =
                   spring(
