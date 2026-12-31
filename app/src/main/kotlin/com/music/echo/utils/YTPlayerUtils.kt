@@ -9,6 +9,7 @@ import com.music.innertube.models.YouTubeClient
 import com.music.innertube.models.YouTubeClient.Companion.ANDROID_VR_1_43_32
 import com.music.innertube.models.YouTubeClient.Companion.ANDROID_VR_1_65_10
 import com.music.innertube.models.YouTubeClient.Companion.IOS
+import com.music.innertube.models.YouTubeClient.Companion.MOBILE
 import com.music.innertube.models.YouTubeClient.Companion.IPADOS
 import com.music.innertube.models.YouTubeClient.Companion.TVHTML5
 import com.music.innertube.models.YouTubeClient.Companion.VISIONOS
@@ -513,13 +514,62 @@ object YTPlayerUtils {
       .d(
         "Fetching metadata-only player response for videoId: $videoId using MAIN_CLIENT: ${MAIN_CLIENT.clientName}",
       )
-    return YouTube.player(
-        videoId,
-        playlistId,
-        client = WEB_REMIX,
-      ) // ANDROID_VR does not work with history
-      .onSuccess { Timber.tag(logTag).d("Successfully fetched metadata") }
-      .onFailure { Timber.tag(logTag).e(it, "Failed to fetch metadata") }
+    val mainResult =
+      YouTube.player(
+          videoId,
+          playlistId,
+          client = WEB_REMIX,
+        )
+        .onSuccess { Timber.tag(logTag).d("Successfully fetched metadata") }
+        .onFailure { Timber.tag(logTag).e(it, "Failed to fetch metadata") }
+
+    if (mainResult.getOrNull()?.playbackTracking?.videostatsPlaybackUrl?.baseUrl != null) {
+      return mainResult
+    }
+
+    // WEB_REMIX can omit playback tracking without a web PoToken, breaking history and
+    // podcast progress reporting even when the audio stream itself is playable.
+    val visitorData = YouTube.visitorData
+    if (!visitorData.isNullOrEmpty()) {
+      val poToken =
+        try {
+          poTokenGenerator.getWebClientPoToken(videoId, visitorData)?.playerRequestPoToken
+        } catch (e: CancellationException) {
+          throw e
+        } catch (e: Exception) {
+          Timber.tag(logTag).w(e, "Unable to obtain metadata PoToken")
+          null
+        }
+      if (!poToken.isNullOrEmpty()) {
+        val poTokenResult =
+          YouTube.player(
+            videoId = videoId,
+            playlistId = playlistId,
+            client = WEB_REMIX,
+            poToken = poToken,
+          )
+        if (poTokenResult.getOrNull()?.playbackTracking?.videostatsPlaybackUrl?.baseUrl != null) {
+          return poTokenResult
+        }
+      }
+    }
+
+    for (fallbackClient in listOf(MOBILE, IOS, VISIONOS)) {
+      val fallbackResult =
+        YouTube.player(
+          videoId = videoId,
+          playlistId = playlistId,
+          client = fallbackClient,
+        )
+      if (fallbackResult.getOrNull()?.playbackTracking?.videostatsPlaybackUrl?.baseUrl != null) {
+        Timber.tag(logTag).d(
+          "Fetched playbackTracking via fallback client: ${fallbackClient.clientName}",
+        )
+        return fallbackResult
+      }
+    }
+
+    return mainResult
   }
 
   private fun findFormat(
