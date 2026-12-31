@@ -260,9 +260,16 @@ object YTPlayerUtils {
       }
 
     if (extracted != null) {
-      val realBitrate = extracted.bitrate ?: (extracted.kbps * 1000)
+      val streamIsUsable =
+        validateStatus(
+          url = extracted.url,
+          contentLength = extracted.contentLength,
+          label = "InnerTubeX:${extracted.clientName}",
+        )
+      if (streamIsUsable) {
+        val realBitrate = extracted.bitrate ?: (extracted.kbps * 1000)
 
-      return@runCatching PlaybackData(
+        return@runCatching PlaybackData(
         audioConfig =
           com.music.innertube.models.response.PlayerResponse.PlayerConfig.AudioConfig(
             loudnessDb = extracted.loudnessDb,
@@ -296,7 +303,15 @@ object YTPlayerUtils {
           ),
         streamUrl = extracted.url,
         streamExpiresInSeconds = 21600,
-        headers = extracted.headers,
+          headers = extracted.headers,
+        )
+      }
+
+      // The primary extractor returned a URL that the CDN rejected. Exclude that
+      // client for this track and continue through the separately validated fallback chain.
+      InnerTubeXResolver.onRefused(extracted.url)
+      Timber.tag(TAG).w(
+        "InnerTubeX stream rejected before playback for $videoId (${extracted.clientName}); trying fallback clients"
       )
     }
 

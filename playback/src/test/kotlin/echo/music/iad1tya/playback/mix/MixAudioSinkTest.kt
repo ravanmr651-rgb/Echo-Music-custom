@@ -93,6 +93,25 @@ class MixAudioSinkTest {
       .build()
 
   @Test
+  fun disabledMixSinkPassesDecodedPcmStraightThrough() {
+    val input = noise(0.2, 17)
+    val output = RecordingSink()
+    val mix = MixAudioSink(output, MixEngine(rate))
+    mix.configure(format, 0, null)
+    mix.play()
+
+    val accepted = mix.handleBuffer(pcm16(input, 0, input.size / 2), 0L, 1)
+
+    assertTrue("normal playback buffer was not accepted", accepted)
+    assertEquals(
+      "Mix-off must leave the decoded PCM untouched",
+      input.size,
+      output.written.size,
+    )
+    assertTrue("Mix-off must not start the transition engine", !mix.isMixFormat)
+  }
+
+  @Test
   fun aWholeMixThroughTheRoutingSinkBlendsThenHandsOverWithoutCancellingItself() = wholeMix(sameOffset = false)
 
   /** After a seek ExoPlayer may start the next song at the same renderer offset: no offset call. */

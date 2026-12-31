@@ -332,7 +332,7 @@ fun ThemeScreen(navController: NavController, highlightKey: String? = null) {
               title = "Dark",
               icon = Icons.Rounded.DarkMode,
               isSelected =
-                !isNothingTheme && darkMode == DarkMode.ON && !pureBlack && !isMonochrome,
+                !isCyberpunkTheme && !isNothingTheme && darkMode == DarkMode.ON && !pureBlack && !isMonochrome,
               onClick = {
                 onCyberpunkThemeChange(false)
                 onNothingThemeChange(false)
@@ -402,8 +402,7 @@ fun ThemeScreen(navController: NavController, highlightKey: String? = null) {
       item {
         when {
           isCyberpunk -> CyberpunkSectionHeader(
-            title = stringResource(R.string.color_palette),
-            showLiveDot = true,
+            title = "${stringResource(R.string.color_palette)} // LOCKED",
             modifier = Modifier.padding(bottom = 14.dp),
           )
           isNothing -> NothingSectionHeader(
@@ -422,19 +421,30 @@ fun ThemeScreen(navController: NavController, highlightKey: String? = null) {
 
         Card(
           modifier = Modifier.fillMaxWidth(),
-          shape = RoundedCornerShape(if (isNothing) tokens.cardRadius else 32.dp),
+          shape =
+            when {
+              isCyberpunk -> cyber.cardShape
+              isNothing -> RoundedCornerShape(tokens.cardRadius)
+              else -> RoundedCornerShape(32.dp)
+            },
           colors =
             CardDefaults.cardColors(
               containerColor =
-                if (isNothing) tokens.surface1
-                else MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.6f),
+                when {
+                  isCyberpunk -> cyber.surface1
+                  isNothing -> tokens.surface1
+                  else -> MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.6f)
+                },
             ),
           elevation = CardDefaults.cardElevation(0.dp),
           border =
             BorderStroke(
               1.dp,
-              if (isNothing) tokens.border
-              else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.2f),
+              when {
+                isCyberpunk -> cyber.border
+                isNothing -> tokens.border
+                else -> MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.2f)
+              },
             ),
         ) {
           Column(

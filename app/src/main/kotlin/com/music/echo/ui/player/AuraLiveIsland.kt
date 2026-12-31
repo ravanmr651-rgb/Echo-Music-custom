@@ -72,6 +72,11 @@ import echo.music.iad1tya.constants.AuraLiveIslandEnabledKey
 import echo.music.iad1tya.constants.AuraLowEndModeKey
 import echo.music.iad1tya.extensions.togglePlayPause
 import echo.music.iad1tya.utils.rememberPreference
+import echo.music.iad1tya.ui.theme.NothingRed
+import echo.music.iad1tya.ui.theme.cyberpunk
+import echo.music.iad1tya.ui.theme.isCyberpunkTheme
+import echo.music.iad1tya.ui.theme.isNothingTheme
+import echo.music.iad1tya.ui.theme.nothing
 import kotlinx.coroutines.delay
 
 /**
@@ -149,8 +154,20 @@ fun AuraLiveIsland(modifier: Modifier = Modifier) {
       targetValue = targetWidth,
       animationSpec =
         spring(
-          dampingRatio = if (lowEndPerformance) 0.95f else 0.82f,
-          stiffness = if (lowEndPerformance) 680f else 380f,
+          dampingRatio =
+            when {
+              lowEndPerformance -> 0.95f
+              isCyberpunk -> 0.76f
+              isNothing -> 0.85f
+              else -> 0.82f
+            },
+          stiffness =
+            when {
+              lowEndPerformance -> 680f
+              isCyberpunk -> 620f
+              isNothing -> 550f
+              else -> 380f
+            },
         ),
       label = "auraIslandWidth",
     )
@@ -159,29 +176,114 @@ fun AuraLiveIsland(modifier: Modifier = Modifier) {
       targetValue = targetHeight,
       animationSpec =
         spring(
-          dampingRatio = if (lowEndPerformance) 0.95f else 0.82f,
-          stiffness = if (lowEndPerformance) 680f else 380f,
+          dampingRatio =
+            when {
+              lowEndPerformance -> 0.95f
+              isCyberpunk -> 0.76f
+              isNothing -> 0.85f
+              else -> 0.82f
+            },
+          stiffness =
+            when {
+              lowEndPerformance -> 680f
+              isCyberpunk -> 620f
+              isNothing -> 550f
+              else -> 380f
+            },
         ),
       label = "auraIslandHeight",
     )
 
   val scheme = MaterialTheme.colorScheme
-  val glassBrush =
-    Brush.linearGradient(
-      listOf(
-        Color(0xF51B1D24),
-        Color(0xF0262932),
-        Color(0xF20D0F14),
-      ),
-    )
-  val glassBorder =
-    Brush.linearGradient(
-      listOf(
-        Color.White.copy(alpha = 0.62f),
-        scheme.primary.copy(alpha = 0.56f),
-        Color.White.copy(alpha = 0.16f),
-      ),
-    )
+  val islandText =
+    when {
+      isCyberpunk -> cyber.textPrimary
+      isNothing -> nothing.textPrimary
+      else -> Color.White
+    }
+  val islandMutedText =
+    when {
+      isCyberpunk -> cyber.textSecondary
+      isNothing -> nothing.textSecondary
+      else -> Color.White.copy(alpha = 0.68f)
+    }
+  val islandAccent =
+    when {
+      isCyberpunk -> cyber.accentCyan
+      isNothing -> NothingRed
+      else -> scheme.primary
+    }
+  val islandBackgroundBrush =
+    when {
+      isCyberpunk ->
+        Brush.linearGradient(listOf(cyber.surface2, cyber.canvas, cyber.surface1))
+      isNothing ->
+        Brush.linearGradient(listOf(nothing.surface1, nothing.canvas, nothing.surface1))
+      else ->
+        Brush.linearGradient(
+          listOf(Color(0xF51B1D24), Color(0xF0262932), Color(0xF20D0F14)),
+        )
+    }
+  val islandBorderBrush =
+    when {
+      isCyberpunk ->
+        Brush.linearGradient(listOf(cyber.accentCyan, cyber.accentMagenta, cyber.accentYellow))
+      isNothing ->
+        Brush.linearGradient(
+          listOf(nothing.textPrimary.copy(alpha = 0.78f), NothingRed, nothing.border),
+        )
+      else ->
+        Brush.linearGradient(
+          listOf(
+            Color.White.copy(alpha = 0.62f),
+            scheme.primary.copy(alpha = 0.56f),
+            Color.White.copy(alpha = 0.16f),
+          ),
+        )
+    }
+  val controlBandBrush =
+    when {
+      isCyberpunk ->
+        Brush.verticalGradient(listOf(cyber.surface2, cyber.surface1))
+      isNothing ->
+        Brush.verticalGradient(listOf(nothing.surface2, nothing.surface1))
+      else ->
+        Brush.verticalGradient(
+          listOf(Color.White.copy(alpha = 0.13f), Color.White.copy(alpha = 0.055f)),
+        )
+    }
+  val controlBorder =
+    when {
+      isCyberpunk -> cyber.border
+      isNothing -> nothing.border
+      else -> Color.White.copy(alpha = 0.17f)
+    }
+  val controlButtonShape =
+    if (isCyberpunk) cyber.pillShape else CircleShape
+  val controlBandShape =
+    when {
+      isCyberpunk -> cyber.cardShape
+      isNothing -> RoundedCornerShape(18.dp)
+      else -> RoundedCornerShape(22.dp)
+    }
+  val playButtonBrush =
+    when {
+      isCyberpunk -> Brush.verticalGradient(listOf(cyber.accentCyan, cyber.accentMagenta))
+      isNothing -> Brush.verticalGradient(listOf(nothing.textPrimary, nothing.surface2))
+      else -> Brush.verticalGradient(listOf(Color.White, Color(0xFFE3E9F5)))
+    }
+  val playButtonContentColor =
+    when {
+      isCyberpunk -> cyber.canvas
+      isNothing -> nothing.canvas
+      else -> Color(0xFF151820)
+    }
+  val playButtonBorder =
+    when {
+      isCyberpunk -> cyber.accentYellow
+      isNothing -> nothing.textPrimary.copy(alpha = 0.75f)
+      else -> Color.White.copy(alpha = 0.92f)
+    }
 
   Box(modifier = modifier) {
     // This transparent hit target makes a tap anywhere outside the expanded card collapse it.
@@ -235,7 +337,11 @@ fun AuraLiveIsland(modifier: Modifier = Modifier) {
         val shape =
           when {
             docked -> CircleShape
+            expanded && isCyberpunk -> cyber.cardShape
+            expanded && isNothing -> RoundedCornerShape(24.dp)
             expanded -> RoundedCornerShape(30.dp)
+            isCyberpunk -> cyber.pillShape
+            isNothing -> RoundedCornerShape(22.dp)
             else -> RoundedCornerShape(50)
           }
 
@@ -245,8 +351,8 @@ fun AuraLiveIsland(modifier: Modifier = Modifier) {
               .height(islandHeight)
               .shadow(if (lowEndPerformance) 5.dp else 12.dp, shape, clip = false)
               .clip(shape)
-              .background(glassBrush)
-              .border(1.dp, glassBorder, shape)
+              .background(islandBackgroundBrush)
+              .border(if (isCyberpunk) 1.5.dp else 1.dp, islandBorderBrush, shape)
               .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
@@ -295,7 +401,7 @@ fun AuraLiveIsland(modifier: Modifier = Modifier) {
                     targetValue = 1f,
                     animationSpec =
                       infiniteRepeatable(
-                        tween(if (lowEndPerformance) 3_800 else 3_000),
+                        tween(when { lowEndPerformance -> 3_800; isCyberpunk -> 2_200; isNothing -> 3_600; else -> 3_000 }),
                         repeatMode = RepeatMode.Reverse,
                       ),
                     label = "dockOrbPhase",
@@ -303,11 +409,11 @@ fun AuraLiveIsland(modifier: Modifier = Modifier) {
                 val rimBrush =
                   Brush.sweepGradient(
                     listOf(
-                      Color.White.copy(alpha = 0.98f),
-                      scheme.primary.copy(alpha = 0.98f),
-                      scheme.tertiary.copy(alpha = 0.48f),
-                      Color.White.copy(alpha = 0.82f),
-                      scheme.primary.copy(alpha = 0.70f),
+                      islandText.copy(alpha = 0.98f),
+                      islandAccent.copy(alpha = 0.98f),
+                      (if (isCyberpunk) cyber.accentMagenta else if (isNothing) NothingRed else scheme.tertiary).copy(alpha = 0.55f),
+                      islandText.copy(alpha = 0.82f),
+                      islandAccent.copy(alpha = 0.70f),
                     ),
                   )
                 Box(
@@ -329,10 +435,10 @@ fun AuraLiveIsland(modifier: Modifier = Modifier) {
                       .background(
                         Brush.radialGradient(
                           listOf(
-                            Color.White.copy(alpha = 0.34f),
-                            scheme.primary.copy(alpha = 0.24f),
-                            Color(0xFF171923),
-                            Color(0xFF05060A),
+                            islandText.copy(alpha = 0.34f),
+                            islandAccent.copy(alpha = 0.24f),
+                            if (isCyberpunk) cyber.surface2 else if (isNothing) nothing.surface2 else Color(0xFF171923),
+                            if (isCyberpunk) cyber.canvas else if (isNothing) nothing.canvas else Color(0xFF05060A),
                           ),
                         ),
                       )
@@ -409,7 +515,7 @@ fun AuraLiveIsland(modifier: Modifier = Modifier) {
                     Column(modifier = Modifier.weight(1f)) {
                       Text(
                         text = mediaMetadata?.title.orEmpty().ifBlank { stringResource(R.string.app_name) },
-                        color = Color.White,
+                        color = islandText,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         style = MaterialTheme.typography.titleSmall.copy(
@@ -421,7 +527,7 @@ fun AuraLiveIsland(modifier: Modifier = Modifier) {
                       Text(
                         text = mediaMetadata?.artists?.joinToString { it.name }.orEmpty()
                           .ifBlank { stringResource(R.string.aura_live_island_now_playing) },
-                        color = Color.White.copy(alpha = 0.68f),
+                        color = islandMutedText,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
@@ -433,13 +539,9 @@ fun AuraLiveIsland(modifier: Modifier = Modifier) {
                     modifier =
                       Modifier.fillMaxWidth()
                         .height(58.dp)
-                        .clip(RoundedCornerShape(22.dp))
-                        .background(
-                          Brush.verticalGradient(
-                            listOf(Color.White.copy(alpha = 0.13f), Color.White.copy(alpha = 0.055f)),
-                          ),
-                        )
-                        .border(1.dp, Color.White.copy(alpha = 0.17f), RoundedCornerShape(22.dp))
+                        .clip(controlBandShape)
+                        .background(controlBandBrush)
+                        .border(1.dp, controlBorder, controlBandShape)
                         .padding(horizontal = 10.dp, vertical = 5.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceEvenly,
@@ -448,14 +550,20 @@ fun AuraLiveIsland(modifier: Modifier = Modifier) {
                       onClick = { playerConnection.seekToPrevious() },
                       modifier =
                         Modifier.size(42.dp)
-                          .clip(CircleShape)
-                          .background(Color.White.copy(alpha = 0.09f))
-                          .border(1.dp, Color.White.copy(alpha = 0.14f), CircleShape),
+                          .clip(controlButtonShape)
+                          .background(
+                            when {
+                              isCyberpunk -> cyber.surface1
+                              isNothing -> nothing.surface1
+                              else -> Color.White.copy(alpha = 0.09f)
+                            },
+                          )
+                          .border(1.dp, controlBorder, controlButtonShape),
                     ) {
                       Icon(
                         painter = painterResource(R.drawable.skip_previous),
                         contentDescription = "Previous track",
-                        tint = Color.White.copy(alpha = 0.94f),
+                        tint = islandText.copy(alpha = 0.94f),
                         modifier = Modifier.size(21.dp),
                       )
                     }
@@ -463,13 +571,9 @@ fun AuraLiveIsland(modifier: Modifier = Modifier) {
                       onClick = { playerConnection.togglePlayPause() },
                       modifier =
                         Modifier.size(48.dp)
-                          .clip(CircleShape)
-                          .background(
-                            Brush.verticalGradient(
-                              listOf(Color.White, Color(0xFFE3E9F5)),
-                            ),
-                          )
-                          .border(1.dp, Color.White.copy(alpha = 0.92f), CircleShape),
+                          .clip(controlButtonShape)
+                          .background(playButtonBrush)
+                          .border(1.dp, playButtonBorder, controlButtonShape),
                     ) {
                       AnimatedContent(
                         targetState = isPlaying,
@@ -483,7 +587,7 @@ fun AuraLiveIsland(modifier: Modifier = Modifier) {
                           painter = painterResource(if (playing) R.drawable.pause else R.drawable.play),
                           contentDescription =
                             stringResource(if (playing) R.string.aura_live_island_pause else R.string.aura_live_island_play),
-                          tint = Color(0xFF151820),
+                          tint = playButtonContentColor,
                           modifier = Modifier.size(23.dp),
                         )
                       }
@@ -492,14 +596,20 @@ fun AuraLiveIsland(modifier: Modifier = Modifier) {
                       onClick = { playerConnection.seekToNext() },
                       modifier =
                         Modifier.size(42.dp)
-                          .clip(CircleShape)
-                          .background(Color.White.copy(alpha = 0.09f))
-                          .border(1.dp, Color.White.copy(alpha = 0.14f), CircleShape),
+                          .clip(controlButtonShape)
+                          .background(
+                            when {
+                              isCyberpunk -> cyber.surface1
+                              isNothing -> nothing.surface1
+                              else -> Color.White.copy(alpha = 0.09f)
+                            },
+                          )
+                          .border(1.dp, controlBorder, controlButtonShape),
                     ) {
                       Icon(
                         painter = painterResource(R.drawable.skip_next),
                         contentDescription = "Next track",
-                        tint = Color.White.copy(alpha = 0.94f),
+                        tint = islandText.copy(alpha = 0.94f),
                         modifier = Modifier.size(21.dp),
                       )
                     }
@@ -521,7 +631,7 @@ fun AuraLiveIsland(modifier: Modifier = Modifier) {
                   Column(modifier = Modifier.weight(1f)) {
                     Text(
                       text = mediaMetadata?.title.orEmpty().ifBlank { stringResource(R.string.app_name) },
-                      color = Color.White,
+                      color = islandText,
                       maxLines = 1,
                       overflow = TextOverflow.Ellipsis,
                       style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
@@ -533,7 +643,7 @@ fun AuraLiveIsland(modifier: Modifier = Modifier) {
                       style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp, letterSpacing = 1.sp),
                     )
                   }
-                  AuraIslandWaveform(isPlaying = isPlaying, tint = scheme.primary, animated = !lowEndPerformance && isPlaying)
+                  AuraIslandWaveform(isPlaying = isPlaying, tint = islandAccent, animated = !lowEndPerformance && isPlaying)
                 }
               }
 
@@ -549,7 +659,7 @@ fun AuraLiveIsland(modifier: Modifier = Modifier) {
                     cornerRadius = 9.dp,
                   )
                   Spacer(Modifier.width(12.dp))
-                  AuraIslandWaveform(isPlaying = isPlaying, tint = scheme.primary, animated = !lowEndPerformance && isPlaying)
+                  AuraIslandWaveform(isPlaying = isPlaying, tint = islandAccent, animated = !lowEndPerformance && isPlaying)
                 }
               }
             }
@@ -563,7 +673,7 @@ fun AuraLiveIsland(modifier: Modifier = Modifier) {
                 .height(1.dp)
                 .background(
                   Brush.horizontalGradient(
-                    listOf(Color.Transparent, Color.White.copy(alpha = 0.56f), Color.Transparent),
+                    listOf(Color.Transparent, islandText.copy(alpha = 0.56f), Color.Transparent),
                   ),
                 ),
           )
@@ -579,11 +689,23 @@ private fun IslandArtwork(
   size: Dp,
   cornerRadius: Dp,
 ) {
+  val artworkSurface =
+    when {
+      MaterialTheme.isCyberpunkTheme -> MaterialTheme.cyberpunk.surface2
+      MaterialTheme.isNothingTheme -> MaterialTheme.nothing.surface2
+      else -> Color.White.copy(alpha = 0.10f)
+    }
+  val artworkIcon =
+    when {
+      MaterialTheme.isCyberpunkTheme -> MaterialTheme.cyberpunk.accentCyan
+      MaterialTheme.isNothingTheme -> MaterialTheme.nothing.textSecondary
+      else -> Color.White.copy(alpha = 0.80f)
+    }
   Box(
     modifier =
       Modifier.size(size)
         .clip(RoundedCornerShape(cornerRadius))
-        .background(Color.White.copy(alpha = 0.10f)),
+        .background(artworkSurface),
     contentAlignment = Alignment.Center,
   ) {
     if (!url.isNullOrBlank()) {
@@ -597,7 +719,7 @@ private fun IslandArtwork(
       Icon(
         painter = painterResource(R.drawable.music_note),
         contentDescription = null,
-        tint = Color.White.copy(alpha = 0.80f),
+        tint = artworkIcon,
         modifier = Modifier.size(size * 0.48f),
       )
     }

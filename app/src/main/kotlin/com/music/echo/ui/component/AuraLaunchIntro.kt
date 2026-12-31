@@ -1,13 +1,5 @@
 package echo.music.iad1tya.ui.component
 
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.painterResource
-
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -191,21 +183,6 @@ fun AuraLaunchIntro(onFinished: () -> Unit, modifier: Modifier = Modifier) {
         factory = { viewContext -> SurfaceView(viewContext).also(player::setVideoSurfaceView) },
         modifier = Modifier.sizeIn(maxWidth = 480.dp, maxHeight = 480.dp).aspectRatio(1f),
       )
-      Box(
-        modifier =
-          Modifier
-            .size(112.dp)
-            .clip(CircleShape)
-            .background(LaunchIntroBackground.copy(alpha = 0.94f)),
-        contentAlignment = Alignment.Center,
-      ) {
-        Image(
-          painter = painterResource(R.drawable.aura_launcher_foreground),
-          contentDescription = "AURA Music",
-          contentScale = ContentScale.Fit,
-          modifier = Modifier.size(94.dp),
-        )
-      }
     }
   }
 }
