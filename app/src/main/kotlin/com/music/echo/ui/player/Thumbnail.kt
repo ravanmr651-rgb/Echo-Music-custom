@@ -98,8 +98,10 @@ import echo.music.iad1tya.constants.ThumbnailCornerRadiusKey
 import echo.music.iad1tya.extensions.metadata
 import echo.music.iad1tya.listentogether.RoomRole
 import echo.music.iad1tya.spotify.Spotify
-import echo.music.iad1tya.ui.component.NothingArtworkFrame
+import echo.music.iad1tya.ui.component.cyberpunkNeonBorder
 import echo.music.iad1tya.ui.theme.NothingTextStyles
+import echo.music.iad1tya.ui.theme.cyberpunk
+import echo.music.iad1tya.ui.theme.isCyberpunkTheme
 import echo.music.iad1tya.ui.theme.isNothingTheme
 import echo.music.iad1tya.ui.theme.nothing
 import echo.music.iad1tya.ui.utils.resize
@@ -287,10 +289,20 @@ fun Thumbnail(
       defaultValue = PlayerBackgroundStyle.GRADIENT,
     )
   val isLocalMedia = mediaMetadata?.id?.isLocalMediaId() == true
-  val playerBackground = playerBackgroundPref
+  val isNothingTheme = MaterialTheme.isNothingTheme
+  val isCyberpunkTheme = MaterialTheme.isCyberpunkTheme
+  val nothingTokens = MaterialTheme.nothing
+  val cyberTokens = MaterialTheme.cyberpunk
+  val playerBackground =
+    if (isNothingTheme || isCyberpunkTheme) PlayerBackgroundStyle.DEFAULT else playerBackgroundPref
   val thumbnailCornerRadius by rememberPreference(ThumbnailCornerRadiusKey, defaultValue = 3f)
 
-  val textBackgroundColor = getTextColor(playerBackground)
+  val textBackgroundColor =
+    when {
+      isCyberpunkTheme -> cyberTokens.textPrimary
+      isNothingTheme -> nothingTokens.textPrimary
+      else -> getTextColor(playerBackground)
+    }
 
   val thumbnailLazyGridState = rememberLazyGridState()
 
@@ -609,6 +621,10 @@ private fun ThumbnailItem(
   val rotatingThumbnail by rememberPreference(RotatingThumbnailKey, defaultValue = false)
   val isPlaying by playerConnection.isPlaying.collectAsState()
   val isCurrentItem = item.mediaId == currentMediaId
+  val isNothing = MaterialTheme.isNothingTheme
+  val isCyberpunk = MaterialTheme.isCyberpunkTheme
+  val nothingTokens = MaterialTheme.nothing
+  val cyberTokens = MaterialTheme.cyberpunk
 
   val lowEndPerformance by rememberPreference(AuraLowEndModeKey, defaultValue = true)
   val reduceMotion by rememberPreference(ReduceMotionKey, defaultValue = false)
@@ -699,21 +715,34 @@ private fun ThumbnailItem(
         Modifier.size(dimensions.thumbnailSize)
           .graphicsLayer { rotationZ = rotation }
           .clip(
-            if (rotatingThumbnail) {
-              MaterialShapes.Clover8Leaf.toShape()
-            } else {
-              RoundedCornerShape(dimensions.cornerRadius)
+            when {
+              isCyberpunk -> cyberTokens.cardShape
+              isNothing -> RoundedCornerShape(20.dp)
+              rotatingThumbnail -> MaterialShapes.Clover8Leaf.toShape()
+              else -> RoundedCornerShape(dimensions.cornerRadius)
             },
           )
           .graphicsLayer {
-             rotationZ = -rotation
-             val immersiveActive = isCurrentItem && isPlaying && !rotatingThumbnail && !lowEndPerformance && !reduceMotion
-             rotationX = if (immersiveActive) immersiveTiltX else 0f
-             rotationY = if (immersiveActive) immersiveTiltY else 0f
-             cameraDistance = 18f * density
-             shadowElevation = if (isCurrentItem && !lowEndPerformance) 10f else 0f
-             translationY = if (immersiveActive) -3f else 0f
-           }
+            rotationZ = -rotation
+            val immersiveActive =
+              isCurrentItem && isPlaying && !rotatingThumbnail && !lowEndPerformance && !reduceMotion
+            rotationX = if (immersiveActive) immersiveTiltX else 0f
+            rotationY = if (immersiveActive) immersiveTiltY else 0f
+            cameraDistance = 18f * density
+            shadowElevation = if (isCurrentItem && !lowEndPerformance) 10f else 0f
+            translationY = if (immersiveActive) -3f else 0f
+          }
+          .then(
+            when {
+              isCyberpunk ->
+                Modifier.cyberpunkNeonBorder(
+                  shape = cyberTokens.cardShape,
+                  highlighted = isCurrentItem && isPlaying,
+                )
+              isNothing -> Modifier.border(1.dp, nothingTokens.border, RoundedCornerShape(20.dp))
+              else -> Modifier
+            },
+          )
     ) {
       if (hidePlayerThumbnail) {
         HiddenThumbnailPlaceholder(textBackgroundColor = textBackgroundColor)
@@ -935,9 +964,27 @@ private fun ThumbnailItem(
 @Composable
 private fun HiddenThumbnailPlaceholder(textBackgroundColor: Color, modifier: Modifier = Modifier) {
   val isNothing = MaterialTheme.isNothingTheme
+  val isCyberpunk = MaterialTheme.isCyberpunkTheme
   val tokens = MaterialTheme.nothing
+  val cyberTokens = MaterialTheme.cyberpunk
   Box(
-    modifier = modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceVariant),
+    modifier =
+      modifier.fillMaxSize()
+        .background(
+          when {
+            isCyberpunk -> cyberTokens.surface1
+            isNothing -> tokens.surface1
+            else -> MaterialTheme.colorScheme.surfaceVariant
+          },
+        )
+        .then(
+          when {
+            isCyberpunk ->
+              Modifier.cyberpunkNeonBorder(cyberTokens.cardShape, highlighted = true)
+            isNothing -> Modifier.border(1.dp, tokens.border, RoundedCornerShape(20.dp))
+            else -> Modifier
+          },
+        ),
     contentAlignment = Alignment.Center,
   ) {
     Icon(
