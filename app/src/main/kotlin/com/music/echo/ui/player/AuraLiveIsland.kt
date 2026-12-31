@@ -93,6 +93,10 @@ fun AuraLiveIsland(modifier: Modifier = Modifier) {
   val lowEndPerformance by rememberPreference(AuraLowEndModeKey, defaultValue = false)
   val mediaMetadata by playerConnection.mediaMetadata.collectAsStateWithLifecycle()
   val isPlaying by playerConnection.isPlaying.collectAsStateWithLifecycle()
+  val isCyberpunk = MaterialTheme.isCyberpunkTheme
+  val isNothing = MaterialTheme.isNothingTheme
+  val cyber = MaterialTheme.cyberpunk
+  val nothing = MaterialTheme.nothing
 
   var expanded by remember { mutableStateOf(false) }
   var compact by remember { mutableStateOf(true) }
