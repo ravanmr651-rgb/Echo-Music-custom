@@ -1226,7 +1226,7 @@ fun HomeScreen(
                             text = song.artists.joinToString { it.name },
                             style =
                               when {
-                                isCyberpunk -> CyberpunkTextStyles.meta
+                                isCyberpunk -> CyberpunkTextStyles.monoBadge
                                 isNothing -> NothingTextStyles.body
                                 else -> MaterialTheme.typography.titleMedium
                               },
