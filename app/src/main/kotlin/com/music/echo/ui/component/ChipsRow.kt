@@ -238,7 +238,7 @@ fun <Int> ChoiceChipsRow(
       Box(contentAlignment = Alignment.Center) {
         FilterChip(
           selected = false,
-          modifier = Modifier.padding(horizontal = 4.dp),
+
           onClick = {
             menuExpanded = !menuExpanded
             expandIconDegree -= 180
@@ -317,14 +317,13 @@ fun <Int> ChoiceChipsRow(
                 )
             },
           modifier =
-            Modifier
-              .then(
-                if (isCyberpunk) {
-                  Modifier.cyberpunkNeonBorder(cyber.pillShape, highlighted = false)
-                } else {
-                  Modifier
-                },
-              ),
+            Modifier.padding(horizontal = 4.dp).then(
+              if (isCyberpunk) {
+                Modifier.cyberpunkNeonBorder(cyber.pillShape, highlighted = false)
+              } else {
+                Modifier
+              },
+            ),
         )
 
         DropdownMenu(
