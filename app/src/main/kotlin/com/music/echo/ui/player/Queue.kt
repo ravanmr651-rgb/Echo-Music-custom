@@ -138,6 +138,8 @@ import echo.music.iad1tya.ui.component.LocalBottomSheetPageState
 import echo.music.iad1tya.ui.component.LocalMenuState
 import echo.music.iad1tya.ui.component.MediaMetadataListItem
 import echo.music.iad1tya.ui.component.MixQueueSwitches
+import echo.music.iad1tya.ui.component.NothingDottedDivider
+import echo.music.iad1tya.ui.component.NothingPillButton
 import echo.music.iad1tya.ui.component.cyberpunkNeonBorder
 import echo.music.iad1tya.ui.menu.PlayerMenu
 import echo.music.iad1tya.ui.menu.QueueMenu
@@ -1040,6 +1042,52 @@ fun Queue(
           }
         }
 
+        if (isNothingTheme) {
+          Row(
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp).fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+          ) {
+            NothingPillButton(
+              text = stringResource(R.string.shuffle),
+              iconRes = R.drawable.shuffle,
+              onClick = { playerConnection.player.shuffleModeEnabled = !shuffleModeEnabled },
+              primary = shuffleModeEnabled,
+              enabled = !isListenTogetherGuest,
+              modifier = Modifier.weight(1f),
+            )
+            NothingPillButton(
+              text = stringResource(R.string.repeat),
+              iconRes =
+                when (repeatMode) {
+                  Player.REPEAT_MODE_ALL -> R.drawable.repeat
+                  Player.REPEAT_MODE_ONE -> R.drawable.repeat_one
+                  else -> R.drawable.repeat
+                },
+              onClick = { playerConnection.player.toggleRepeatMode() },
+              primary = repeatMode != Player.REPEAT_MODE_OFF,
+              enabled = !isListenTogetherGuest,
+              modifier = Modifier.weight(1f),
+            )
+            NothingPillButton(
+              text = stringResource(R.string.start_an_radio),
+              iconRes = R.drawable.radio,
+              onClick = {
+                Toast.makeText(
+                    context,
+                    context.getString(R.string.starting_radio),
+                    Toast.LENGTH_SHORT,
+                  )
+                  .show()
+                playerConnection.startRadioSeamlessly()
+              },
+              primary = false,
+              enabled = !isListenTogetherGuest,
+              modifier = Modifier.weight(1f),
+            )
+          }
+          NothingDottedDivider(modifier = Modifier.padding(horizontal = 16.dp, vertical = 2.dp))
+        } else {
         Row(
           modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp).fillMaxWidth(),
           horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
@@ -1145,6 +1193,7 @@ fun Queue(
               )
             }
           }
+        }
         }
 
         if (!isEpisode && !isListenTogetherGuest) {
