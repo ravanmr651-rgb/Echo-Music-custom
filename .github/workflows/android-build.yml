@@ -84,7 +84,7 @@ jobs:
         echo "Unit tests could not complete after 3 attempts because Maven Central kept rate-limiting requests."
         exit 1
 
-    # Pull requests can produce an unsigned debug APK for device smoke testing.
+    # Pull requests can produce an isolated optimized test APK, signed only with the CI debug key.
     # Never expose the persistent release signing key to pull-request code.
     - name: Prepare Android debug signing key
       if: ${{ github.event_name == 'pull_request' }}
@@ -102,12 +102,12 @@ jobs:
             -dname "CN=Android Debug,O=Android,C=US"
         fi
 
-    - name: Build Universal FOSS debug APK
+    - name: Build optimized ARM64 FOSS test APK
       if: ${{ github.event_name == 'pull_request' }}
       run: |
         set -o pipefail
         chmod +x gradlew
-        ./gradlew :app:assembleUniversalFossDebug --stacktrace --warning-mode all 2>&1 | tee /tmp/aura-apk-build.log
+        ./gradlew :app:assembleArm64FossBenchmark --stacktrace --warning-mode all 2>&1 | tee /tmp/aura-apk-build.log
 
     # Keep the full Gradle failure output available as an artifact so compiler
     # errors can be fixed from their actual file/line instead of guessed.
@@ -115,7 +115,7 @@ jobs:
       if: ${{ failure() && github.event_name == 'pull_request' }}
       uses: actions/upload-artifact@v7
       with:
-        name: AURA-v1.5.1-Build-Diagnostics
+        name: AURA-v1.5.2-Build-Diagnostics
         path: |
           /tmp/aura-apk-build.log
           app/build/reports/
@@ -126,8 +126,8 @@ jobs:
       if: ${{ github.event_name == 'pull_request' }}
       uses: actions/upload-artifact@v7
       with:
-        name: AURA-Music-NEBULA-Debug-APK
-        path: app/build/outputs/apk/universalFoss/debug/*.apk
+        name: AURA-Music-v1.5.2-ARM64-Optimized-Test-APK
+        path: app/build/outputs/apk/arm64Foss/benchmark/*.apk
         if-no-files-found: error
         retention-days: 14
 

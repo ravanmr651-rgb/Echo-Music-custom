@@ -698,106 +698,32 @@ fun HomeScreen(
           }
         } == true)
 
-  val homeSections =
-    remember(
-      randomizeHomeOrder,
-      randomSeed,
-      showSpeedDial,
-      showHeroCarousel,
-      showCommunity,
-      showMoodAndGenres,
-      speedDialItems,
-      heroSongs,
-      dailyDiscover,
-      accountPlaylists,
-      forgottenFavorites,
-      communityPlaylists,
-      similarRecommendations,
-      homePage?.sections,
-      explorePage?.moodAndGenres,
-      aiRecommendedPlaylist,
-      isPodcastPage,
-      selectedChip,
-    ) {
-      val list = mutableListOf<HomeSection>()
-
-      if (isPodcastPage) {
-        // Exclude hero carousel banner, speed dial, keep listening, and all music sections.
-        // Only keep home page sections that contain podcast items.
-        homePage?.sections?.indices?.forEach { i ->
-          val section = homePage?.sections?.getOrNull(i)
-          val hasPodcastItems =
-            section?.items?.any {
-              (it is SongItem && it.isPodcastEpisode) || (it is PlaylistItem && it.isPodcast)
-            } == true
-          if (hasPodcastItems) {
-            list.add(HomeSection.HomePageSection(i))
+  // Keep the default Home lightweight and close to Echo's reference layout:
+  // the hero carousel is followed directly by Forgotten Favorites.
+  // Podcast and selected-chip pages still use their normal YouTube Music sections.
+  val homeSections: List<HomeSection> =
+    remember(showHeroCarousel, heroSongs, forgottenFavorites, isPodcastPage, selectedChip, homePage?.sections) {
+      val sections = homePage?.sections.orEmpty()
+      when {
+        isPodcastPage ->
+          sections.mapIndexedNotNull { index, section ->
+            val hasPodcastItems =
+              section.items.any {
+                (it is SongItem && it.isPodcastEpisode) || (it is PlaylistItem && it.isPodcast)
+              }
+            if (hasPodcastItems) HomeSection.HomePageSection(index) else null
           }
-        }
-        return@remember list
-      }
 
-      // A selected chip shows only that chip's content; the personal sections live on the main
-      // Home.
-      if (selectedChip == null) {
-        if (showHeroCarousel && heroSongs.isNotEmpty()) list.add(HomeSection.HeroCarousel)
-        if (
-          dailyDiscover?.isNotEmpty() == true || aiRecommendedPlaylist?.second?.isNotEmpty() == true
-        )
-          list.add(HomeSection.MadeForYou)
-        if (accountPlaylists?.isNotEmpty() == true) list.add(HomeSection.AccountPlaylists)
-        if (showCommunity && communityPlaylists?.isNotEmpty() == true)
-          list.add(HomeSection.FromTheCommunity)
-        if (forgottenFavorites?.isNotEmpty() == true) list.add(HomeSection.ForgottenFavorites)
-
-        similarRecommendations?.indices?.take(HomeSimilarSectionLimit)?.forEach { i ->
-          list.add(HomeSection.SimilarRecommendation(i))
-        }
-
-        if (showMoodAndGenres && explorePage?.moodAndGenres != null)
-          list.add(HomeSection.MoodAndGenres)
-      }
-
-      homePage?.sections?.indices?.forEach { i ->
-        val section = homePage?.sections?.getOrNull(i)
-        if (section != null && !section.isStationListenTogether) {
-          list.add(HomeSection.HomePageSection(i))
-        }
-      }
-
-      // Shortcuts and the carousel stay on top, and the YouTube Music sections stay last because
-      // they keep loading more as you scroll; only the personal sections in between are ordered.
-      val middleOrder =
-        if (randomizeHomeOrder) {
-          list.associateWith { section ->
-            Random(randomSeed + section.id.hashCode()).nextInt(0, 1000)
+        selectedChip != null ->
+          sections.mapIndexedNotNull { index, section ->
+            if (!section.isStationListenTogether) HomeSection.HomePageSection(index) else null
           }
-        } else {
-          list.associateWith { section ->
-            when (section) {
-              HomeSection.MadeForYou -> 900
-              HomeSection.AccountPlaylists -> 800
-              HomeSection.FromTheCommunity -> 700
-              is HomeSection.SimilarRecommendation -> 600 - section.index
-              HomeSection.ForgottenFavorites -> 500
-              HomeSection.MoodAndGenres -> 400
-              else -> 0
-            }
-          }
-        }
 
-      // As on YouTube Music, its first sections ("Listen again", "Quick picks", ...) come right
-      // after the shortcuts; the personal sections follow, then the rest of YouTube Music's, which
-      // keep loading as you scroll.
-      list.sortedByDescending { section ->
-        when (section) {
-          HomeSection.HeroCarousel -> 20000
-          HomeSection.Shortcuts -> 19000
-          is HomeSection.HomePageSection ->
-            if (section.index < HomeLeadingYouTubeSections) 10000 - section.index
-            else -section.index
-          else -> 1000 + (middleOrder[section] ?: 0)
-        }
+        else ->
+          buildList<HomeSection> {
+            if (showHeroCarousel && heroSongs.isNotEmpty()) add(HomeSection.HeroCarousel)
+            if (forgottenFavorites?.isNotEmpty() == true) add(HomeSection.ForgottenFavorites)
+          }
       }
     }
 

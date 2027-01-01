@@ -43,6 +43,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -533,19 +534,20 @@ fun Modifier.cyberpunkNeonBorder(
 @Composable
 fun Modifier.cyberpunkScanlines(alpha: Float = 0.035f): Modifier {
   val tokens = MaterialTheme.cyberpunk
-  return this.drawWithContent {
-    drawContent()
+  return this.drawWithCache {
     val lineColor = tokens.accentCyan.copy(alpha = alpha)
-    val step = 4.dp.toPx()
-    var y = 0f
-    while (y < size.height) {
-      drawLine(
-        color = lineColor,
-        start = Offset(0f, y),
-        end = Offset(size.width, y),
-        strokeWidth = 1f,
-      )
-      y += step
+    val step = 4.dp.toPx().coerceAtLeast(1f)
+    val scanlinePath = Path().apply {
+      var y = 0f
+      while (y < size.height) {
+        moveTo(0f, y)
+        lineTo(size.width, y)
+        y += step
+      }
+    }
+    onDrawWithContent {
+      drawContent()
+      drawPath(scanlinePath, color = lineColor, style = Stroke(width = 1f))
     }
   }
 }

@@ -166,6 +166,14 @@ android {
       signingConfig = signingConfigs.getByName("debug")
       buildConfigField("String", "ARCHITECTURE", "\"debug\"")
     }
+    create("benchmark") {
+      initWith(getByName("release"))
+      applicationIdSuffix = ".benchmark"
+      versionNameSuffix = "-benchmark"
+      isDebuggable = false
+      signingConfig = signingConfigs.getByName("debug")
+      buildConfigField("String", "ARCHITECTURE", "\"benchmark\"")
+    }
   }
 
   compileOptions {
