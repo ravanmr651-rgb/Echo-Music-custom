@@ -13,6 +13,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -54,7 +55,7 @@ fun DiscordExperimental(navController: NavController) {
   val (button2Label, onButton2LabelChange) =
     rememberPreference(
       key = DiscordActivityButton2LabelKey,
-      defaultValue = "Go to Echo Music",
+      defaultValue = "Go to AURA Music",
     )
   val (button2Enabled, onButton2EnabledChange) =
     rememberPreference(
@@ -80,8 +81,17 @@ fun DiscordExperimental(navController: NavController) {
   val (button2CustomUrl, onButton2CustomUrlChange) =
     rememberPreference(
       key = DiscordActivityButton2CustomUrlKey,
-      defaultValue = "https://echomusic.fun",
+      defaultValue = "https://github.com/ravanmr651-rgb/Echo-Music-custom",
     )
+
+  LaunchedEffect(button2Label, button2CustomUrl) {
+    if (button2Label == "Go to Echo Music") {
+      onButton2LabelChange("Go to AURA Music")
+    }
+    if (button2CustomUrl == "https://github.com/EchoMusicApp/Echo-Music" || button2CustomUrl == "https://echomusic.fun") {
+      onButton2CustomUrlChange("https://github.com/ravanmr651-rgb/Echo-Music-custom")
+    }
+  }
 
   Scaffold { inner ->
     Column(Modifier.fillMaxSize()) {

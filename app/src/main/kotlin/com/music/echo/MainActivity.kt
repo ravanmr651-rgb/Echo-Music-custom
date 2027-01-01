@@ -15,6 +15,7 @@ import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
@@ -289,6 +290,12 @@ class MainActivity : ComponentActivity() {
 
   private var playerConnection by mutableStateOf<PlayerConnection?>(null)
 
+  /** Plays only for a direct launcher open; the Home screen loads underneath. */
+  private var auraLaunchIntroState = MutableTransitionState(false)
+  private val auraLaunchIntroShowing: Boolean
+    get() = auraLaunchIntroState.currentState || auraLaunchIntroState.targetState
+
+
   /** Voice requests seen so far; only the latest one may start playback. */
   private var voiceRequestCount = 0
 
@@ -330,6 +337,12 @@ class MainActivity : ComponentActivity() {
   override fun onStart() {
     super.onStart()
 
+    if (!auraLaunchIntroShowing) requestNotificationPermission()
+
+    bindService(Intent(this, MusicService::class.java), serviceConnection, BIND_AUTO_CREATE)
+  }
+
+  private fun requestNotificationPermission() {
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
       if (
         ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) !=
@@ -342,8 +355,35 @@ class MainActivity : ComponentActivity() {
         )
       }
     }
+  }
 
-    bindService(Intent(this, MusicService::class.java), serviceConnection, BIND_AUTO_CREATE)
+  private fun shouldPlayAuraLaunchIntro(intent: Intent?): Boolean {
+    if (
+      intent == null ||
+        intent.action != Intent.ACTION_MAIN ||
+        !intent.hasCategory(Intent.CATEGORY_LAUNCHER)
+    ) {
+      return false
+    }
+    if (!dataStore.get(AuraLaunchIntroKey, false)) return false
+    val animatorScale =
+      android.provider.Settings.Global.getFloat(
+        contentResolver,
+        android.provider.Settings.Global.ANIMATOR_DURATION_SCALE,
+        1f,
+      )
+    return animatorScale > 0f
+  }
+
+  private fun onAuraLaunchIntroGone() {
+    if (lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED)) {
+      requestNotificationPermission()
+    }
+  }
+
+  override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
+    com.dpi.DensityScaler.onConfigurationChanged(this, newConfig)
+    super.onConfigurationChanged(newConfig)
   }
 
   override fun onStop() {
@@ -503,13 +543,32 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    val playAuraLaunchIntro =
+      savedInstanceState == null && shouldPlayAuraLaunchIntro(intent)
+    auraLaunchIntroState = MutableTransitionState(playAuraLaunchIntro)
+
     setContent {
-      echomusicApp(
-        playerConnection = playerConnection,
-        database = database,
-        downloadUtil = downloadUtil,
-        syncUtils = syncUtils,
-      )
+      Box(modifier = Modifier.fillMaxSize()) {
+        echomusicApp(
+          playerConnection = playerConnection,
+          database = database,
+          downloadUtil = downloadUtil,
+          syncUtils = syncUtils,
+        )
+        AnimatedVisibility(
+          visibleState = auraLaunchIntroState,
+          enter = fadeIn(),
+          exit = fadeOut(animationSpec = tween(durationMillis = 300)),
+        ) {
+          AuraLaunchIntro(onFinished = { auraLaunchIntroState.targetState = false })
+        }
+        if (playAuraLaunchIntro) {
+          LaunchedEffect(Unit) {
+            snapshotFlow { auraLaunchIntroShowing }.first { !it }
+            onAuraLaunchIntroGone()
+          }
+        }
+      }
     }
   }
 
@@ -741,7 +800,12 @@ class MainActivity : ComponentActivity() {
     LaunchedEffect(useDarkTheme) { setSystemBarAppearance(useDarkTheme) }
 
     val pureBlackEnabled by rememberPreference(PureBlackKey, defaultValue = false)
-    val pureBlack = remember(pureBlackEnabled, useDarkTheme) { pureBlackEnabled && useDarkTheme }
+    val isNothingTheme by rememberPreference(IsNothingThemeKey, defaultValue = false)
+    val isCyberpunkTheme by rememberPreference(IsCyberpunkThemeKey, defaultValue = false)
+    val pureBlack =
+      remember(pureBlackEnabled, useDarkTheme, isNothingTheme, isCyberpunkTheme) {
+        (pureBlackEnabled || isNothingTheme || isCyberpunkTheme) && useDarkTheme
+      }
     val isMonochrome by rememberPreference(IsMonochromeThemeKey, defaultValue = false)
 
     val (selectedThemeColorInt) =
@@ -756,9 +820,17 @@ class MainActivity : ComponentActivity() {
       enableAlbumArtThemeRecoloring,
       isEffectivelyPlaying,
       selectedThemeColor,
+      isNothingTheme,
+      isCyberpunkTheme,
     ) {
       val connection = playerConnection
-      if (!enableAlbumArtThemeRecoloring || !isEffectivelyPlaying || connection == null) {
+      if (
+        isNothingTheme ||
+          isCyberpunkTheme ||
+          !enableAlbumArtThemeRecoloring ||
+          !isEffectivelyPlaying ||
+          connection == null
+      ) {
         themeColor = selectedThemeColor
         return@LaunchedEffect
       }
@@ -798,31 +870,35 @@ class MainActivity : ComponentActivity() {
       darkTheme = useDarkTheme,
       pureBlack = pureBlack,
       isMonochrome = isMonochrome,
+      isNothingTheme = isNothingTheme,
+      isCyberpunkTheme = isCyberpunkTheme,
       themeColor = themeColor,
     ) {
       val hapticHelper = rememberHapticHelper()
 
-      if (showUpdateDialog) {
-        echo.music.iad1tya.echomusic.component.UpdateAvailableDialog(
-          version = availableUpdateVersion,
-          changelog = availableUpdateChangelog,
-          description = availableUpdateDescription,
-          apkUrl = availableUpdateApkUrl,
-          onDismiss = { showUpdateDialog = false },
-        )
-      } else {
-        whatsNewInfo?.let { info ->
-          echo.music.iad1tya.echomusic.updater.WhatsNewDialog(
-            version = BuildConfig.VERSION_NAME,
-            info = info,
-            onDismiss = {
-              echo.music.iad1tya.echomusic.updater.saveLastSeenChangelogVersion(
-                context,
-                BuildConfig.VERSION_NAME,
-              )
-              whatsNewInfo = null
-            },
+      if (!auraLaunchIntroShowing) {
+        if (showUpdateDialog) {
+          echo.music.iad1tya.echomusic.component.UpdateAvailableDialog(
+            version = availableUpdateVersion,
+            changelog = availableUpdateChangelog,
+            description = availableUpdateDescription,
+            apkUrl = availableUpdateApkUrl,
+            onDismiss = { showUpdateDialog = false },
           )
+        } else {
+          whatsNewInfo?.let { info ->
+            echo.music.iad1tya.echomusic.updater.WhatsNewDialog(
+              version = BuildConfig.VERSION_NAME,
+              info = info,
+              onDismiss = {
+                echo.music.iad1tya.echomusic.updater.saveLastSeenChangelogVersion(
+                  context,
+                  BuildConfig.VERSION_NAME,
+                )
+                whatsNewInfo = null
+              },
+            )
+          }
         }
       }
       BoxWithConstraints(
@@ -1150,7 +1226,7 @@ class MainActivity : ComponentActivity() {
               playerBottomSheetState.dismiss()
             }
           } else {
-            if (playerBottomSheetState.isDismissed) {
+            if (playerBottomSheetState.isDismissedOrDismissing) {
               playerBottomSheetState.collapseSoft()
             }
           }

@@ -1,6 +1,17 @@
 @file:Suppress("UnstableApiUsage")
 
 pluginManagement {
+    // AGP 9.0.0 bundles R8 9.0.32, which cannot rewrite Kotlin 2.5 metadata.
+    // R8 9.4.38 includes Kotlin metadata 2.4.0 support required by Kotlin 2.5.
+    buildscript {
+        repositories {
+            google()
+            mavenCentral()
+        }
+        dependencies {
+            classpath("com.android.tools:r8:9.4.38")
+        }
+    }
     repositories {
         google()
         mavenCentral()

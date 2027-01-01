@@ -229,8 +229,13 @@ class UsbAudioDriver {
     return maxOf(0, 131072 - jvmTestBuffer.size())
   }
 
+  @Volatile
+  var lastSoftwareVolumeMultiplier: Double = 1.0
+    private set
+
   /** Sets 64-bit software attenuation multiplier (0.0..1.0). */
   fun setSoftwareVolumeMultiplier(multiplier: Double) {
+    lastSoftwareVolumeMultiplier = multiplier.coerceIn(0.0, 1.0)
     if (nativeLoaded) {
       nativeSetVolumeMultiplier(multiplier)
     }

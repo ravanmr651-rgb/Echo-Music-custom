@@ -81,6 +81,14 @@ class InnerTube {
       // Enhanced network configuration for better performance
       engine {
         config {
+          // Keep search requests responsive while the home feed is loading.
+          dispatcher(
+            okhttp3.Dispatcher().apply {
+              maxRequests = 64
+              maxRequestsPerHost = 32
+            },
+          )
+
           // Connection pool settings for better connection reuse
           connectionPool(
             okhttp3.ConnectionPool(
@@ -161,10 +169,14 @@ class InnerTube {
       if (setLogin && client.loginSupported) {
         cookie?.let { cookie ->
           append("cookie", cookie)
-          if ("SAPISID" !in cookieMap) return@let
+          val sapisid =
+            cookieMap["SAPISID"]
+              ?: cookieMap["__Secure-3PAPISID"]
+              ?: cookieMap["__Secure-1PAPISID"]
+              ?: return@let
           val currentTime = System.currentTimeMillis() / 1000
           val sapisidHash =
-            sha1("$currentTime ${cookieMap["SAPISID"]} ${YouTubeClient.ORIGIN_YOUTUBE_MUSIC}")
+            sha1("$currentTime $sapisid ${YouTubeClient.ORIGIN_YOUTUBE_MUSIC}")
           append("Authorization", "SAPISIDHASH ${currentTime}_${sapisidHash}")
         }
       }
@@ -313,6 +325,7 @@ class InnerTube {
     params: String? = null,
     continuation: String? = null,
     setLogin: Boolean = false,
+    formData: BrowseBody.FormData? = null,
   ) = withRetry {
     val effectiveLogin = (setLogin || useLoginForBrowse) && !cookie.isNullOrEmpty()
     httpClient.post("browse") {
@@ -323,6 +336,7 @@ class InnerTube {
           browseId = browseId,
           params = params,
           continuation = continuation,
+          formData = formData,
         ),
       )
     }

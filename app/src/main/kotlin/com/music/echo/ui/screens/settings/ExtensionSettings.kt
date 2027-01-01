@@ -25,6 +25,8 @@ import echo.music.iad1tya.constants.PreferExtensionAudioKey
 import echo.music.iad1tya.constants.MonochromeSourceEnabledKey
 import echo.music.iad1tya.constants.JioSaavnSourceEnabledKey
 import echo.music.iad1tya.constants.PreferredAudioAddonIdKey
+import echo.music.iad1tya.data.sources.extra.ExtraAudioSources
+import echo.music.iad1tya.ui.component.EchoSwitch
 import echo.music.iad1tya.ui.component.Material3SettingsGroup
 import echo.music.iad1tya.ui.component.Material3SettingsItem
 import echo.music.iad1tya.ui.utils.backToMain
@@ -93,6 +95,10 @@ fun ExtensionSettingsScreen(
     rememberPreference(key = MonochromeSourceEnabledKey, defaultValue = false)
   val (jioSaavnEnabled, onJioSaavnEnabledChange) =
     rememberPreference(key = JioSaavnSourceEnabledKey, defaultValue = false)
+  val extraScope = rememberCoroutineScope()
+  var extraSourceStatus by remember {
+    mutableStateOf("Tap to test JioSaavn & Monochrome reachability")
+  }
   var preferredAddonMenuExpanded by remember { mutableStateOf(false) }
   val selectedAddon = addons.firstOrNull { it.id == preferredAddonId && it.enabled }
   val scrollState = rememberScrollState()
@@ -182,6 +188,21 @@ fun ExtensionSettingsScreen(
               )
             },
             onClick = { onJioSaavnEnabledChange(!jioSaavnEnabled) },
+          ),
+          Material3SettingsItem(
+            title = { Text("Test Extra Sources") },
+            description = { Text(extraSourceStatus) },
+            icon = painterResource(R.drawable.sync),
+            onClick = {
+              extraSourceStatus = "Testing JioSaavn & Monochrome..."
+              extraScope.launch {
+                val saavn = ExtraAudioSources.testJioSaavn()
+                val mono = ExtraAudioSources.testMonochrome()
+                val saavnMsg = saavn.getOrElse { "JioSaavn: ${it.message ?: "offline"}" }
+                val monoMsg = mono.getOrElse { "Monochrome: ${it.message ?: "offline"}" }
+                extraSourceStatus = "$saavnMsg\n$monoMsg"
+              }
+            },
           ),
         ),
     )

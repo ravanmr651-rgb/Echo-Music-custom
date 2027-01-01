@@ -80,6 +80,9 @@ import echo.music.iad1tya.ui.component.Material3MenuGroup
 import echo.music.iad1tya.ui.component.Material3MenuItemData
 import echo.music.iad1tya.ui.component.NewAction
 import echo.music.iad1tya.ui.component.NewActionGrid
+import echo.music.iad1tya.ui.component.SongShareCardDialog
+import echo.music.iad1tya.ui.component.SongShareOptionsDialog
+import echo.music.iad1tya.utils.SongCardData
 import echo.music.iad1tya.ui.utils.ShowMediaInfo
 import echo.music.iad1tya.ui.utils.resize
 import echo.music.iad1tya.utils.joinByBullet
@@ -170,6 +173,8 @@ fun YouTubeSongMenu(
   }
 
   var showChoosePlaylistDialog by rememberSaveable { mutableStateOf(false) }
+  var showShareOptionsDialog by remember { mutableStateOf(false) }
+  var showShareCardDialog by remember { mutableStateOf(false) }
 
   AddToPlaylistDialog(
     isVisible = showChoosePlaylistDialog,
@@ -182,6 +187,39 @@ fun YouTubeSongMenu(
     },
     onDismiss = { showChoosePlaylistDialog = false },
   )
+
+  if (showShareOptionsDialog) {
+    SongShareOptionsDialog(
+      onShareAsCard = { showShareCardDialog = true },
+      onShareAsUrl = {
+        val intent =
+          Intent().apply {
+            action = Intent.ACTION_SEND
+            type = "text/plain"
+            putExtra(Intent.EXTRA_TEXT, "https://music.youtube.com/watch?v=${song.id}")
+          }
+        context.startActivity(Intent.createChooser(intent, null))
+        onDismiss()
+      },
+      onDismiss = { showShareOptionsDialog = false },
+    )
+  }
+
+  if (showShareCardDialog) {
+    SongShareCardDialog(
+      song =
+        SongCardData(
+          id = song.id,
+          title = song.title,
+          artist = song.artists.joinToString { it.name },
+          thumbnailUrl = song.thumbnail,
+        ),
+      onDismiss = {
+        showShareCardDialog = false
+        onDismiss()
+      },
+    )
+  }
 
   var showSelectArtistDialog by rememberSaveable { mutableStateOf(false) }
 
@@ -352,16 +390,7 @@ fun YouTubeSongMenu(
                 )
               },
               text = stringResource(R.string.share),
-              onClick = {
-                val intent =
-                  Intent().apply {
-                    action = Intent.ACTION_SEND
-                    type = "text/plain"
-                    putExtra(Intent.EXTRA_TEXT, song.shareLink)
-                  }
-                context.startActivity(Intent.createChooser(intent, null))
-                onDismiss()
-              },
+              onClick = { showShareOptionsDialog = true },
             ),
           ),
         columns = 3,

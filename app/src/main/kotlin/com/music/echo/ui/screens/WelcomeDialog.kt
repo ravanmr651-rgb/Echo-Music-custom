@@ -45,14 +45,8 @@ fun WelcomeDialog(onDismissRequest: () -> Unit) {
       ) {
         WelcomeAppCard()
 
-        WelcomeSectionCard(title = "Developer") {
-          WelcomeActionRow(
-            icon = painterResource(R.drawable.ic_telegram_new),
-            title = "Telegram",
-            subtitle = "@ULTRAAMODS",
-            onClick = { uriHandler.openUri("https://t.me/ULTRAAMODS") }
-          )
-        }
+        AuraDeveloperProfiles()
+        AuraRepositoryLink()
 
         WelcomeSectionCard(title = "Support") {
           WelcomeActionRow(

@@ -46,8 +46,8 @@ android {
     applicationId = "com.luv.auramusic"
     minSdk = 26
     targetSdk = 36
-    versionCode = 178
-    versionName = "1.5.0"
+    versionCode = 179
+    versionName = "1.5.1"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     vectorDrawables.useSupportLibrary = true
@@ -303,6 +303,7 @@ dependencies {
   implementation(libs.materialKolor)
 
   implementation(libs.appcompat)
+  implementation(libs.webkit)
 
   implementation(libs.coil)
   implementation(libs.coil.network.okhttp)

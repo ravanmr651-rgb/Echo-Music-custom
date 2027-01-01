@@ -49,9 +49,6 @@ import kotlinx.coroutines.launch
 private const val SLIDE_COUNT = 9
 private const val SLIDE_DURATION_MS = 8500L
 
-private val Song?.artistsText: String
-  get() = this?.artists?.joinToString(", ") { it.name } ?: "Various Artists"
-
 @Immutable
 data class SpotifySlideTheme(
   val background: Color,
@@ -655,7 +652,7 @@ private fun IntroSlideSpotify(
     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
       Text(
         text =
-          "Every beat, replay, and late-night obsession that soundtracked your life on Echo Music.",
+          "Every beat, replay, and late-night obsession that soundtracked your life on AURA Music.",
         style =
           MaterialTheme.typography.bodyLarge.copy(
             fontSize = 16.sp,
@@ -802,7 +799,7 @@ private fun MinutesSlideSpotify(
             .background(theme.headline.copy(alpha = 0.08f)).padding(10.dp),
         ) {
           Text(
-            data.longestListeningStreakDays.toString() + " days",
+            data.longestStreakDays.toString() + " days",
             style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Black),
             color = theme.headline,
             maxLines = 1,
@@ -2210,7 +2207,7 @@ private fun InsufficientDataView(
     ) {
       Image(
         painter = painterResource(R.drawable.ic_launcher_nobg),
-        contentDescription = "Echo Music",
+        contentDescription = "AURA Music",
         colorFilter = ColorFilter.tint(Color(0xFF00F5D4)),
         modifier = Modifier.size(64.dp),
       )
@@ -2244,7 +2241,7 @@ private fun InsufficientDataView(
 
       Text(
         text =
-          "You've played ${state.songsPlayed} songs so far. Listen to at least ${state.minSongsRequired} tracks to unlock your personalized Echo Wrapped story.",
+          "You've played ${state.songsPlayed} songs so far. Listen to at least ${state.minSongsRequired} tracks to unlock your personalized AURA Wrapped story.",
         style = MaterialTheme.typography.bodyMedium.copy(lineHeight = 22.sp),
         color = Color.White.copy(alpha = 0.7f),
         textAlign = TextAlign.Center,

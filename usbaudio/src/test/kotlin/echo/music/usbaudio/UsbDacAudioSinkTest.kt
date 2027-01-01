@@ -74,4 +74,21 @@ class UsbDacAudioSinkTest {
       sink.getCurrentPositionUs(false),
     )
   }
+  @Test
+  fun testDeviceVolumeMultiplierPreservedAcrossPlayerSetVolume() {
+    val driver = UsbAudioDriver()
+    val sink = UsbDacAudioSink(driver)
+
+    sink.setDeviceVolumeMultiplier(0.25)
+    org.junit.Assert.assertEquals(0.25, driver.lastSoftwareVolumeMultiplier, 1e-6)
+
+    // ExoPlayer setting full player gain must preserve system/device attenuation.
+    sink.setVolume(1.0f)
+    org.junit.Assert.assertEquals(0.25, driver.lastSoftwareVolumeMultiplier, 1e-6)
+
+    // Ducking and crossfade gain scale on top of the device multiplier.
+    sink.setVolume(0.5f)
+    org.junit.Assert.assertEquals(0.125, driver.lastSoftwareVolumeMultiplier, 1e-6)
+  }
+
 }

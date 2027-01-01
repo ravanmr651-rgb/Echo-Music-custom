@@ -51,6 +51,13 @@ object DownloadNotificationManager {
     }
   }
 
+  private fun downloadStartingText(version: String, fileSize: String): String =
+    if (fileSize.isBlank()) {
+      appContext.getString(R.string.version, version)
+    } else {
+      appContext.getString(R.string.version_file_size, version, fileSize)
+    }
+
   fun getDownloadProgressNotification(progress: Int, version: String): Notification {
     return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.BAKLAVA) {
       buildDownloadProgressModern(progress, version)
@@ -119,7 +126,7 @@ object DownloadNotificationManager {
       Notification.Builder(appContext, CHANNEL_ID)
         .setSmallIcon(R.drawable.ic_launcher_foreground)
         .setContentTitle(appContext.getString(R.string.downloading_update))
-        .setContentText(appContext.getString(R.string.version_file_size, version, fileSize))
+        .setContentText(downloadStartingText(version, fileSize))
         .setOngoing(true)
         .setOnlyAlertOnce(true)
         .setStyle(progressStyle)
@@ -264,7 +271,7 @@ object DownloadNotificationManager {
     return NotificationCompat.Builder(appContext, CHANNEL_ID)
       .setSmallIcon(R.drawable.ic_launcher_foreground)
       .setContentTitle(appContext.getString(R.string.downloading_update))
-      .setContentText(appContext.getString(R.string.version_file_size, version, fileSize))
+      .setContentText(downloadStartingText(version, fileSize))
       .setProgress(100, 0, false)
       .setOngoing(true)
       .setOnlyAlertOnce(true)

@@ -39,6 +39,8 @@ import echo.music.iad1tya.R
 import echo.music.iad1tya.ui.component.IconButton
 import echo.music.iad1tya.ui.component.Material3SettingsGroup
 import echo.music.iad1tya.ui.component.Material3SettingsItem
+import echo.music.iad1tya.ui.screens.AuraDeveloperProfiles
+import echo.music.iad1tya.ui.screens.AuraRepositoryLink
 import echo.music.iad1tya.ui.utils.backToMain
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -106,20 +108,8 @@ fun AboutScreen(
     ) {
       item { AboutAppCard() }
 
-      item {
-        Material3SettingsGroup(
-          title = "Developer",
-          items =
-            listOf(
-              Material3SettingsItem(
-                icon = painterResource(R.drawable.ic_telegram_new),
-                title = { Text("Telegram") },
-                description = { Text("@ULTRAAMODS") },
-                onClick = { uriHandler.openUri("https://t.me/ULTRAAMODS") }
-              )
-            )
-        )
-      }
+      item { AuraDeveloperProfiles() }
+      item { AuraRepositoryLink() }
 
       item {
         Material3SettingsGroup(

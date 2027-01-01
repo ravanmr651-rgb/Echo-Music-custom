@@ -4,6 +4,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.focusable
@@ -84,6 +85,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.navigation.NavController
 import androidx.navigation.compose.currentBackStackEntryAsState
@@ -132,10 +134,14 @@ import echo.music.iad1tya.playback.queues.YouTubeQueue
 import echo.music.iad1tya.ui.component.AlbumGridItem
 import echo.music.iad1tya.ui.component.ArtistGridItem
 import echo.music.iad1tya.ui.component.ChipsRow
+import echo.music.iad1tya.ui.component.CyberpunkStatusPill
+import echo.music.iad1tya.ui.component.cyberpunkNeonBorder
+import echo.music.iad1tya.ui.component.cyberpunkScanlines
 import echo.music.iad1tya.ui.component.HomeShortcutTile
 import echo.music.iad1tya.ui.component.LocalBottomSheetPageState
 import echo.music.iad1tya.ui.component.LocalMenuState
 import echo.music.iad1tya.ui.component.NavigationTitle
+import echo.music.iad1tya.ui.component.NothingStatusPill
 import echo.music.iad1tya.ui.component.PlaylistGridItem
 import echo.music.iad1tya.ui.component.SongGridItem
 import echo.music.iad1tya.ui.component.SongListItem
@@ -153,6 +159,13 @@ import echo.music.iad1tya.ui.menu.YouTubeAlbumMenu
 import echo.music.iad1tya.ui.menu.YouTubeArtistMenu
 import echo.music.iad1tya.ui.menu.YouTubePlaylistMenu
 import echo.music.iad1tya.ui.menu.YouTubeSongMenu
+import echo.music.iad1tya.ui.theme.CyberpunkTextStyles
+import echo.music.iad1tya.ui.theme.NothingRed
+import echo.music.iad1tya.ui.theme.cyberpunk
+import echo.music.iad1tya.ui.theme.isCyberpunkTheme
+import echo.music.iad1tya.ui.theme.NothingTextStyles
+import echo.music.iad1tya.ui.theme.isNothingTheme
+import echo.music.iad1tya.ui.theme.nothing
 import echo.music.iad1tya.ui.utils.SnapLayoutInfoProvider
 import echo.music.iad1tya.ui.utils.resize
 import echo.music.iad1tya.utils.rememberEnumPreference
@@ -213,13 +226,14 @@ fun CommunityPlaylistCard(
   val database = LocalDatabase.current
   val playerConnection = LocalPlayerConnection.current
   val scope = rememberCoroutineScope()
-  val isDark = isSystemInDarkTheme()
-
+  val isNothing = MaterialTheme.isNothingTheme
+  val tokens = MaterialTheme.nothing
+  val isDark = if (isNothing) tokens.isDark else isSystemInDarkTheme()
   val containerColor =
-    if (isDark) {
-      MaterialTheme.colorScheme.surfaceColorAtElevation(1.dp)
-    } else {
-      MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
+    when {
+      isNothing -> tokens.surface1
+      isDark -> MaterialTheme.colorScheme.surfaceColorAtElevation(1.dp)
+      else -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
     }
 
   val dbPlaylist by database.playlistByBrowseId(item.playlist.id).collectAsState(initial = null)
@@ -228,7 +242,9 @@ fun CommunityPlaylistCard(
   Card(
     modifier = modifier.width(320.dp).height(420.dp),
     colors = CardDefaults.cardColors(containerColor = containerColor),
-    shape = RoundedCornerShape(28.dp),
+    shape = RoundedCornerShape(if (isNothing) tokens.cardRadius else 28.dp),
+    border = if (isNothing) BorderStroke(1.dp, tokens.border) else null,
+    elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
     onClick = onClick,
   ) {
     Column(modifier = Modifier.fillMaxSize()) {
@@ -442,6 +458,8 @@ fun HomeScreen(
   val database = LocalDatabase.current
   val playerConnection = LocalPlayerConnection.current ?: return
   val haptic = LocalHapticFeedback.current
+  val isCyberpunk = MaterialTheme.isCyberpunkTheme
+  val cyber = MaterialTheme.cyberpunk
 
   val isPlaying by playerConnection.isEffectivelyPlaying.collectAsState()
   val mediaMetadata by playerConnection.mediaMetadata.collectAsState()
@@ -851,20 +869,47 @@ fun HomeScreen(
             currentValue = selectedChip,
             onValueUpdate = { viewModel.toggleChip(it) },
             leading = {
+              val isNothing = MaterialTheme.isNothingTheme
+              val tokens = MaterialTheme.nothing
+              val shuffleShape = if (isCyberpunk) cyber.pillShape else CircleShape
               Box(
                 contentAlignment = Alignment.Center,
                 modifier =
                   Modifier.size(32.dp)
-                    .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.surfaceContainer)
+                    .clip(shuffleShape)
+                    .background(
+                      when {
+                        isNothing -> tokens.surface1
+                        isCyberpunk -> cyber.surface1
+                        else -> MaterialTheme.colorScheme.surfaceContainer
+                      },
+                    )
+                    .then(
+                      when {
+                        isNothing -> Modifier.border(1.dp, tokens.border, CircleShape)
+                        isCyberpunk ->
+                          Modifier.cyberpunkNeonBorder(shuffleShape, highlighted = true)
+                        else -> Modifier
+                      },
+                    )
                     .clickable(enabled = !isRandomizing, onClick = surpriseMe),
               ) {
                 if (isRandomizing) {
-                  CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
+                  CircularProgressIndicator(
+                    modifier = Modifier.size(16.dp),
+                    strokeWidth = 2.dp,
+                    color = if (isCyberpunk) cyber.accentCyan else MaterialTheme.colorScheme.primary,
+                  )
                 } else {
                   Icon(
                     painter = painterResource(R.drawable.shuffle),
                     contentDescription = stringResource(R.string.home_surprise_me),
+                    tint =
+                      when {
+                        isNothing -> tokens.textPrimary
+                        isCyberpunk -> cyber.accentCyan
+                        else -> MaterialTheme.colorScheme.onSurface
+                      },
                     modifier = Modifier.size(18.dp),
                   )
                 }
@@ -1029,13 +1074,37 @@ fun HomeScreen(
                       val song = localSong?.toMediaMetadata() ?: originalSong.toMediaMetadata()
                       val isActive = song.id == mediaMetadata?.id
 
+                      val isNothing = MaterialTheme.isNothingTheme
+                      val tokens = MaterialTheme.nothing
+                      val heroShape =
+                        when {
+                          isCyberpunk -> cyber.cardShape
+                          isNothing -> RoundedCornerShape(22.dp)
+                          else -> MaterialTheme.shapes.extraLarge
+                        }
                       Box(
                         modifier =
                           Modifier.fillMaxSize()
-                            .maskClip(MaterialTheme.shapes.extraLarge)
+                            .maskClip(heroShape)
                             .maskBorder(
-                              BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                              MaterialTheme.shapes.extraLarge,
+                              BorderStroke(
+                                1.dp,
+                                when {
+                                  isCyberpunk -> cyber.glowBorder
+                                  isNothing -> tokens.border
+                                  else -> MaterialTheme.colorScheme.outlineVariant
+                                },
+                              ),
+                              heroShape,
+                            )
+                            .then(
+                              if (isCyberpunk) {
+                                Modifier
+                                  .cyberpunkNeonBorder(heroShape, highlighted = isActive)
+                                  .cyberpunkScanlines(alpha = 0.018f)
+                              } else {
+                                Modifier
+                              },
                             )
                             .focusable()
                             .combinedClickable(
@@ -1101,38 +1170,69 @@ fun HomeScreen(
                         )
 
                         if (isActive && isPlaying) {
-                          Box(
-                            modifier =
-                              Modifier.align(Alignment.TopEnd)
-                                .padding(12.dp)
-                                .size(32.dp)
-                                .background(MaterialTheme.colorScheme.onSurface, CircleShape),
-                            contentAlignment = Alignment.Center,
-                          ) {
-                            Icon(
-                              painter = painterResource(R.drawable.volume_up),
-                              contentDescription = null,
-                              tint = MaterialTheme.colorScheme.onPrimary,
-                              modifier = Modifier.size(18.dp),
-                            )
+                          when {
+                            isNothing ->
+                              NothingStatusPill(
+                                text = "PLAYING",
+                                showRedDot = true,
+                                containerColor = Color.Black.copy(alpha = 0.85f),
+                                borderColor = NothingRed,
+                                contentColor = Color.White,
+                                modifier = Modifier.align(Alignment.TopEnd).padding(12.dp),
+                              )
+                            isCyberpunk ->
+                              CyberpunkStatusPill(
+                                text = "NOW PLAYING",
+                                accentColor = cyber.accentMagenta,
+                                modifier = Modifier.align(Alignment.TopEnd).padding(12.dp),
+                              )
+                            else ->
+                              Box(
+                                modifier =
+                                  Modifier.align(Alignment.TopEnd)
+                                    .padding(12.dp)
+                                    .size(32.dp)
+                                    .background(MaterialTheme.colorScheme.onSurface, CircleShape),
+                                contentAlignment = Alignment.Center,
+                              ) {
+                                Icon(
+                                  painter = painterResource(R.drawable.volume_up),
+                                  contentDescription = null,
+                                  tint = MaterialTheme.colorScheme.onPrimary,
+                                  modifier = Modifier.size(18.dp),
+                                )
+                              }
                           }
                         }
 
                         Column(modifier = Modifier.align(Alignment.BottomStart).padding(16.dp)) {
                           Text(
-                            text = song.title,
+                            text =
+                              if (isNothing || isCyberpunk) song.title.uppercase() else song.title,
                             style =
-                              MaterialTheme.typography.titleLarge.copy(
-                                fontWeight = FontWeight.Bold,
-                              ),
-                            color = Color.White,
+                              when {
+                                isCyberpunk -> CyberpunkTextStyles.screenTitle.copy(fontSize = 18.sp)
+                                isNothing -> NothingTextStyles.screenTitle.copy(fontSize = 18.sp)
+                                else ->
+                                  MaterialTheme.typography.titleLarge.copy(
+                                    fontWeight = FontWeight.Bold,
+                                  )
+                              },
+                            color = if (isCyberpunk) cyber.accentCyan else Color.White,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                           )
                           Text(
                             text = song.artists.joinToString { it.name },
-                            style = MaterialTheme.typography.titleMedium,
-                            color = Color.White.copy(alpha = 0.8f),
+                            style =
+                              when {
+                                isCyberpunk -> CyberpunkTextStyles.monoBadge
+                                isNothing -> NothingTextStyles.body
+                                else -> MaterialTheme.typography.titleMedium
+                              },
+                            color =
+                              if (isCyberpunk) cyber.textPrimary.copy(alpha = 0.88f)
+                              else Color.White.copy(alpha = 0.8f),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                           )

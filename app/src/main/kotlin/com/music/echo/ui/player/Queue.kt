@@ -56,6 +56,7 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -97,6 +98,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalClipboard
@@ -135,11 +137,22 @@ import echo.music.iad1tya.ui.component.DefaultDialog
 import echo.music.iad1tya.ui.component.LocalBottomSheetPageState
 import echo.music.iad1tya.ui.component.LocalMenuState
 import echo.music.iad1tya.ui.component.MediaMetadataListItem
+import echo.music.iad1tya.ui.component.MixQueueSwitches
+import echo.music.iad1tya.ui.component.NothingDottedDivider
+import echo.music.iad1tya.ui.component.NothingPillButton
+import echo.music.iad1tya.ui.component.cyberpunkNeonBorder
 import echo.music.iad1tya.ui.menu.PlayerMenu
 import echo.music.iad1tya.ui.menu.QueueMenu
 import echo.music.iad1tya.ui.menu.SelectionMediaMetadataMenu
 import echo.music.iad1tya.ui.screens.CommentSheet
 import echo.music.iad1tya.ui.utils.ShowMediaInfo
+import echo.music.iad1tya.ui.theme.CyberpunkTextStyles
+import echo.music.iad1tya.ui.theme.NothingRed
+import echo.music.iad1tya.ui.theme.NothingTextStyles
+import echo.music.iad1tya.ui.theme.cyberpunk
+import echo.music.iad1tya.ui.theme.isCyberpunkTheme
+import echo.music.iad1tya.ui.theme.isNothingTheme
+import echo.music.iad1tya.ui.theme.nothing
 import echo.music.iad1tya.utils.listItemShape
 import echo.music.iad1tya.utils.makeTimeString
 import echo.music.iad1tya.utils.rememberPreference
@@ -177,6 +190,30 @@ fun Queue(
   val context = LocalContext.current
   val haptic = LocalHapticFeedback.current
   val clipboardManager = LocalClipboard.current
+  val isNothingTheme = MaterialTheme.isNothingTheme
+  val nothingTokens = MaterialTheme.nothing
+  val isCyberpunkTheme = MaterialTheme.isCyberpunkTheme
+  val cyberTokens = MaterialTheme.cyberpunk
+  val queueTextButtonColor =
+    when {
+      isNothingTheme -> nothingTokens.surface1
+      isCyberpunkTheme -> cyberTokens.surface1
+      else -> textButtonColor
+    }
+  val queueIconButtonColor =
+    when {
+      isNothingTheme -> nothingTokens.textPrimary
+      isCyberpunkTheme -> cyberTokens.accentCyan
+      else -> iconButtonColor
+    }
+  val queueTextBackgroundColor =
+    when {
+      isNothingTheme -> nothingTokens.textPrimary
+      isCyberpunkTheme -> cyberTokens.textPrimary
+      else -> TextBackgroundColor
+    }
+  val queuePlayerBackground =
+    if (isNothingTheme || isCyberpunkTheme) PlayerBackgroundStyle.DEFAULT else playerBackground
   val menuState = LocalMenuState.current
   val bottomSheetPageState = LocalBottomSheetPageState.current
   var showAudioDeviceBottomSheet by remember { mutableStateOf(false) }
@@ -326,7 +363,8 @@ fun Queue(
       if (useNewPlayerDesign) {
 
         Row(
-          horizontalArrangement = Arrangement.spacedBy(6.dp),
+          horizontalArrangement =
+            Arrangement.spacedBy(if (isNothingTheme || isCyberpunkTheme) 8.dp else 6.dp),
           verticalAlignment = Alignment.CenterVertically,
           modifier =
             Modifier.fillMaxWidth()
@@ -339,21 +377,36 @@ fun Queue(
         ) {
           val buttonSize = 42.dp
           val iconSize = 24.dp
-          val queueShape =
-            RoundedCornerShape(
-              topStart = 50.dp,
-              bottomStart = 50.dp,
-              topEnd = 3.dp,
-              bottomEnd = 3.dp,
-            )
-          val middleShape = RoundedCornerShape(3.dp)
-          val repeatShape =
-            RoundedCornerShape(
-              topStart = 3.dp,
-              bottomStart = 3.dp,
-              topEnd = 50.dp,
-              bottomEnd = 50.dp,
-            )
+          val queueShape: Shape =
+            when {
+              isCyberpunkTheme -> cyberTokens.pillShape
+              isNothingTheme -> CircleShape
+              else ->
+                RoundedCornerShape(
+                  topStart = 50.dp,
+                  bottomStart = 50.dp,
+                  topEnd = 3.dp,
+                  bottomEnd = 3.dp,
+                )
+            }
+          val middleShape: Shape =
+            when {
+              isCyberpunkTheme -> cyberTokens.pillShape
+              isNothingTheme -> CircleShape
+              else -> RoundedCornerShape(3.dp)
+            }
+          val repeatShape: Shape =
+            when {
+              isCyberpunkTheme -> cyberTokens.pillShape
+              isNothingTheme -> CircleShape
+              else ->
+                RoundedCornerShape(
+                  topStart = 3.dp,
+                  bottomStart = 3.dp,
+                  topEnd = 50.dp,
+                  bottomEnd = 50.dp,
+                )
+            }
 
           PlayerQueueButton(
             icon = R.drawable.queue_music,
@@ -361,11 +414,11 @@ fun Queue(
             isActive = false,
             shape = queueShape,
             modifier = Modifier.size(buttonSize),
-            textButtonColor = textButtonColor,
-            iconButtonColor = iconButtonColor,
+            textButtonColor = queueTextButtonColor,
+            iconButtonColor = queueIconButtonColor,
             iconSize = iconSize,
-            textBackgroundColor = TextBackgroundColor,
-            playerBackground = playerBackground,
+            textBackgroundColor = queueTextBackgroundColor,
+            playerBackground = queuePlayerBackground,
           )
 
           PlayerQueueButton(
@@ -381,12 +434,12 @@ fun Queue(
             enabled = !isListenTogetherGuest,
             shape = middleShape,
             modifier = Modifier.size(buttonSize),
-            textButtonColor = textButtonColor,
-            iconButtonColor = iconButtonColor,
+            textButtonColor = queueTextButtonColor,
+            iconButtonColor = queueIconButtonColor,
             text = if (sleepTimerEnabled) makeTimeString(sleepTimerTimeLeft) else null,
             iconSize = iconSize,
-            textBackgroundColor = TextBackgroundColor,
-            playerBackground = playerBackground,
+            textBackgroundColor = queueTextBackgroundColor,
+            playerBackground = queuePlayerBackground,
           )
 
           if (!isEpisode) {
@@ -396,11 +449,11 @@ fun Queue(
               isActive = showInlineLyrics,
               shape = middleShape,
               modifier = Modifier.size(buttonSize),
-              textButtonColor = textButtonColor,
-              iconButtonColor = iconButtonColor,
+              textButtonColor = queueTextButtonColor,
+              iconButtonColor = queueIconButtonColor,
               iconSize = iconSize,
-              textBackgroundColor = TextBackgroundColor,
-              playerBackground = playerBackground,
+              textBackgroundColor = queueTextBackgroundColor,
+              playerBackground = queuePlayerBackground,
             )
           }
 
@@ -411,11 +464,11 @@ fun Queue(
               isActive = showCommentSheet,
               shape = middleShape,
               modifier = Modifier.size(buttonSize),
-              textButtonColor = textButtonColor,
-              iconButtonColor = iconButtonColor,
+              textButtonColor = queueTextButtonColor,
+              iconButtonColor = queueIconButtonColor,
               iconSize = iconSize,
-              textBackgroundColor = TextBackgroundColor,
-              playerBackground = playerBackground,
+              textBackgroundColor = queueTextBackgroundColor,
+              playerBackground = queuePlayerBackground,
             )
           }
 
@@ -427,11 +480,11 @@ fun Queue(
             enabled = !isListenTogetherGuest,
             shape = middleShape,
             modifier = Modifier.size(buttonSize),
-            textButtonColor = textButtonColor,
-            iconButtonColor = iconButtonColor,
+            textButtonColor = queueTextButtonColor,
+            iconButtonColor = queueIconButtonColor,
             iconSize = iconSize,
-            textBackgroundColor = TextBackgroundColor,
-            playerBackground = playerBackground,
+            textBackgroundColor = queueTextBackgroundColor,
+            playerBackground = queuePlayerBackground,
           )
 
           PlayerQueueButton(
@@ -446,18 +499,32 @@ fun Queue(
             enabled = !isListenTogetherGuest,
             shape = repeatShape,
             modifier = Modifier.size(buttonSize),
-            textButtonColor = textButtonColor,
-            iconButtonColor = iconButtonColor,
+            textButtonColor = queueTextButtonColor,
+            iconButtonColor = queueIconButtonColor,
             iconSize = iconSize,
-            textBackgroundColor = TextBackgroundColor,
-            playerBackground = playerBackground,
+            textBackgroundColor = queueTextBackgroundColor,
+            playerBackground = queuePlayerBackground,
           )
 
           Spacer(modifier = Modifier.weight(1f))
 
+          val menuButtonShape =
+            if (isCyberpunkTheme) cyberTokens.pillShape else CircleShape
           Box(
             modifier =
-              Modifier.size(buttonSize).clip(CircleShape).background(textButtonColor).clickable {
+              Modifier.size(buttonSize)
+                .clip(menuButtonShape)
+                .background(queueTextButtonColor)
+                .then(
+                  when {
+                    isNothingTheme ->
+                      Modifier.border(1.dp, nothingTokens.border, CircleShape)
+                    isCyberpunkTheme ->
+                      Modifier.cyberpunkNeonBorder(menuButtonShape, highlighted = true)
+                    else -> Modifier
+                  },
+                )
+                .clickable {
                 menuState.show {
                   PlayerMenu(
                     mediaMetadata = mediaMetadata,
@@ -479,7 +546,7 @@ fun Queue(
               painter = painterResource(id = R.drawable.more_vert),
               contentDescription = null,
               modifier = Modifier.size(iconSize),
-              tint = iconButtonColor,
+              tint = queueIconButtonColor,
             )
           }
         }
@@ -741,7 +808,14 @@ fun Queue(
     }
 
     Column(
-      modifier = Modifier.fillMaxSize().background(background),
+      modifier =
+        Modifier.fillMaxSize().background(
+          when {
+            isCyberpunkTheme -> cyberTokens.canvas
+            isNothingTheme -> nothingTokens.canvas
+            else -> background
+          },
+        ),
     ) {
       Column(
         modifier =
@@ -757,10 +831,27 @@ fun Queue(
           verticalAlignment = Alignment.CenterVertically,
           modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
         ) {
+          val queueThumbnailShape =
+            when {
+              isCyberpunkTheme -> cyberTokens.cardShape
+              isNothingTheme -> RoundedCornerShape(10.dp)
+              else -> RoundedCornerShape(8.dp)
+            }
           AsyncImage(
             model = mediaMetadata?.thumbnailUrl,
             contentDescription = null,
-            modifier = Modifier.size(48.dp).clip(RoundedCornerShape(8.dp)),
+            modifier =
+              Modifier.size(48.dp)
+                .clip(queueThumbnailShape)
+                .then(
+                  when {
+                    isCyberpunkTheme ->
+                      Modifier.cyberpunkNeonBorder(queueThumbnailShape, highlighted = true)
+                    isNothingTheme ->
+                      Modifier.border(1.dp, nothingTokens.border, queueThumbnailShape)
+                    else -> Modifier
+                  },
+                ),
           )
 
           Spacer(Modifier.width(12.dp))
@@ -768,15 +859,36 @@ fun Queue(
           Column(modifier = Modifier.weight(1f)) {
             Text(
               text = mediaMetadata?.title.orEmpty(),
-              style = MaterialTheme.typography.titleMedium,
+              style =
+                when {
+                  isCyberpunkTheme -> CyberpunkTextStyles.trackTitle
+                  isNothingTheme -> NothingTextStyles.trackTitle
+                  else -> MaterialTheme.typography.titleMedium
+                },
               fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+              color =
+                when {
+                  isCyberpunkTheme -> cyberTokens.textPrimary
+                  isNothingTheme -> nothingTokens.textPrimary
+                  else -> LocalContentColor.current
+                },
               maxLines = 1,
               overflow = TextOverflow.Ellipsis,
             )
             Text(
               text = mediaMetadata?.artists?.joinToString { it.name }.orEmpty(),
-              style = MaterialTheme.typography.bodyMedium,
-              color = MaterialTheme.colorScheme.secondary,
+              style =
+                when {
+                  isCyberpunkTheme -> CyberpunkTextStyles.monoBadge
+                  isNothingTheme -> NothingTextStyles.meta
+                  else -> MaterialTheme.typography.bodyMedium
+                },
+              color =
+                when {
+                  isCyberpunkTheme -> cyberTokens.textSecondary
+                  isNothingTheme -> nothingTokens.textSecondary
+                  else -> MaterialTheme.colorScheme.secondary
+                },
               maxLines = 1,
               overflow = TextOverflow.Ellipsis,
             )
@@ -793,7 +905,28 @@ fun Queue(
           ) {
             FilledTonalIconButton(
               onClick = playerConnection::toggleLike,
-              modifier = Modifier.padding(end = 8.dp),
+              colors =
+                when {
+                  isNothingTheme ->
+                    IconButtonDefaults.filledTonalIconButtonColors(
+                      containerColor = nothingTokens.surface1,
+                      contentColor = nothingTokens.textPrimary,
+                    )
+                  isCyberpunkTheme ->
+                    IconButtonDefaults.filledTonalIconButtonColors(
+                      containerColor = cyberTokens.surface1,
+                      contentColor = cyberTokens.accentCyan,
+                    )
+                  else -> IconButtonDefaults.filledTonalIconButtonColors()
+                },
+              modifier =
+                Modifier.padding(end = 8.dp).then(
+                  when {
+                    isNothingTheme -> Modifier.border(1.dp, nothingTokens.border, CircleShape)
+                    isCyberpunkTheme -> Modifier.border(1.dp, cyberTokens.border, CircleShape)
+                    else -> Modifier
+                  },
+                ),
             ) {
               Icon(
                 painter =
@@ -820,11 +953,38 @@ fun Queue(
           ) {
             FilledTonalIconButton(
               onClick = { locked = !locked },
-              modifier = Modifier.padding(end = 8.dp),
+              colors =
+                when {
+                  isNothingTheme ->
+                    IconButtonDefaults.filledTonalIconButtonColors(
+                      containerColor = nothingTokens.surface1,
+                      contentColor = nothingTokens.textPrimary,
+                    )
+                  isCyberpunkTheme ->
+                    IconButtonDefaults.filledTonalIconButtonColors(
+                      containerColor = cyberTokens.surface1,
+                      contentColor = cyberTokens.accentCyan,
+                    )
+                  else -> IconButtonDefaults.filledTonalIconButtonColors()
+                },
+              modifier =
+                Modifier.padding(end = 8.dp).then(
+                  when {
+                    isNothingTheme -> Modifier.border(1.dp, nothingTokens.border, CircleShape)
+                    isCyberpunkTheme -> Modifier.border(1.dp, cyberTokens.border, CircleShape)
+                    else -> Modifier
+                  },
+                ),
             ) {
               Icon(
                 painter = painterResource(if (locked) R.drawable.lock else R.drawable.lock_open),
                 contentDescription = lockDescription,
+                tint =
+                  when {
+                    isNothingTheme && locked -> NothingRed
+                    isCyberpunkTheme && locked -> cyberTokens.accentMagenta
+                    else -> LocalContentColor.current
+                  },
               )
             }
           }
@@ -837,6 +997,26 @@ fun Queue(
             state = rememberTooltipState(),
           ) {
             FilledTonalIconButton(
+              colors =
+                when {
+                  isNothingTheme ->
+                    IconButtonDefaults.filledTonalIconButtonColors(
+                      containerColor = nothingTokens.surface1,
+                      contentColor = nothingTokens.textPrimary,
+                    )
+                  isCyberpunkTheme ->
+                    IconButtonDefaults.filledTonalIconButtonColors(
+                      containerColor = cyberTokens.surface1,
+                      contentColor = cyberTokens.accentCyan,
+                    )
+                  else -> IconButtonDefaults.filledTonalIconButtonColors()
+                },
+              modifier =
+                when {
+                  isNothingTheme -> Modifier.border(1.dp, nothingTokens.border, CircleShape)
+                  isCyberpunkTheme -> Modifier.border(1.dp, cyberTokens.border, CircleShape)
+                  else -> Modifier
+                },
               onClick = {
                 menuState.show {
                   PlayerMenu(
@@ -862,6 +1042,52 @@ fun Queue(
           }
         }
 
+        if (isNothingTheme) {
+          Row(
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp).fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+          ) {
+            NothingPillButton(
+              text = stringResource(R.string.shuffle),
+              iconRes = R.drawable.shuffle,
+              onClick = { playerConnection.player.shuffleModeEnabled = !shuffleModeEnabled },
+              primary = shuffleModeEnabled,
+              enabled = !isListenTogetherGuest,
+              modifier = Modifier.weight(1f),
+            )
+            NothingPillButton(
+              text = stringResource(R.string.repeat),
+              iconRes =
+                when (repeatMode) {
+                  Player.REPEAT_MODE_ALL -> R.drawable.repeat
+                  Player.REPEAT_MODE_ONE -> R.drawable.repeat_one
+                  else -> R.drawable.repeat
+                },
+              onClick = { playerConnection.player.toggleRepeatMode() },
+              primary = repeatMode != Player.REPEAT_MODE_OFF,
+              enabled = !isListenTogetherGuest,
+              modifier = Modifier.weight(1f),
+            )
+            NothingPillButton(
+              text = stringResource(R.string.start_an_radio),
+              iconRes = R.drawable.radio,
+              onClick = {
+                Toast.makeText(
+                    context,
+                    context.getString(R.string.starting_radio),
+                    Toast.LENGTH_SHORT,
+                  )
+                  .show()
+                playerConnection.startRadioSeamlessly()
+              },
+              primary = false,
+              enabled = !isListenTogetherGuest,
+              modifier = Modifier.weight(1f),
+            )
+          }
+          NothingDottedDivider(modifier = Modifier.padding(horizontal = 16.dp, vertical = 2.dp))
+        } else {
         Row(
           modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp).fillMaxWidth(),
           horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
@@ -967,6 +1193,11 @@ fun Queue(
               )
             }
           }
+        }
+        }
+
+        if (!isEpisode && !isListenTogetherGuest) {
+          MixQueueSwitches(modifier = Modifier.fillMaxWidth())
         }
 
         Row(
@@ -1435,7 +1666,7 @@ private fun PlayerQueueButton(
   onClick: () -> Unit,
   isActive: Boolean,
   enabled: Boolean = true,
-  shape: RoundedCornerShape,
+  shape: Shape,
   modifier: Modifier = Modifier,
   text: String? = null,
   textButtonColor: Color,

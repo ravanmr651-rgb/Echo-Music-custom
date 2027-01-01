@@ -21,6 +21,8 @@ import androidx.navigation.compose.dialog
 import androidx.navigation.navArgument
 import com.music.innertube.pages.PodcastPage
 import echo.music.iad1tya.constants.DarkModeKey
+import echo.music.iad1tya.constants.IsNothingThemeKey
+import echo.music.iad1tya.constants.IsCyberpunkThemeKey
 import echo.music.iad1tya.constants.PureBlackKey
 import echo.music.iad1tya.echomusic.changelog.ChangelogScreen
 import echo.music.iad1tya.echomusic.commitscreen.CommitScreen
@@ -52,6 +54,7 @@ import echo.music.iad1tya.ui.screens.settings.AccountSettingsScreen
 import echo.music.iad1tya.ui.screens.settings.AiSettings
 import echo.music.iad1tya.ui.screens.settings.AppIconSettingsScreen
 import echo.music.iad1tya.ui.screens.settings.AppearanceSettings
+import echo.music.iad1tya.ui.screens.settings.AppearanceSettingsSection
 import echo.music.iad1tya.ui.screens.settings.BackupAndRestore
 import echo.music.iad1tya.ui.screens.settings.BlockedArtistsScreen
 import echo.music.iad1tya.ui.screens.settings.ContentSettings
@@ -65,6 +68,7 @@ import echo.music.iad1tya.ui.screens.settings.PrivacySettings
 import echo.music.iad1tya.ui.screens.settings.SettingsScreen
 import echo.music.iad1tya.ui.screens.settings.StorageSettings
 import echo.music.iad1tya.ui.screens.settings.ThemeScreen
+import echo.music.iad1tya.ui.screens.settings.TroubleshootScreen
 import echo.music.iad1tya.ui.screens.settings.UpdateSettings
 import echo.music.iad1tya.ui.screens.settings.UptimeScreen
 import echo.music.iad1tya.ui.screens.settings.integrations.ListenTogetherSettings
@@ -89,12 +93,17 @@ fun NavGraphBuilder.navigationBuilder(
   composable(Screens.Search.route) {
     val pureBlackEnabled by rememberPreference(PureBlackKey, defaultValue = false)
     val darkTheme by rememberEnumPreference(DarkModeKey, defaultValue = DarkMode.AUTO)
+    val isNothingTheme by rememberPreference(IsNothingThemeKey, defaultValue = false)
+    val isCyberpunkTheme by rememberPreference(IsCyberpunkThemeKey, defaultValue = false)
     val isSystemInDarkTheme = isSystemInDarkTheme()
     val useDarkTheme =
       remember(darkTheme, isSystemInDarkTheme) {
         if (darkTheme == DarkMode.AUTO) isSystemInDarkTheme else darkTheme == DarkMode.ON
       }
-    val pureBlack = remember(pureBlackEnabled, useDarkTheme) { pureBlackEnabled && useDarkTheme }
+    val pureBlack =
+      remember(pureBlackEnabled, useDarkTheme, isNothingTheme, isCyberpunkTheme) {
+        !isNothingTheme && !isCyberpunkTheme && pureBlackEnabled && useDarkTheme
+      }
     SearchScreen(navController = navController, pureBlack = pureBlack)
   }
 
@@ -405,6 +414,27 @@ fun NavGraphBuilder.navigationBuilder(
     )
   }
 
+  composable(
+    route = "settings/appearance/section/{section}?highlightKey={highlightKey}",
+    arguments =
+      listOf(
+        navArgument("section") { type = NavType.StringType },
+        navArgument("highlightKey") {
+          type = NavType.StringType
+          nullable = true
+        },
+      ),
+  ) { backStackEntry ->
+    AppearanceSettings(
+      navController,
+      scrollBehavior,
+      activity,
+      snackbarHostState,
+      highlightKey = backStackEntry.arguments?.getString("highlightKey"),
+      section = AppearanceSettingsSection.fromId(backStackEntry.arguments?.getString("section")),
+    )
+  }
+
   composable("settings/appearance/theme") { ThemeScreen(navController) }
   composable("settings/music_flow") { MusicFlowSettings(navController, scrollBehavior) }
   composable(
@@ -502,6 +532,10 @@ fun NavGraphBuilder.navigationBuilder(
     )
   }
 
+  composable("settings/player/transitions") {
+    echo.music.iad1tya.ui.screens.settings.TransitionsSettings(navController, scrollBehavior)
+  }
+
   composable(
     route =
       "settings/storage?autoOpenExportPicker={autoOpenExportPicker}&highlightKey={highlightKey}",
@@ -561,6 +595,8 @@ fun NavGraphBuilder.navigationBuilder(
       highlightKey = backStackEntry.arguments?.getString("highlightKey"),
     )
   }
+
+  composable("settings/troubleshoot") { TroubleshootScreen(navController, scrollBehavior) }
 
   composable("settings/extensions") {
     com.music.echo.ui.screens.settings.ExtensionSettingsScreen(

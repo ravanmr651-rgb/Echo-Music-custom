@@ -16,9 +16,9 @@ import androidx.compose.ui.unit.dp
 import echo.music.iad1tya.R
 import echo.music.iad1tya.echomusic.updater.AURA_LATEST_APK_URL
 import echo.music.iad1tya.echomusic.updater.ChangelogSection
+import echo.music.iad1tya.echomusic.updater.enqueueAuraUpdateDownload
 import echo.music.iad1tya.ui.utils.parseMarkdownToSections
 import echo.music.iad1tya.ui.utils.parseSimpleMarkdown
-import echo.music.iad1tya.ui.utils.safeOpenUri
 import racra.compose.smooth_corner_rect_library.AbsoluteSmoothCornerShape
 
 /**
@@ -197,8 +197,13 @@ fun UpdateAvailableDialog(
           Spacer(modifier = Modifier.width(8.dp))
           Button(
             onClick = {
+              enqueueAuraUpdateDownload(
+                context = context,
+                apkUrl = apkUrl?.takeIf { it.isNotBlank() } ?: AURA_LATEST_APK_URL,
+                version = version,
+                fileSize = "",
+              )
               onDismiss()
-              context.safeOpenUri(apkUrl?.takeIf { it.isNotBlank() } ?: AURA_LATEST_APK_URL)
             },
             shape = actionShape,
           ) {
