@@ -199,7 +199,7 @@ fun SettingDialoge(
                     text = "Ai",
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f),
+                    color = if (isCyberpunk) cyber.accentCyan else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f),
                   )
                 },
                 onClick = {
@@ -494,7 +494,7 @@ private fun DesktopReleaseBannerCard(
           }
           Spacer(Modifier.height(2.dp))
           Text(
-            text = "AURA Music for your desktop",
+            text = "Echo Music for your desktop",
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
           )
