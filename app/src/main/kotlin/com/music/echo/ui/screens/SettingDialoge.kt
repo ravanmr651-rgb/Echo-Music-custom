@@ -164,7 +164,7 @@ fun SettingDialoge(
           buildList {
             add(
               Material3SettingsItem(
-                title = { Text(if (isLoggedIn) accountName else "Anonymous") },
+                title = { Text(if (isLoggedIn) accountName else "Guest") },
                 description = {
                   Text(if (isLoggedIn) accountEmail.ifEmpty { "Logged In" } else "Not Logged In")
                 },
@@ -189,7 +189,7 @@ fun SettingDialoge(
             add(
               Material3SettingsItem(
                 title = {
-                  Text(androidx.compose.ui.res.stringResource(R.string.ai_lyrics_translation))
+                  Text("AI Hub")
                 },
                 description = {
                   Text(androidx.compose.ui.res.stringResource(R.string.setting_desc_ai))
