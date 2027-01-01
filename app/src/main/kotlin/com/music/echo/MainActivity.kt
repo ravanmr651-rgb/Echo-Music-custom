@@ -218,9 +218,11 @@ import echo.music.iad1tya.ui.screens.settings.DarkMode
 import echo.music.iad1tya.ui.screens.settings.NavigationTab
 import echo.music.iad1tya.ui.screens.settings.RingtoneViewModel
 import echo.music.iad1tya.ui.theme.ColorSaver
+import echo.music.iad1tya.ui.theme.cyberpunk
 import echo.music.iad1tya.ui.theme.DefaultThemeColor
 import echo.music.iad1tya.ui.theme.echomusicTheme
 import echo.music.iad1tya.ui.theme.extractThemeColor
+import echo.music.iad1tya.ui.theme.nothing
 import echo.music.iad1tya.ui.utils.appBarScrollBehavior
 import echo.music.iad1tya.ui.utils.resetHeightOffset
 import echo.music.iad1tya.utils.SyncUtils
@@ -901,10 +903,21 @@ class MainActivity : ComponentActivity() {
           }
         }
       }
+      val nothingTokens = MaterialTheme.nothing
+      val cyberTokens = MaterialTheme.cyberpunk
+      val scanlineModifier = if (isCyberpunkTheme) Modifier.cyberpunkScanlines() else Modifier
       BoxWithConstraints(
         modifier =
           Modifier.fillMaxSize()
-            .background(if (pureBlack) Color.Black else MaterialTheme.colorScheme.surface)
+            .background(
+              when {
+                isCyberpunkTheme -> cyberTokens.canvas
+                isNothingTheme -> nothingTokens.canvas
+                pureBlack -> Color.Black
+                else -> MaterialTheme.colorScheme.surface
+              },
+            )
+            .then(scanlineModifier)
             .pointerInput(hapticHelper) {
               if (hapticHelper.masterEnabled && hapticHelper.clickEnabled) {
                 awaitPointerEventScope {
