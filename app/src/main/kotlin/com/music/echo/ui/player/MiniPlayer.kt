@@ -425,7 +425,7 @@ private fun NewMiniPlayer(
   var totalDragDistance by remember { mutableFloatStateOf(0f) }
 
   val animationSpec = remember {
-    spring<Float>(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMediumLow)
+    spring<Float>(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessLow)
   }
 
   val autoSwipeThreshold =
