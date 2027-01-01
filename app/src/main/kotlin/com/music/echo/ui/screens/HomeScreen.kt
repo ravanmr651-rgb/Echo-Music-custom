@@ -737,31 +737,19 @@ fun HomeScreen(
         return@remember list
       }
 
-      // A selected chip shows only that chip's content; the personal sections live on the main
-      // Home.
+      // AURA's default Home follows the requested Echo-style carousel-first layout.
+      // Keep podcast and selected-chip pages functional; only the default Home feed is narrowed.
       if (selectedChip == null) {
-        if (showHeroCarousel && heroSongs.isNotEmpty()) list.add(HomeSection.HeroCarousel)
-        if (
-          dailyDiscover?.isNotEmpty() == true || aiRecommendedPlaylist?.second?.isNotEmpty() == true
-        )
-          list.add(HomeSection.MadeForYou)
-        if (accountPlaylists?.isNotEmpty() == true) list.add(HomeSection.AccountPlaylists)
-        if (showCommunity && communityPlaylists?.isNotEmpty() == true)
-          list.add(HomeSection.FromTheCommunity)
-        if (forgottenFavorites?.isNotEmpty() == true) list.add(HomeSection.ForgottenFavorites)
-
-        similarRecommendations?.indices?.take(HomeSimilarSectionLimit)?.forEach { i ->
-          list.add(HomeSection.SimilarRecommendation(i))
+        if (showHeroCarousel && heroSongs.isNotEmpty()) {
+          list.add(HomeSection.HeroCarousel)
         }
-
-        if (showMoodAndGenres && explorePage?.moodAndGenres != null)
-          list.add(HomeSection.MoodAndGenres)
-      }
-
-      homePage?.sections?.indices?.forEach { i ->
-        val section = homePage?.sections?.getOrNull(i)
-        if (section != null && !section.isStationListenTogether) {
-          list.add(HomeSection.HomePageSection(i))
+      } else {
+        // Selected chips retain their own YouTube Music content.
+        homePage?.sections?.indices?.forEach { i ->
+          val section = homePage?.sections?.getOrNull(i)
+          if (section != null && !section.isStationListenTogether) {
+            list.add(HomeSection.HomePageSection(i))
+          }
         }
       }
 
