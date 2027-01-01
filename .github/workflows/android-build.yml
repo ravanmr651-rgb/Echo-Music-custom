@@ -60,13 +60,16 @@ jobs:
         chmod +x gradlew
 
         # Maven Central occasionally rate-limits Robolectric artifacts (HTTP 429).
-        # Retry only transient repository throttling; fail immediately on source/test errors.
+        # Capture the Gradle exit code immediately so failed assertions cannot be masked by grep/tee.
         for attempt in 1 2 3; do
           echo "Unit test attempt ${attempt}/3"
-          if ./gradlew :innertube:testDebugUnitTest :core:testDebugUnitTest :lyrics:testDebugUnitTest :audio-dsp:testDebugUnitTest :usbaudio:testDebugUnitTest :playback:testFossDebugUnitTest :app:testUniversalFossDebugUnitTest 2>&1 | tee /tmp/aura-unit-tests.log; then
+          set +e
+          ./gradlew :innertube:testDebugUnitTest :core:testDebugUnitTest :lyrics:testDebugUnitTest :audio-dsp:testDebugUnitTest :usbaudio:testDebugUnitTest :playback:testFossDebugUnitTest :app:testUniversalFossDebugUnitTest 2>&1 | tee /tmp/aura-unit-tests.log
+          status=${PIPESTATUS[0]}
+          set -e
+
+          if [ "${status}" -eq 0 ]; then
             exit 0
-          else
-            status=${PIPESTATUS[0]}
           fi
 
           if ! grep -Eqi 'HTTP 429|status code 429|Too Many Requests' /tmp/aura-unit-tests.log; then
@@ -122,7 +125,7 @@ jobs:
         if-no-files-found: warn
         retention-days: 7
 
-    - name: Upload Universal FOSS debug APK
+    - name: Upload optimized ARM64 FOSS test APK
       if: ${{ github.event_name == 'pull_request' }}
       uses: actions/upload-artifact@v7
       with:

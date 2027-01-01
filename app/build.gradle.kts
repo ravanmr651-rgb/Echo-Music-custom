@@ -168,6 +168,7 @@ android {
     }
     create("benchmark") {
       initWith(getByName("release"))
+      matchingFallbacks += listOf("release")
       applicationIdSuffix = ".benchmark"
       versionNameSuffix = "-benchmark"
       isDebuggable = false
