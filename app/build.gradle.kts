@@ -46,8 +46,8 @@ android {
     applicationId = "com.luv.auramusic"
     minSdk = 26
     targetSdk = 36
-    versionCode = 179
-    versionName = "1.5.1"
+    versionCode = 180
+    versionName = "1.5.2"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     vectorDrawables.useSupportLibrary = true
@@ -165,6 +165,15 @@ android {
       isDebuggable = true
       signingConfig = signingConfigs.getByName("debug")
       buildConfigField("String", "ARCHITECTURE", "\"debug\"")
+    }
+    create("benchmark") {
+      initWith(getByName("release"))
+      matchingFallbacks += listOf("release")
+      applicationIdSuffix = ".benchmark"
+      versionNameSuffix = "-benchmark"
+      isDebuggable = false
+      signingConfig = signingConfigs.getByName("debug")
+      buildConfigField("String", "ARCHITECTURE", "\"benchmark\"")
     }
   }
 

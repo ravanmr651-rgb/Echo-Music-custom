@@ -63,14 +63,16 @@ class PlaybackCutoffGuard(
      * wrong total and flickered between the two.
      */
     fun computeEffectiveDuration(canonicalDurationSeconds: Int?, playerDurationMs: Long): Long {
-      val canonicalSeconds = canonicalDurationSeconds ?: 0
-      return if (canonicalSeconds > 0) {
-        canonicalSeconds * 1000L
-      } else {
-        if (playerDurationMs != androidx.media3.common.C.TIME_UNSET && playerDurationMs > 0L)
-          playerDurationMs
-        else 0L
-      }
+      val canonicalDurationMs =
+        (canonicalDurationSeconds ?: 0).takeIf { it > 0 }?.toLong()?.times(1000L) ?: 0L
+      val decodedDurationMs =
+        playerDurationMs.takeIf {
+          it > 0L && it != androidx.media3.common.C.TIME_UNSET
+        } ?: 0L
+
+      // Keep the catalog duration while the decoder is still reporting an incomplete buffer,
+      // but honor the decoded stream when it is genuinely longer than the catalog entry.
+      return maxOf(canonicalDurationMs, decodedDurationMs)
     }
 
     /**

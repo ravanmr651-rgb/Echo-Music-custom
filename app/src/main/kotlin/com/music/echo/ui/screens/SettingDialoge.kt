@@ -13,6 +13,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.CutCornerShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
@@ -45,9 +46,12 @@ import echo.music.iad1tya.constants.YtmSyncKey
 import echo.music.iad1tya.ui.component.EchoSwitch
 import echo.music.iad1tya.ui.component.Material3SettingsGroup
 import echo.music.iad1tya.ui.component.Material3SettingsItem
+import echo.music.iad1tya.ui.component.CyberpunkSectionHeader
 import echo.music.iad1tya.ui.component.NothingSectionHeader
 import echo.music.iad1tya.ui.component.NothingStatusPill
 import echo.music.iad1tya.ui.theme.NothingRed
+import echo.music.iad1tya.ui.theme.cyberpunk
+import echo.music.iad1tya.ui.theme.isCyberpunkTheme
 import echo.music.iad1tya.ui.theme.isNothingTheme
 import echo.music.iad1tya.ui.theme.nothing
 import echo.music.iad1tya.utils.rememberEnumPreference
@@ -82,31 +86,35 @@ fun SettingDialoge(
 
   val isNothing = MaterialTheme.isNothingTheme
   val tokens = MaterialTheme.nothing
+  val isCyberpunk = MaterialTheme.isCyberpunkTheme
+  val cyber = MaterialTheme.cyberpunk
 
   ModalBottomSheet(
     onDismissRequest = onDismissRequest,
     sheetState = sheetState,
     shape =
-      if (isNothing) RoundedCornerShape(topStart = tokens.sheetRadius, topEnd = tokens.sheetRadius)
-      else BottomSheetDefaults.ExpandedShape,
+      when {
+        isCyberpunk -> CutCornerShape(topStart = 18.dp, topEnd = 18.dp)
+        isNothing -> RoundedCornerShape(topStart = tokens.sheetRadius, topEnd = tokens.sheetRadius)
+        else -> BottomSheetDefaults.ExpandedShape
+      },
     dragHandle = {
-      if (isNothing) {
+      if (isNothing || isCyberpunk) {
         Box(
           modifier =
             Modifier.padding(vertical = 12.dp)
               .size(width = 40.dp, height = 4.dp)
               .clip(CircleShape)
-              .background(tokens.textMuted),
+              .background(if (isCyberpunk) cyber.accentCyan else tokens.textMuted),
         )
       } else {
         BottomSheetDefaults.DragHandle()
       }
     },
-    containerColor = if (isNothing) tokens.surface1 else MaterialTheme.colorScheme.surfaceContainer,
+    containerColor = when { isCyberpunk -> cyber.surface1; isNothing -> tokens.surface1; else -> MaterialTheme.colorScheme.surfaceContainer },
   ) {
-    val primaryColor = if (isNothing) tokens.textPrimary else MaterialTheme.colorScheme.onSurface
-    val onSecondaryColor =
-      if (isNothing) tokens.textSecondary else MaterialTheme.colorScheme.onSurfaceVariant
+    val primaryColor = when { isCyberpunk -> cyber.textPrimary; isNothing -> tokens.textPrimary; else -> MaterialTheme.colorScheme.onSurface }
+    val onSecondaryColor = when { isCyberpunk -> cyber.textSecondary; isNothing -> tokens.textSecondary; else -> MaterialTheme.colorScheme.onSurfaceVariant }
 
     Column(
       modifier =
@@ -118,7 +126,13 @@ fun SettingDialoge(
       // New Release Section
       if (!dismissDesktopBanner) {
         Column(modifier = Modifier.fillMaxWidth()) {
-          if (isNothing) {
+          if (isCyberpunk) {
+            CyberpunkSectionHeader(
+              title = "NEW RELEASE",
+              showLiveDot = true,
+              modifier = Modifier.padding(bottom = 8.dp),
+            )
+          } else if (isNothing) {
             NothingSectionHeader(
               title = "NEW RELEASE",
               showLiveDot = true,
@@ -150,7 +164,7 @@ fun SettingDialoge(
           buildList {
             add(
               Material3SettingsItem(
-                title = { Text(if (isLoggedIn) accountName else "Anonymous") },
+                title = { Text(if (isLoggedIn) accountName else "Guest") },
                 description = {
                   Text(if (isLoggedIn) accountEmail.ifEmpty { "Logged In" } else "Not Logged In")
                 },
@@ -175,7 +189,7 @@ fun SettingDialoge(
             add(
               Material3SettingsItem(
                 title = {
-                  Text(androidx.compose.ui.res.stringResource(R.string.ai_lyrics_translation))
+                  Text("AI Hub")
                 },
                 description = {
                   Text(androidx.compose.ui.res.stringResource(R.string.setting_desc_ai))
@@ -185,7 +199,7 @@ fun SettingDialoge(
                     text = "Ai",
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f),
+                    color = if (isCyberpunk) cyber.accentCyan else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f),
                   )
                 },
                 onClick = {
@@ -362,19 +376,30 @@ private fun DesktopReleaseBannerCard(
 
   val isNothing = MaterialTheme.isNothingTheme
   val tokens = MaterialTheme.nothing
+  val isCyberpunk = MaterialTheme.isCyberpunkTheme
+  val cyber = MaterialTheme.cyberpunk
   val primary = MaterialTheme.colorScheme.primary
   val containerBg =
-    if (isNothing) tokens.surface2 else MaterialTheme.colorScheme.surfaceContainerHigh
+    when {
+      isCyberpunk -> cyber.surface2
+      isNothing -> tokens.surface2
+      else -> MaterialTheme.colorScheme.surfaceContainerHigh
+    }
+  val bannerShape = if (isCyberpunk) cyber.cardShape else RoundedCornerShape(20.dp)
 
   Surface(
-    shape = RoundedCornerShape(20.dp),
+    shape = bannerShape,
     color = containerBg,
     border =
       BorderStroke(
         1.dp,
-        if (isNothing) tokens.border else primary.copy(alpha = borderAlpha),
+        when {
+          isCyberpunk -> cyber.glowBorder
+          isNothing -> tokens.border
+          else -> primary.copy(alpha = borderAlpha)
+        },
       ),
-    modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).clickable(onClick = onClick),
+    modifier = Modifier.fillMaxWidth().clip(bannerShape).clickable(onClick = onClick),
   ) {
     Box(
       modifier =
