@@ -59,8 +59,12 @@ import echo.music.iad1tya.utils.rememberPreference
 import echo.music.iad1tya.ui.component.IconButton
 import echo.music.iad1tya.ui.component.Material3SettingsGroup
 import echo.music.iad1tya.ui.component.Material3SettingsItem
+import echo.music.iad1tya.ui.component.cyberpunkNeonBorder
 import echo.music.iad1tya.ui.screens.Screens
+import echo.music.iad1tya.ui.theme.CyberpunkTextStyles
 import echo.music.iad1tya.ui.theme.NothingRed
+import echo.music.iad1tya.ui.theme.cyberpunk
+import echo.music.iad1tya.ui.theme.isCyberpunkTheme
 import echo.music.iad1tya.ui.theme.NothingTextStyles
 import echo.music.iad1tya.ui.theme.isNothingTheme
 import echo.music.iad1tya.ui.theme.nothing
@@ -432,6 +436,8 @@ fun SettingsScreen(
   val scrollState = rememberScrollState()
   val isNothing = MaterialTheme.isNothingTheme
   val tokens = MaterialTheme.nothing
+  val isCyberpunk = MaterialTheme.isCyberpunkTheme
+  val cyber = MaterialTheme.cyberpunk
   Column(
     Modifier.windowInsetsPadding(
         LocalPlayerAwareWindowInsets.current.only(WindowInsetsSides.Horizontal),
@@ -444,17 +450,63 @@ fun SettingsScreen(
         LocalPlayerAwareWindowInsets.current.only(WindowInsetsSides.Top),
       ),
     )
-    Text(
-      text = stringResource(R.string.settings),
-      style = MaterialTheme.typography.displaySmall.copy(fontWeight = FontWeight.SemiBold),
-      color = MaterialTheme.colorScheme.onBackground,
-      modifier = Modifier.padding(start = 8.dp, top = 24.dp, bottom = 16.dp),
-    )
+    if (isCyberpunk) {
+      Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        modifier = Modifier.padding(start = 4.dp, top = 24.dp, bottom = 16.dp),
+      ) {
+        Box(modifier = Modifier.size(width = 4.dp, height = 22.dp).background(cyber.accentCyan))
+        Text(
+          text = "// ${stringResource(R.string.settings).uppercase()}",
+          style = CyberpunkTextStyles.displayHeader,
+          color = cyber.textPrimary,
+        )
+      }
+    } else if (isNothing) {
+      Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        modifier = Modifier.padding(start = 4.dp, top = 24.dp, bottom = 16.dp),
+      ) {
+        Box(modifier = Modifier.size(8.dp).clip(CircleShape).background(NothingRed))
+        Text(
+          text = stringResource(R.string.settings).uppercase(),
+          style = NothingTextStyles.displayHeader,
+          color = tokens.textPrimary,
+        )
+      }
+    } else {
+      Text(
+        text = stringResource(R.string.settings),
+        style = MaterialTheme.typography.displaySmall.copy(fontWeight = FontWeight.SemiBold),
+        color = MaterialTheme.colorScheme.onBackground,
+        modifier = Modifier.padding(start = 8.dp, top = 24.dp, bottom = 16.dp),
+      )
+    }
 
     TextField(
       value = searchQuery,
       onValueChange = { searchQuery = it },
-      placeholder = { Text(stringResource(R.string.search)) },
+      placeholder = {
+        Text(
+          text =
+            if (isNothing || isCyberpunk) stringResource(R.string.search).uppercase()
+            else stringResource(R.string.search),
+          style =
+            when {
+              isCyberpunk -> CyberpunkTextStyles.monoTimer
+              isNothing -> NothingTextStyles.monoTimer
+              else -> MaterialTheme.typography.bodyLarge
+            },
+          color =
+            when {
+              isCyberpunk -> cyber.textSecondary
+              isNothing -> tokens.textSecondary
+              else -> MaterialTheme.colorScheme.onSurfaceVariant
+            },
+        )
+      },
       leadingIcon = {
         Icon(
           imageVector = Icons.Rounded.Search,
@@ -468,14 +520,40 @@ fun SettingsScreen(
           }
         }
       },
-      shape = RoundedCornerShape(28.dp),
+      shape =
+        when {
+          isCyberpunk -> cyber.cardShape
+          isNothing -> CircleShape
+          else -> RoundedCornerShape(28.dp)
+        },
       colors =
         TextFieldDefaults.colors(
-          focusedIndicatorColor = androidx.compose.ui.graphics.Color.Transparent,
-          unfocusedIndicatorColor = androidx.compose.ui.graphics.Color.Transparent,
-          disabledIndicatorColor = androidx.compose.ui.graphics.Color.Transparent,
+          focusedContainerColor =
+            when {
+              isCyberpunk -> cyber.surface2
+              isNothing -> tokens.surface2
+              else -> TextFieldDefaults.colors().focusedContainerColor
+            },
+          unfocusedContainerColor =
+            when {
+              isCyberpunk -> cyber.surface1
+              isNothing -> tokens.surface1
+              else -> TextFieldDefaults.colors().unfocusedContainerColor
+            },
+          focusedIndicatorColor = Color.Transparent,
+          unfocusedIndicatorColor = Color.Transparent,
+          disabledIndicatorColor = Color.Transparent,
         ),
-      modifier = Modifier.fillMaxWidth().padding(start = 4.dp, end = 4.dp, bottom = 12.dp),
+      modifier =
+        Modifier.fillMaxWidth()
+          .padding(start = 4.dp, end = 4.dp, bottom = 12.dp)
+          .then(
+            when {
+              isCyberpunk -> Modifier.cyberpunkNeonBorder(cyber.cardShape, highlighted = true)
+              isNothing -> Modifier.border(1.dp, tokens.border, CircleShape)
+              else -> Modifier
+            }
+          ),
     )
 
     if (searchQuery.isEmpty()) {
@@ -489,9 +567,52 @@ fun SettingsScreen(
         SettingsCategory.entries.forEach { category ->
           val isSelected = selectedCategory == category
           FilterChip(
-            selected = selectedCategory == category,
+            selected = isSelected,
             onClick = { selectedCategory = category },
-            label = { Text(category.label) },
+            shape =
+              when {
+                isCyberpunk -> cyber.pillShape
+                isNothing -> CircleShape
+                else -> FilterChipDefaults.shape
+              },
+            border =
+              when {
+                isCyberpunk ->
+                  BorderStroke(1.dp, if (isSelected) cyber.accentCyan else cyber.border)
+                isNothing ->
+                  BorderStroke(1.dp, if (isSelected) tokens.textPrimary else tokens.border)
+                else -> FilterChipDefaults.filterChipBorder(enabled = true, selected = isSelected)
+              },
+            colors =
+              when {
+                isCyberpunk ->
+                  FilterChipDefaults.filterChipColors(
+                    containerColor = cyber.surface1,
+                    labelColor = cyber.textSecondary,
+                    selectedContainerColor = cyber.accentCyan.copy(alpha = 0.2f),
+                    selectedLabelColor = cyber.accentCyan,
+                  )
+                isNothing ->
+                  FilterChipDefaults.filterChipColors(
+                    containerColor = tokens.surface1,
+                    labelColor = tokens.textSecondary,
+                    selectedContainerColor = tokens.textPrimary,
+                    selectedLabelColor = tokens.canvas,
+                  )
+                else -> FilterChipDefaults.filterChipColors()
+              },
+            label = {
+              Text(
+                text =
+                  if (isNothing || isCyberpunk) category.label.uppercase() else category.label,
+                style =
+                  when {
+                    isCyberpunk -> CyberpunkTextStyles.monoBadge.copy(fontSize = 11.sp)
+                    isNothing -> NothingTextStyles.monoBadge.copy(fontSize = 11.sp)
+                    else -> MaterialTheme.typography.labelLarge
+                  },
+              )
+            },
           )
         }
       }
